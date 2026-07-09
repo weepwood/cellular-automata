@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>元胞自动机工程化平台 · Cellular Automata Workbench</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>元胞自动机工程化平台</h1>
+    <span class="subtitle">生命游戏 · 兰顿蚂蚁 · 可扩展规则引擎</span>
+  </header>
+
+  <main class="layout">
+    <!-- 左侧：规则与配置 -->
+    <aside class="panel panel-left">
+      <section class="block">
+        <h2>规则引擎</h2>
+        <label class="field">
+          <span>选择规则</span>
+          <select id="rule-select"></select>
+        </label>
+        <div id="rule-config" class="config"></div>
+        <p class="hint" id="rule-desc"></p>
+      </section>
+
+      <section class="block">
+        <h2>模版库</h2>
+        <label class="field">
+          <span>选取模版</span>
+          <select id="template-select"></select>
+        </label>
+        <div class="row">
+          <button id="btn-place" class="btn">生成到网格</button>
+          <button id="btn-delete" class="btn btn-ghost">删除选中</button>
+        </div>
+        <div class="row">
+          <input id="tmpl-name" type="text" placeholder="自定义模版名称" />
+          <button id="btn-save" class="btn btn-accent">保存当前</button>
+        </div>
+        <p class="hint">保存当前网格中的图案为自定义模版（本地持久化）。</p>
+      </section>
+
+      <section class="block">
+        <h2>网格设置</h2>
+        <div class="row">
+          <label class="field inline"><span>列</span><input id="cols" type="number" min="4" max="400" value="80" /></label>
+          <label class="field inline"><span>行</span><input id="rows" type="number" min="4" max="400" value="50" /></label>
+          <button id="apply-size" class="btn">应用</button>
+        </div>
+        <label class="check"><input id="show-grid" type="checkbox" checked /> 显示网格线</label>
+      </section>
+    </aside>
+
+    <!-- 中间：画布与运行控制 -->
+    <section class="panel panel-center">
+      <div class="toolbar">
+        <button id="btn-play" class="btn btn-primary">▶ 继续</button>
+        <button id="btn-step" class="btn">⏭ 步进</button>
+        <button id="btn-reset" class="btn">↺ 重置</button>
+        <button id="btn-clear" class="btn">清空</button>
+        <button id="btn-random" class="btn">随机</button>
+        <div class="spacer"></div>
+        <label class="speed">
+          <span>速度</span>
+          <input id="speed" type="range" min="1" max="60" value="12" />
+          <span id="speed-label" class="mono">12 步/秒</span>
+        </label>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="ca-canvas"></canvas>
+      </div>
+
+      <div class="stats">
+        <span>代数 <b id="stat-gen" class="mono">0</b></span>
+        <span>存活 <b id="stat-pop" class="mono">0</b></span>
+        <span id="stat-info" class="info"></span>
+      </div>
+      <p class="hint">提示：在网格上点击或拖拽即可绘制/擦除单元格。</p>
+    </section>
+  </main>
+
+  <!-- 引擎与界面脚本（顺序加载，互为依赖；使用全局 CA 命名空间，无需构建步骤） -->
+  <script src="src/core/Grid.js"></script>
+  <script src="src/core/RuleEngine.js"></script>
+  <script src="src/core/Automaton.js"></script>
+  <script src="src/rules/registry.js"></script>
+  <script src="src/rules/LifeGameRule.js"></script>
+  <script src="src/rules/LangtonsAntRule.js"></script>
+  <script src="src/rules/LifeLikeVariants.js"></script>
+  <script src="src/templates/library.js"></script>
+  <script src="src/templates/TemplateManager.js"></script>
+  <script src="src/ui/Renderer.js"></script>
+  <script src="src/ui/App.js"></script>
+</body>
+</html>
