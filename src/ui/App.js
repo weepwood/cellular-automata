@@ -26,6 +26,7 @@
       this.drawing = false;
       this.paintValue = 1;
       this.currentRuleId = 'life';
+      this.cellSize = 14;       // 单元格像素尺寸（缩放级别）
       this.cols = 80;
       this.rows = 50;
       this.configInputs = [];
@@ -34,6 +35,7 @@
       this.cacheDom();
       this.bindUI();
       this.initRule('life', {});
+      this.fitToViewport();        // 初始化后让网格铺满整个视口
       this.refreshTemplateList();
       this.loop = this.loop.bind(this);
       requestAnimationFrame(this.loop);
@@ -53,8 +55,9 @@
         randomBtn: $('btn-random'),
         speed: $('speed'),
         speedLabel: $('speed-label'),
-        cols: $('cols'),
-        rows: $('rows'),
+        zoom: $('zoom'),
+        zoomLabel: $('zoom-label'),
+        dimsLabel: $('dims-label'),
         applySize: $('apply-size'),
         showGrid: $('show-grid'),
         templateSelect: $('template-select'),
@@ -114,10 +117,31 @@
       c.addEventListener('mouseleave', () => { this.drawing = false; });
 
       // 初始控件值
-      d.cols.value = this.cols;
-      d.rows.value = this.rows;
+      d.zoom.value = this.cellSize;
+      d.zoomLabel.textContent = this.cellSize + ' px';
       d.speed.value = this.speed;
       d.speedLabel.textContent = this.speed + ' 步/秒';
+
+      // 缩放（单元格大小）：改变后让网格重新铺满窗口
+      d.zoom.addEventListener('input', (e) => {
+        this.cellSize = parseInt(e.target.value, 10) || 14;
+        d.zoomLabel.textContent = this.cellSize + ' px';
+        this.fitToViewport();
+      });
+
+      // 窗口尺寸变化时自动重新铺满（防抖，避免拖拽过程频繁重建）
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => this.fitToViewport(), 150);
+      });
+
+      // 设置面板折叠 / 展开
+      const toggle = $('panel-toggle');
+      const panel = $('panel');
+      if (toggle && panel) {
+        toggle.addEventListener('click', () => panel.classList.toggle('collapsed'));
+      }
     }
 
     /** 初始化/切换规则（类型或配置变化） */
@@ -134,7 +158,7 @@
       if (!this.automaton) {
         this.automaton = new CA.Automaton(this.cols, this.rows, rule, { wrap: !!config.wrap });
         this.renderer = new CA.Renderer(this.dom.canvas);
-        this.renderer.cellSize = 12;
+        this.renderer.cellSize = this.cellSize;
         this.renderer.showGrid = this.dom.showGrid.checked;
         this.renderer.resize(this.cols, this.rows);
       } else {
@@ -208,15 +232,46 @@
       this.updateStats();
     }
 
-    applySize() {
-      const c = parseInt(this.dom.cols.value, 10) || 80;
-      const r = parseInt(this.dom.rows.value, 10) || 50;
-      this.cols = Math.max(4, Math.min(400, c));
-      this.rows = Math.max(4, Math.min(400, r));
-      this.automaton.setDimensions(this.cols, this.rows);
-      this.renderer.resize(this.cols, this.rows);
+    /** 让网格重新铺满整个视口：依据当前单元格大小计算行列数，并保留已有图案 */
+    fitToViewport() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const cols = Math.max(8, Math.floor(vw / this.cellSize));
+      const rows = Math.max(8, Math.floor(vh / this.cellSize));
+      this.cols = cols;
+      this.rows = rows;
+      this.resizeGridPreserve(cols, rows);
+      this.renderer.cellSize = this.cellSize;
+      this.renderer.resize(cols, rows);
+      if (this.dom.dimsLabel) {
+        this.dom.dimsLabel.textContent = cols + ' × ' + rows;
+      }
       this.render();
       this.updateStats();
+    }
+
+    /** 改变网格尺寸，但保留左上角重叠区域的已有内容（避免缩放/resize 时图案丢失） */
+    resizeGridPreserve(newCols, newRows) {
+      const old = this.automaton.grid;
+      const oldW = this.automaton.width;
+      const oldH = this.automaton.height;
+      this.automaton.width = newCols;
+      this.automaton.height = newRows;
+      const ng = new CA.Grid(newCols, newRows, this.automaton.rule.states);
+      const cw = Math.min(oldW, newCols);
+      const ch = Math.min(oldH, newRows);
+      for (let y = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++) {
+          ng.set(x, y, old.get(x, y));
+        }
+      }
+      this.automaton.grid = ng;
+      this.automaton.state = this.automaton.rule.createState(newCols, newRows);
+      this.automaton.generation = 0;
+    }
+
+    applySize() {
+      this.fitToViewport();
     }
 
     render() {
