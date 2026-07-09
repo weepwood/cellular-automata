@@ -137,8 +137,8 @@
       });
 
       // 设置面板折叠 / 展开
-      const toggle = $('panel-toggle');
-      const panel = $('panel');
+      const toggle = document.getElementById('panel-toggle');
+      const panel = document.getElementById('panel');
       if (toggle && panel) {
         toggle.addEventListener('click', () => panel.classList.toggle('collapsed'));
       }
