@@ -25,6 +25,8 @@
       this.acc = 0;
       this.drawing = false;
       this.paintValue = 1;
+      this.lastCell = null;
+      this.density = 0.3;
       this.currentRuleId = 'life';
       this.cellSize = 14;       // 单元格像素尺寸（缩放级别）
       this.cols = 80;
@@ -92,7 +94,15 @@
         this.automaton.grid.clear(); this.render(); this.updateStats();
       });
       d.randomBtn.addEventListener('click', () => {
-        this.automaton.grid.randomize(0.3); this.render(); this.updateStats();
+        this.automaton.grid.randomize(this.density); this.render(); this.updateStats();
+      });
+
+      const density = document.getElementById('density');
+      density.addEventListener('input', e => { this.density = Number(e.target.value) / 100; document.getElementById('density-label').textContent = e.target.value + '%'; });
+      window.addEventListener('keydown', e => {
+        if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || ['INPUT','SELECT','TEXTAREA','BUTTON'].includes(e.target?.tagName) || e.target?.isContentEditable) return;
+        if (e.code === 'Space') { e.preventDefault(); this.togglePlay(); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); this.stepOnce(); }
       });
 
       d.speed.addEventListener('input', (e) => {
@@ -111,10 +121,10 @@
 
       // 画布鼠标绘制
       const c = d.canvas;
-      c.addEventListener('mousedown', (e) => this.onMouseDown(e));
-      c.addEventListener('mousemove', (e) => this.onMouseMove(e));
-      window.addEventListener('mouseup', () => { this.drawing = false; });
-      c.addEventListener('mouseleave', () => { this.drawing = false; });
+      c.addEventListener('pointerdown', e => { if (e.button !== 0 || !e.isPrimary) return; this.onMouseDown(e); if (this.drawing) c.setPointerCapture(e.pointerId); });
+      c.addEventListener('pointermove', e => { if (e.isPrimary) this.onMouseMove(e); });
+      const end = () => { this.drawing = false; this.lastCell = null; };
+      c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('lostpointercapture', end);
 
       // 初始控件值
       d.zoom.value = this.cellSize;
@@ -252,6 +262,7 @@
 
     /** 改变网格尺寸，但保留左上角重叠区域的已有内容（避免缩放/resize 时图案丢失） */
     resizeGridPreserve(newCols, newRows) {
+      if (newCols === this.automaton.width && newRows === this.automaton.height) return;
       const old = this.automaton.grid;
       const oldW = this.automaton.width;
       const oldH = this.automaton.height;
@@ -290,7 +301,7 @@
     /** 主循环：按速度累加时间，分多步推进，避免高速时掉帧 */
     loop(ts) {
       if (!this.lastTime) this.lastTime = ts;
-      const dt = ts - this.lastTime;
+      const dt = Math.min(100, Math.max(0, ts - this.lastTime));
       this.lastTime = ts;
       if (this.running) {
         this.acc += dt;
@@ -314,6 +325,7 @@
       this.paintValue = cur ? 0 : 1; // 首次点击决定本次是“画”还是“擦”
       this.automaton.grid.set(x, y, this.paintValue);
       this.drawing = true;
+      this.lastCell = {x,y};
       this.render();
       this.updateStats();
     }
@@ -322,7 +334,9 @@
       if (!this.drawing) return;
       const { x, y } = this.renderer.eventToCell(e);
       if (!this.automaton.grid.inBounds(x, y)) return;
-      this.automaton.grid.set(x, y, this.paintValue);
+      const start = this.lastCell || {x,y};
+      this.automaton.grid.paintLine(start.x,start.y,x,y,this.paintValue);
+      this.lastCell = {x,y};
       this.render();
       this.updateStats();
     }

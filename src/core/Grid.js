@@ -44,6 +44,18 @@
       this.data[i] = this.data[i] ? 0 : 1;
     }
 
+    /** Bresenham continuous integer-cell stroke. */
+    paintLine(x0,y0,x1,y1,value) {
+      let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,err=dx+dy;
+      for (;;) {
+        this.set(x0,y0,value);
+        if(x0===x1&&y0===y1)break;
+        const e=2*err;
+        if(e>=dy){err+=dy;x0+=sx;}
+        if(e<=dx){err+=dx;y0+=sy;}
+      }
+    }
+
     clear() { this.data.fill(0); }
 
     setAll(arr) { this.data.set(arr); }

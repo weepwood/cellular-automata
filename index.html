@@ -50,6 +50,7 @@
 
     <section class="block">
       <h2>视图</h2>
+      <label class="field"><span>随机填充密度 <b id="density-label" class="mono">30%</b></span><input id="density" type="range" min="0" max="100" value="30"></label>
       <label class="field">
         <span>单元格大小 <b id="zoom-label" class="mono">14 px</b></span>
         <input id="zoom" type="range" min="4" max="40" value="14" />
@@ -85,7 +86,7 @@
     </label>
   </div>
 
-  <p class="hint hint-float">提示：在网格上点击或拖拽即可绘制 / 擦除单元格。</p>
+  <p class="hint hint-float">提示：拖拽绘制 / 擦除 · 空格暂停或继续 · → 步进。</p>
 
   <!-- 引擎与界面脚本（顺序加载，互为依赖；使用全局 CA 命名空间，无需构建步骤） -->
   <script src="src/core/Grid.js"></script>

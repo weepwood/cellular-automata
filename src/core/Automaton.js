@@ -34,6 +34,7 @@
     setRuleKeepGrid(rule) {
       this.rule = rule;
       this.grid.states = rule.states;
+      for (let i=0;i<this.grid.data.length;i++) this.grid.data[i] %= rule.states;
       this.state = rule.createState(this.width, this.height);
     }
 

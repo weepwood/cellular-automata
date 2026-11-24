@@ -242,3 +242,5 @@ select, input[type="text"], input[type="number"] {
   .brand span { display: none; }
   .hint-float { display: none; }
 }
+
+#ca-canvas{touch-action:none}

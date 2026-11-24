@@ -146,6 +146,17 @@ console.log('\n[10] 模版库完整性');
   check('高斯帕枪模版细胞数=37', t.cells.length === 37);
 }
 
+console.log('\n[11] 连续绘制与规则状态转换');
+{
+  const g=new CA.Grid(10,10,2);
+  g.paintLine(0,0,9,9,1);
+  check('对角线连续绘制 10 格',g.population()===10);
+  g.paintLine(9,9,0,0,0);
+  check('反向擦除',g.population()===0);
+  const auto=new CA.Automaton(10,10,CA.RuleRegistry.create('langton-ant',{turns:'LLRR'}));
+  auto.grid.set(0,0,3);auto.setRuleKeepGrid(CA.RuleRegistry.create('life'));
+  check('规则切换后状态在合法范围内',auto.grid.get(0,0)<2);
+}
 console.log('\n========================================');
 console.log(`结果：通过 ${passed} / ${passed + failed}`);
 console.log('========================================\n');
