@@ -1,7 +1,7 @@
 /** 空间分桶只负责剔除远处个体。固定 ID 顺序，双侧使用同样的伪随机序列。 */
 (function(CA) {
   'use strict';
-  const W=500,H=300,tau=Math.PI*2;
+  const W=500,H=300,maxCount=500,tau=Math.PI*2;
   const {checkLab:check,labInteger:int}=CA;
   const advance=s=>(Math.imul(s,1664525)+1013904223)>>>0;
   const near=(d,w)=>d>w/2?d-w:d<-w/2?d+w:d;
@@ -162,7 +162,7 @@
     return {
       group:true,fish,defaults,limit:600,init:c=>start(c,fish),
       validate(c) {
-        check(int(c.seed,0,4294967295)&&int(c.count,16,180));
+        check(int(c.seed,0,4294967295)&&int(c.count,16,maxCount));
         check(['ring','reverse','parallel','free'].includes(c.formation));
         check(Number.isFinite(c.pull)&&c.pull>=0&&c.pull<=2);
         if(!fish)check(typeof c.rock==='boolean'&&typeof c.avoid==='boolean');
@@ -187,5 +187,5 @@
     min:0,max:2,step:.01,a:.08,b:1.55,presets:[['轻风',.08],['微扰',.8],['强扰',1.55]],
     help:'鸟群在 68 单位内对齐并凝聚，12 单位内额外避让。每步叠加均匀角噪声，滑块单位为弧度。边界环绕。P 越接近 1，全群越同向。局部 P 为各只鸟与附近同伴的方向一致度均值。'
   });
-  CA.flock={unpack,measure,buckets,motion,near,W,H};
+  CA.flock={unpack,measure,buckets,motion,near,W,H,maxCount};
 })(window.CA=window.CA||{});

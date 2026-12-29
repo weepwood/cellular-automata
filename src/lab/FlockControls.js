@@ -2,7 +2,7 @@
   'use strict';
   const el=id=>document.getElementById(id);
   const $=id=>el('herd-'+id);
-  const {W,H,unpack}=CA.flock;
+  const {W,H,unpack,maxCount}=CA.flock;
   const {spark,inks}=CA.plots;
   const press=(id,value)=>$(id).setAttribute('aria-pressed',String(value));
   class FlockControls {
@@ -23,8 +23,8 @@
       $('pull').oninput=()=>{$('weight').textContent=Number($('pull').value).toFixed(2);};
       $('apply').onclick=()=>{
         const count=$('count').valueAsNumber,seed=$('seed').valueAsNumber;
-        if(!CA.labInteger(count,16,180)||!CA.labInteger(seed,0,4294967295)){
-          $('error').textContent='数量须为 16–180 的整数，种子须为 0–4294967295 的整数。';
+        if(!CA.labInteger(count,16,maxCount)||!CA.labInteger(seed,0,4294967295)){
+          $('error').textContent='数量须为 16–'+maxCount+' 的整数，种子须为 0–4294967295 的整数。';
           return;
         }
         const opt={formation:$('formation').value,count,seed,pull:Number($('pull').value)};

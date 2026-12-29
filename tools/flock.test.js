@@ -42,7 +42,7 @@ for(const id of ['fish','birds']){
     }
   });
   test(id+' 同参回拨、最大历史预算与恢复后续跑 100 步',()=>{
-    const s=new Study(id,{b:id==='fish'?22:.08,count:180,events:[{at:50,x:150,y:150},{at:108,x:50,y:190}]});
+    const s=new Study(id,{b:id==='fish'?22:.08,count:500,events:[{at:50,x:150,y:150},{at:108,x:50,y:190}]});
     s.seek(125);s.seek(75);
     const {study,step}=Study.read(s.export());
     study.seek(step+100);s.seek(175);
@@ -61,7 +61,7 @@ test('两组代表性种子与原型的第 120 步读数一致',()=>{
 });
 test('拒绝无界、乱序、重复或不完整的群体配方',()=>{
   const base=JSON.parse(new Study('fish').export()),e={at:0,x:3,y:7};
-  for(const patch of [{count:1e5},{seed:1.5},{formation:'bad'},{events:[e,e]},{events:[{...e,x:-1}]},
+  for(const patch of [{count:501},{count:1e5},{seed:1.5},{formation:'bad'},{events:[e,e]},{events:[{...e,x:-1}]},
     {events:[{...e,at:600}]},{events:[{...e,at:8},e]},{events:null},{pull:-1},{foo:1}]){
     assert.throws(()=>Study.read(JSON.stringify({...base,config:{...base.config,...patch}})));
   }

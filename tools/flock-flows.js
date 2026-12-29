@@ -34,7 +34,12 @@ module.exports=async function groups(page){
     const [u,v]=c.projection.screen(x[2],y[2]);
     return [r.left+u,r.top+v];
   });
-  await page.mouse.click(...await coords());
+  const [fx,fy]=await coords();
+  assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[fx,fy]),'lab-canvas-b');
+  await page.mouse.move(fx,fy);
+  await page.mouse.down();await page.mouse.move(fx+30,fy,{steps:3});await page.mouse.up();
+  assert.equal(await page.evaluate(()=>app.lab.flocks.view.id),null);
+  await page.mouse.click(fx,fy);
   assert.match(await text('herd-why-a'),/#3 /);assert.match(await text('herd-why-b'),/#3 /);
   await click('herd-next');assert.match(await text('herd-why-a'),/#4 /);
   await click('herd-unselect');
@@ -47,6 +52,11 @@ module.exports=async function groups(page){
   await click('herd-settings');
   await page.fill('#herd-count','999');await click('herd-apply');
   assert.match(await text('herd-error'),/16/);
+  await page.fill('#herd-count','500');await click('herd-apply');
+  await page.waitForFunction(()=>app.lab.study.config.count===500);
+  await seek(2);
+  assert.equal((await frame())[0].length,1500);
+  await click('herd-settings');
   await page.fill('#herd-count','50');await page.selectOption('#herd-formation','free');
   await page.fill('#herd-seed','83');await click('herd-apply');await done();
   assert.equal((await frame())[0].length,150);
@@ -67,6 +77,7 @@ module.exports=async function groups(page){
       clientX:r.x+x,clientY:r.y+r.height*.5,button:0}));
     fire('down',31,102);fire('down',32,204);fire('move',32,300);fire('cancel',32,300);fire('up',31,102);
     c.setPointerCapture=capture;
+    c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.x+102,clientY:r.y+r.height*.5}));
     return [app.lab.flocks.view.zoom,app.lab.study.config.events.length,app.running];
   });
   assert.ok(pinch[0]>1.5&&pinch[1]===0&&!pinch[2]);

@@ -62,6 +62,8 @@
     const {scale,portrait,screen}=proj;
     const {t,config}=s,series=s.frames[i],frame=series[t],{x,y,a}=unpack(frame.data);
     const id=view.id,selected=Number.isInteger(id)&&id<x.length;
+    // 密集群体缩短普通尾迹，保留所选个体的完整历史与大小。
+    const density=Math.min(1,Math.sqrt(150/x.length));
     const size=Math.min(3.6,Math.max(.69,scale)*(fish?1.08:.90));
     if(config.rock){
       const [cx,cy]=screen(W/2,H/2);
@@ -86,7 +88,7 @@
     if(view.trails||selected){
       const past=series.slice(Math.max(0,t-36),t+1).map(f=>unpack(f.data));
       for(let j=0;j<x.length;j++){
-        const k=id===j?36:fish?22:13;
+        const k=id===j?36:Math.round((fish?22:13)*density);
         if(!view.trails&&id!==j)continue;
         const last=Math.max(0,past.length-1-k);
         g.strokeStyle=id===j?'#ffffff':fish?inks[i]+'59':'#e3eff84b';
@@ -105,7 +107,7 @@
     for(let j=0;j<x.length;j++){
       const [px,py]=screen(x[j],y[j]);
       if(px< -60||py< -60||px>w+60||py>h+60)continue;
-      const z=size*(.94+.13*Math.cos(j*5.7));
+      const z=size*(id===j?1:density)*(.94+.13*Math.cos(j*5.7));
       g.save();
       g.translate(px,py);g.rotate(a[j]+rot);g.scale(z,z);
       if(fish){
@@ -172,10 +174,13 @@
           zoom(mid(old),mid(p),dist(p)/dist(old));
         }
       };
-      canvas.onpointerup=e=>{
-        if(!this.points.delete(e.pointerId)||this.drag||!controller.active)return;
+      // 浏览器通过 click 确认一次点按。捕获仅负责移动和多指手势，
+      // 不能依赖不同引擎中 pointerup 与捕获释放的先后顺序。
+      canvas.onpointerup=e=>this.points.delete(e.pointerId);
+      canvas.addEventListener('click',e=>{
+        if(!controller.active||this.drag||this.points.size||e.button!==0)return;
         controller.tap(canvas,side,local(e));
-      };
+      });
       canvas.onpointercancel=canvas.onlostpointercapture=e=>{
         if(this.points.delete(e.pointerId))this.drag=true;
       };
