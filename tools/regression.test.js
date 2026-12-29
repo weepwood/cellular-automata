@@ -179,3 +179,29 @@ test('读写被阻止或写入未生效时保持警告', () => {
   store.add('未写入',[[0,0]]);
   assert.ok(store.locked && store.pending);
 });
+
+test('指针缩放锚定当前格，适应窗口仍完整显示',()=>{
+  const box={left:10,top:50,width:800,height:600};
+  const r=new Renderer({getContext:()=>({setTransform(){}}),getBoundingClientRect:()=>box});
+  r.resize(80,60);
+  const e={clientX:243,clientY:195};
+  const pos=r.eventToCell(e);
+  r.zoom(30,e);
+  assert.deepEqual(r.eventToCell(e),pos);
+  r.fit();
+  assert.deepEqual([r.x,r.y,r.cellSize],[0,0,10]);
+});
+
+test('图案备份合并时跳过重复内容、保留同名 ID、拒绝超限',()=>{
+  storage();
+  const store=new Store();
+  const records=Store.validateBackup([sample,{...sample,cells:[[4,6,3],[7,8,2]]}]);
+  assert.equal(store.merge(records),2);
+  assert.equal(store.merge(records),0);
+  const again=new Store().all();
+  assert.equal(again.length,2);
+  assert.notEqual(again[0].id,again[1].id);
+  assert.deepEqual([again[1].width,again[1].height],[4,3]);
+  assert.throws(()=>Store.validateBackup([{...sample,cells:[[0,0],[1024,1024]]}]));
+  assert.throws(()=>Store.validateBackup([{...sample,cells:[[0,0,256]]}]));
+});

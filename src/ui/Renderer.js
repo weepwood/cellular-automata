@@ -1,7 +1,7 @@
 /** 视口只读棋盘。绘制、平移与命中检测共用同一个像素原点和比例。 */
 (function (CA) {
   'use strict';
-  const colors = ['#10191f', '#6fe6aa', '#6cbaff', '#fc9fc7', '#ffd56d', '#ff8676',
+  const colors = ['#101b21', '#6feabd', '#6cbaff', '#fc9fc7', '#ffd56d', '#ff8676',
     '#b799ff', '#79dfea', '#ffa657', '#b2e380', '#53d7c6', '#e3b341'];
 
   class Renderer {
@@ -42,12 +42,16 @@
       this.pan(0, 0);
     }
 
-    zoom(value) {
-      const cx = (this.width / 2 - this.x) / this.cellSize;
-      const cy = (this.height / 2 - this.y) / this.cellSize;
+    zoom(value,event) {
+      const rect = this.canvas.getBoundingClientRect();
+      const px = event ? event.clientX-rect.left : this.width/2;
+      const py = event ? event.clientY-rect.top : this.height/2;
+      const factor = value/this.cellSize;
       this.autoFit = false;
+      this.x = px-(px-this.x)*factor;
+      this.y = py-(py-this.y)*factor;
       this.cellSize = value;
-      this.center(cx, cy);
+      this.pan(0,0);
     }
 
     pan(dx, dy) {
@@ -90,7 +94,7 @@
         }
       }
       if (this.showGrid && size >= 3) {
-        ctx.strokeStyle = '#22323b';
+        ctx.strokeStyle = '#213037';
         ctx.lineWidth = size < 6 ? 0.5 : 1;
         ctx.beginPath();
         for (let col = left; col <= right; col++) {

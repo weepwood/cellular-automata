@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 global.window = {};
 for (const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry',
   'rules/LifeGameRule','rules/LangtonsAntRule','rules/LifeLikeVariants','templates/library',
-  'experiments/Experiment','experiments/RLE']) require('../src/'+file);
+  'experiments/Experiment','experiments/RLE','experiments/Comparison']) require('../src/'+file);
 const CA = window.CA;
 const {Experiment:E, RLE, Timeline} = CA;
 const make = (id='life',params={},w=37,h=23)=>new CA.Automaton(w,h,CA.RuleRegistry.create(id,params));
@@ -79,4 +79,52 @@ test('RLE 换行、注释、空行及重复次数',()=>{
     assert.throws(()=>RLE.parse(data));
   }
   assert.throws(()=>RLE.encode(make('langton-ant')));
+});
+
+test('六邻居只在中心分歧，解释引用上一步，后退后可恢复',()=>{
+  const c=new CA.Comparison(CA.comparisonSeed('six'),'B3/S23','B36/S23');
+  assert.equal(c.explain(c.sides[1]).predict,true);
+  c.advance();
+  assert.deepEqual(c.sides.map(t=>t.auto.population),[4,5]);
+  assert.equal(c.diff,1);
+  assert.equal(c.mask[40],1);
+  assert.deepEqual(c.sides.map(t=>c.explain(t).outcome),['保持空白','出生']);
+  assert.ok(c.sides.every(t=>c.explain(t).neighbors===6 && !c.explain(t).predict));
+  c.advance('back'); assert.equal(c.diff,0);
+  c.advance(); assert.equal(c.diff,1);
+  c.advance('restart'); assert.equal(c.diff,0);
+});
+test('同规则对照四个起点各 100 代，源实验隔离，逐格一致',()=>{
+  const a=make();
+  a.grid.randomize();
+  const before=E.snapshot(a);
+  for (const task of ['six','blinker','gosper','current']) {
+    const c=new CA.Comparison(CA.comparisonSeed(task,a),'B3/S23','B3/S23');
+    for(let i=1;i<=100;i++){
+      c.advance();
+      assert.equal(c.diff,0);
+      assert.deepEqual(c.sides.map(t=>t.auto.generation),[i,i]);
+      assert.deepEqual(c.sides[0].auto.grid.data,c.sides[1].auto.grid.data);
+    }
+  }
+  assert.deepEqual(E.snapshot(a),before);
+});
+
+test('历史滑窗淘汰起点后仍能导出，编辑后不会进入旧分支',()=>{
+  const a=make('life',{},13,13);
+  a.grid.set(3,3,1);
+  const start=E.snapshot(a);
+  const t=new Timeline(a);
+  for(let i=0;i<280;i++) t.step();
+  assert.deepEqual(E.unpack(t.export('起点')).initial,start);
+  t.seek(2);
+  a.grid.set(9,9,1);
+  t.reset();
+  assert.equal(t.index,0);
+  assert.equal(t.frames.length,1);
+  const edited=E.snapshot(a);
+  t.step();t.restart();
+  assert.deepEqual(E.snapshot(a),edited);
+  const large=new Timeline(make('life',{},1024,1024));
+  assert.equal(large.limit,16);
 });

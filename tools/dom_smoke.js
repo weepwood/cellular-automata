@@ -37,7 +37,7 @@ $('speed').value = '12';
 const handlers = {};
 let frame;
 const box = vm.createContext({
-  document: {getElementById:$, createElement:()=>new Element()},
+  document: {body:new Element(),getElementById:$, createElement:()=>new Element()},
   window: {devicePixelRatio:2, matchMedia:()=>({matches:false,addEventListener:noop}),
     addEventListener:(name,fn)=>{handlers[name]=fn;}},
   Option: class { constructor(text, value) { this.text=text; this.value=value; } },
@@ -52,14 +52,15 @@ handlers.DOMContentLoaded();
 const app = box.window.app;
 assert.equal($('rule-select').children.length,5);
 assert.equal($('ca-canvas').width,1600);
+$('blank').onclick();
 const pointer = {isPrimary:true,button:0,clientX:105,clientY:105,pointerId:1};
 $('ca-canvas').onpointerdown(pointer);
-handlers.pointermove({...pointer,clientX:205});
+handlers.pointermove({...pointer,clientX:105+10*app.renderer.cellSize});
 handlers.pointercancel(pointer);
 handlers.pointermove({...pointer,clientX:605});
 assert.equal(app.automaton.population,11);
 $('ca-canvas').onmousedown(pointer);
-handlers.mousemove({...pointer,buttons:1,clientX:205});
+handlers.mousemove({...pointer,buttons:1,clientX:105+10*app.renderer.cellSize});
 handlers.mouseup();
 assert.equal(app.automaton.population,0, '仅有鼠标事件时能反向擦除');
 $('ca-canvas').onpointerdown(pointer);

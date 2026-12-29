@@ -15,7 +15,7 @@ jobs:
           node-version: 22
       - run: git ls-files -z '*.js' | xargs -0 -n1 node --check
       - run: node tools/selftest.js
-      - run: node --test tools/regression.test.js
+      - run: node --test tools/*.test.js
       - run: node tools/dom_smoke.js
       - run: node tools/build.js
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright-core@1.55.0

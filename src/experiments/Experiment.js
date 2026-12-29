@@ -12,10 +12,10 @@
       '尺寸无效，棋盘最多支持 1,048,576 格。');
   }
 
-  function snapshot(auto) {
+  function snapshot(auto, storedCells) {
     const {width, height, rule, wrap, generation, state, grid} = auto;
     return {width, height, ruleId: rule.constructor.id, config: {...rule.config},
-      wrap, generation, state: {...state}, cells: Array.from(grid.data)};
+      wrap, generation, state: {...state}, cells: storedCells || Array.from(grid.data)};
   }
 
   function fromSnapshot(data) {
@@ -34,7 +34,7 @@
       check(integer(state.x, 0, width - 1) && integer(state.y, 0, height - 1) &&
         integer(state.dir, 0, 3), '蚂蚁位置或朝向无效。');
     } else check(!Object.keys(state).length, '生命类规则不应包含私有状态。');
-    check(Array.isArray(cells) && cells.length === width * height &&
+    check((Array.isArray(cells) || cells instanceof Uint8Array) && cells.length === width * height &&
       cells.every(v => integer(v, 0, rule.states - 1)), '网格长度或颜色超出规则范围。');
     const result = new CA.Automaton(width, height, rule);
     result.grid.setAll(cells);
@@ -45,7 +45,7 @@
 
   function pack(name, initial, current) {
     const json = JSON.stringify({format:'ca-experiment', version:1, name,
-      initial, current:snapshot(current)});
+      initial:{...initial,cells:Array.from(initial.cells)}, current:snapshot(current)});
     check(json.length <= MAX_BYTES, '实验过大，无法导出。');
     return json;
   }
@@ -73,10 +73,11 @@
     }
 
     reset(initial) {
-      this.initial = initial || snapshot(this.auto);
       this.frames = [];
       this.limit = Math.min(256, Math.floor(16 * 1024 * 1024 / this.auto.grid.data.length));
       this.record();
+      // 首帧不会被原地更改。直接复用其数据，绘制长笔画时不为每个点分配普通数组。
+      this.initial = initial || snapshot(this.auto,this.frames[0].data);
       this.bookmark = initial ? this.frames[0] : null;
     }
 

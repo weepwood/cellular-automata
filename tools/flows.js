@@ -3,11 +3,21 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 module.exports = async function flows(page) {
-  const click = id => page.click('#' + id);
-  const rule = id => page.selectOption('#rule-select', id);
-  const choose = id => page.selectOption('#template-select', 'b:' + id);
+  const tab = async id=>{
+    if (await page.isHidden('#panel')) await page.click('#'+(id==='rules'?'panel':id)+'-toggle');
+    else if (await page.isHidden('#'+id)) await page.click('#tab-'+id);
+  };
+  const close = async ()=>{ if(await page.isVisible('#panel')) await page.click('#close-panel'); };
+  const click = async id => {
+    if (['show-grid','apply-rule','cancel-rule','undo-rule','btn-reset'].includes(id)) await tab('rules');
+    else if (['btn-place','btn-save','btn-delete','export-patterns'].includes(id)) await tab('patterns');
+    else await close();
+    await page.click('#' + id);
+  };
+  const rule = async id => { await tab('rules'); await page.selectOption('#rule-select', id); };
+  const choose = async id => { await tab('patterns'); await page.selectOption('#template-select', 'b:' + id); };
   const text = '#rule-config input[type=text]';
-  const fill = v => page.fill(text, v);
+  const fill = async v => { await tab('rules'); await page.fill(text, v); };
   const read = () => page.evaluate(() => {
     const a = window.app.automaton;
     return { width:a.width, height:a.height, gen:a.generation, pop:a.population,
@@ -44,6 +54,7 @@ module.exports = async function flows(page) {
   assert.equal(prev.pop,5);
   await page.keyboard.press('ArrowRight');
   assert.equal((await read()).gen,prev.gen+1);
+  await tab('patterns');
   await page.focus('#tmpl-name');
   await page.keyboard.press('Space');
   await page.keyboard.press('ArrowRight');
@@ -72,16 +83,17 @@ module.exports = async function flows(page) {
       },true);
     }
   });
-  const origin=await cell(40,25);
+  const cx=Math.floor(glider.width/2),cy=Math.floor(glider.height/2);
+  const origin=await cell(cx,cy);
   await click('pan');
-  await page.mouse.move(...await cell(40,25));
+  await page.mouse.move(...await cell(cx,cy));
   await page.mouse.down();
-  await page.mouse.move(...await cell(42,26));
+  await page.mouse.move(...await cell(cx+2,cy+1));
   await page.mouse.up();
   await click('pan');
   assert.deepEqual(await read(),glider);
-  const point=await cell(37,22);
-  const shifted=await cell(40,25);
+  const point=await cell(cx-3,cy-3);
+  const shifted=await cell(cx,cy);
   const press=async () => {
     await page.mouse.move(...point);
     await page.mouse.down();
@@ -89,7 +101,7 @@ module.exports = async function flows(page) {
   };
   await press();
   const diagnostic=await page.evaluate(()=>JSON.stringify(window.inputEvents));
-  assert.equal((await read()).data[22*80+37],1,diagnostic);
+  assert.equal((await read()).data[(cy-3)*glider.width+cx-3],1,diagnostic);
   assert.ok(shifted[0]>origin[0] && shifted[1]>origin[1],diagnostic);
   await press();
   await resize(720,900);
@@ -115,7 +127,7 @@ module.exports = async function flows(page) {
   for(const n of [100,0]) {
     await range('density',n);
     await click('btn-random');
-    assert.equal((await read()).pop,n*40);
+    assert.equal((await read()).pop,n/100*glider.width*glider.height);
   }
   await range('speed',60);
   assert.equal(await page.evaluate(()=>app.speed),60);
@@ -149,6 +161,7 @@ module.exports = async function flows(page) {
   await page.evaluate(()=>{for(let i=0;i<101;i++) app.stepOnce();});
   const ant=await read();
   assert.deepEqual([1,2,3].map(v=>ant.data.filter(n=>n===v).length),[14,5,3]);
+  await tab('rules');
   await page.click('#rule-config input[type=checkbox]');
   const unwrapped=await read();
   assert.equal(unwrapped.wrap,false);
@@ -171,11 +184,14 @@ module.exports = async function flows(page) {
   assert.deepEqual(await read(),unwrapped);
   ok('ant state, wrap, rotation, downgrade confirmation, undo');
 
+  await tab('patterns');
   await page.fill('#tmpl-name','四种状态');
   await click('btn-save');
   const selected=await page.inputValue('#template-select');
   assert.match(selected,/^c:/);
   await page.reload();
+  await click('blank');
+  await tab('patterns');
   await page.selectOption('#template-select',selected);
   await click('btn-place');
   assert.equal((await read()).pop,0);
@@ -194,6 +210,7 @@ module.exports = async function flows(page) {
 
   await page.evaluate(()=>localStorage.setItem('ca_templates_v2','null'));
   await page.reload();
+  await tab('patterns');
   assert.ok(await page.isVisible('#storage-warning'));
   await click('btn-place');
   await click('btn-save');
@@ -211,26 +228,28 @@ module.exports = async function flows(page) {
 
   await reset();
   await page.evaluate(()=>localStorage.setItem('ca_templates_v1',JSON.stringify([
-    {id:'large',name:'宽图案',cells:[[0,0],[100,0]]}
+    {id:'large',name:'宽图案',cells:[[0,0],[200,0]]}
   ])));
   await page.reload();
+  await click('blank');
+  await tab('patterns');
   await page.selectOption('#template-select','c:large');
   page.once('dialog',d=>d.dismiss());
   await click('btn-place');
   assert.equal((await read()).pop,0);
   page.once('dialog',d=>d.accept());
   await click('btn-place');
-  assert.equal((await read()).width,101);
+  assert.equal((await read()).width,201);
   assert.equal((await read()).pop,2);
   ok('legacy template, oversize cancellation and lossless expansion');
 
   for (const [width,height] of [[320,568],[390,844],[768,1024],[844,390],[1024,768],[1440,900]]) {
     await resize(width,height);
     await reset();
-    const compact=width<=820;
-    assert.equal(await page.isHidden('#panel'),compact);
+
+    assert.equal(await page.isHidden('#panel'),true);
     await click('blank');
-    if(compact) {
+    {
       await click('panel-toggle');
       assert.ok(await page.isVisible('#panel'));
       await page.keyboard.press('Escape');
@@ -240,7 +259,7 @@ module.exports = async function flows(page) {
     await choose('gosper');
     await click('btn-place');
     assert.equal((await read()).pop,36);
-    assert.equal(await page.isHidden('#panel'),compact);
+    assert.equal(await page.isHidden('#panel'),true);
     const fits=await page.evaluate(()=>{
       const r=app.renderer;
       const inside=['#header','.bar','#stage','.transport','#btn-random','#btn-play','#speed'].every(s=>{

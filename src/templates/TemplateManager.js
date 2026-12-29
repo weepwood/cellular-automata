@@ -90,6 +90,8 @@
       const t = { id, name: name || '自定义 ' + (this.custom.length + 1),
         category: '自定义', cells, ruleId, custom: true };
       if (!valid(t)) throw new RangeError('模板必须包含有效的单元格。');
+      const {width,height} = bounds(cells);
+      Object.assign(t,{width,height});
       this.custom.push(t);
       this.save();
       return t;
@@ -102,7 +104,11 @@
 
     static validateBackup(records) {
       if (!records.length || !records.every(valid)) throw Error('备份中含有无效图案，未导入。');
-      return records.map(({id,name,cells,ruleId}) => ({id,name,cells,ruleId,custom:true}));
+      return records.map(({id,name,cells,ruleId}) => {
+        const {width,height} = bounds(cells);
+        if (width*height>1048576) throw Error('备份含超出棋盘容量的图案，未导入。');
+        return {id,name,cells,ruleId,width,height,custom:true};
+      });
     }
 
     merge(records) {

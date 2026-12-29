@@ -51,7 +51,8 @@
         if (item.key === 'wrap') {
           input.onchange = () => {
             this.auto.setWrap(input.checked);
-            this.app.dismissStart();
+            this.app.edit();
+            this.app.changed();
           };
         } else {
           this.fields.push({ item, input });
@@ -97,7 +98,7 @@
       }
       this.auto.setRuleKeepGrid(rule);
       this.refresh();
-      this.app.render();
+      this.app.changed();
       return true;
     }
 
@@ -109,7 +110,7 @@
       this.auto.state = state;
       this.discardUndo();
       this.refresh();
-      this.app.render();
+      this.app.changed();
     }
 
     discardUndo() {
@@ -124,6 +125,7 @@
       this.store = new CA.TemplateManager();
       this.select = $('template-select');
       this.select.onchange = () => {
+        this.preview();
         $('pattern-note').hidden = true;
         $('btn-delete').disabled = !this.select.value.startsWith('c:');
       };
@@ -175,6 +177,25 @@
       $('storage-warning').hidden = !this.store.warning;
       $('retry-storage').hidden = this.store.locked || !this.store.pending;
       $('export-patterns').disabled = !this.store.all().length;
+    }
+
+    preview() {
+      if (this.app.activeTab!=='patterns') return;
+      const value = this.select.value;
+      const item = value.startsWith('b:') ? CA.Templates.find(t=>t.id===value.slice(2)) :
+        this.store.get(value.slice(2));
+      const canvas = $('pattern-image');
+      canvas.hidden = true;
+      if (!item) return;
+      const {left,top,width,height} = CA.patternBounds(item.cells);
+      if (width*height>1048576) return;
+      const grid = new CA.Grid(width,height,256);
+      for (const [x,y,v=1] of item.cells) grid.set(x-left,y-top,v);
+      canvas.hidden = false;
+      const view = new CA.Renderer(canvas);
+      view.resize(width,height);
+      view.zoom(Math.min(20,view.cellSize));
+      view.draw(grid);
     }
 
     note(text) {

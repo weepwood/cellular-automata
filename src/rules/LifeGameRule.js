@@ -41,6 +41,7 @@
     /** 解析 B/S 规则字符串为出生/存活集合 */
     parseRule(str) {
       const value = String(str).toUpperCase().replace(/\s/g, '');
+      if (value.length>4096) throw new RangeError('B/S 规则过长。');
       const full = /^B([0-8]*)\/S([0-8]*)$/.exec(value);
       const short = /^([0-8]*)\/([0-8]*)$/.exec(value);
       if (!full && (!short || value === '/')) {

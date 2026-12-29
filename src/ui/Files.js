@@ -55,6 +55,7 @@
     message(text, error=false) {
       $('file-note').textContent = text;
       $('file-note').classList.toggle('error',error);
+      if (text && this.app.activeTab==='files') $('file-note').scrollIntoView({block:'nearest'});
     }
 
     tryAction(fn) {

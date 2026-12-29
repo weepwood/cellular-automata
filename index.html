@@ -3,25 +3,100 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10191f">
+  <meta name="theme-color" content="#101619">
   <title>元胞自动机实验台 · Cellular Automata</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
   <header id="header">
-    <h1><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path fill="currentColor" d="M9 0h8v8H9zM18 9h8v8h-8zM0 18h8v8H0zM9 18h8v8H9zM18 18h8v8h-8z"/></svg>
-      元胞自动机<span class="wide">实验台</span></h1>
-    <div class="stats">
-      <span id="status">已暂停</span><span>代数 <b id="stat-gen">0</b></span><span>着色 <b id="stat-pop">0</b></span>
+    <h1><svg width="23" height="23" viewBox="0 0 26 26" aria-hidden="true"><path fill="currentColor" d="M9 0h8v8H9zM18 9h8v8h-8zM0 18h8v8H0zM9 18h8v8H9zM18 18h8v8h-8z"/></svg><span>元胞实验台</span></h1>
+    <nav class="tabs" aria-label="观察方式">
+      <button id="mode-flat" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> 2D</button>
+      <button id="mode-space" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg> 3D</button>
+      <button id="mode-compare" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h8v16H2zM14 4h8v16h-8z"/></svg> 对照</button>
+    </nav>
+    <div class="actions">
+      <div class="editing">
+        <button id="btn-random" title="随机填充" aria-label="随机填充"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3M8 8h.4M16 16h.4M8 16h.4M16 8h.4M12 12h.4"/></svg><span>随机</span></button>
+        <button id="btn-clear" title="清空格子，保留代数" aria-label="清空"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 14 12-12 7 7-12 12H8l-5-5q-1-1 0-2M8 9l7 7M9 21h12"/></svg><span>清空</span></button>
+      </div>
+      <button id="panel-toggle" title="规则与棋盘" aria-label="规则与棋盘" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h4m5 0h11M2 17h11m5 0h4M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg><span>规则</span></button>
+      <button id="patterns-toggle" title="图案库" aria-label="图案库" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>图案</span></button>
+      <button id="files-toggle" title="实验存档与重放" aria-label="实验存档与重放" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l3 3h7q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></svg><span>实验</span></button>
     </div>
-    <button id="panel-toggle" aria-controls="panel" aria-expanded="false">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h4m4 0h8M2 14h8m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/></svg>设置
-    </button>
+    <button id="focus" title="专注模式 (F)" aria-label="专注模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
   </header>
-  <div id="workspace">
-    <div id="shade" hidden></div>
-    <aside id="panel" aria-label="实验设置">
-      <div class="sheet-title"><strong>实验设置</strong><button id="close-panel">完成</button></div>
+  <main id="main">
+    <div id="stage">
+      <canvas id="ca-canvas" tabindex="0" aria-label="元胞棋盘" aria-describedby="canvas-help"></canvas>
+      <div id="start">
+        <strong>脉冲星阵列</strong>
+        <button id="demo">滑翔机演示</button><button id="blank">空白棋盘</button>
+        <button id="dismiss" aria-label="关闭提示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+      </div>
+      <div id="voxel-help" hidden><span id="orbit-help">拖动旋转</span> · 柱高随有色邻居数增加<span id="aggregate"></span></div>
+      <span id="canvas-help" class="sr">点按或拖动绘制和擦除，放大后可平移。3D 模式拖动旋转。</span>
+      <span id="stat-info"></span>
+    </div>
+    <div id="compare" hidden>
+      <div class="lesson">
+        <select id="task" aria-label="对照起点">
+          <option value="six">六邻居</option><option value="blinker">闪烁器</option>
+          <option value="gosper">滑翔机枪</option><option id="use-current" value="current">主棋盘副本</option>
+        </select>
+        <span id="question"></span>
+        <div class="tabs sides"><button id="see-a" aria-pressed="true">A</button><button id="see-b" aria-pressed="false">B</button></div>
+      </div>
+      <div class="boards">
+        <div class="board" id="board-a">
+          <label><strong>A</strong><select id="rule-a" aria-label="A 侧规则，切换会重置对照"></select>
+            <span>活格 <b id="pop-a"></b></span></label>
+          <div class="field"><canvas id="view-a" aria-label="点选 A 侧格子查看邻居"></canvas></div>
+          <span id="reason-a"></span>
+        </div>
+        <div class="board" id="board-b">
+          <label><strong>B</strong><select id="rule-b" aria-label="B 侧规则，切换会重置对照"></select>
+            <span>活格 <b id="pop-b"></b></span></label>
+          <div class="field"><canvas id="view-b" aria-label="点选 B 侧格子查看邻居"></canvas></div>
+          <span id="reason-b"></span>
+        </div>
+      </div>
+      <div class="analysis">
+        <div><b id="diff"></b><span id="inspect"></span></div>
+        <div class="graph"><span id="curve-range"></span><canvas id="curve" aria-label="两侧活格数变化，实线 A，虚线 B"></canvas></div>
+      </div>
+    </div>
+    <footer class="transport">
+      <div class="stats">
+        <span id="status">已暂停</span><span>代数 <b id="stat-gen">0</b></span><span id="population">着色 <b id="stat-pop">0</b></span>
+        <span id="rule-name"></span><span id="dims-label"></span>
+      </div>
+      <div class="run">
+        <button id="restart" title="回到实验起点" aria-label="回到实验起点"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg></button>
+        <button id="back" title="后退一代 (←)" aria-label="后退一代"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 9 12l10 7z"/></svg></button>
+        <button id="btn-play" class="accent" title="运行或暂停 (空格)"><span id="play-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></span><span id="pause-icon" aria-hidden="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM15 4h4v16h-4z"/></svg></span><span id="play-label">运行</span></button>
+        <button id="btn-step" title="前进一步 (→)" aria-label="单步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l10 7-10 7z"/></svg></button>
+        <label class="speed"><input id="speed" aria-label="播放速度" type="range" min="1" max="60" value="12"><output for="speed" id="speed-label">12 步/秒</output></label>
+      </div>
+      <div class="bar">
+        <button id="pan" aria-label="平移" aria-pressed="false" title="平移或绘制，按住 Shift 临时平移"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5a1.7 1.7 0 0 1 3.4 0v5-7a1.7 1.7 0 0 1 3.4 0v7-5a1.7 1.7 0 0 1 3.4 0v6-3a1.7 1.7 0 0 1 3.4 0v6c0 11-12 10-15 5l-4-7q0-3 3-1l3 4"/></svg></button>
+        <button id="minus" title="缩小" aria-label="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <input id="zoom" aria-label="缩放" type="range" min="1" max="40" step="0.1" value="14">
+        <output id="zoom-label" for="zoom"></output>
+        <button id="plus" title="放大" aria-label="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button id="apply-size" title="适应窗口并复位视角" aria-label="适应窗口"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4M7 8h10v8H7z"/></svg></button>
+      </div>
+    </footer>
+    <button id="focus-play" hidden>运行</button>
+    <button id="exit-focus" aria-label="退出专注模式" title="退出专注模式 (Esc)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/></svg></button>
+  </main>
+  <div id="shade" hidden></div>
+  <aside id="panel" aria-label="实验设置" hidden>
+    <div class="sheet-title">
+      <nav class="tabs" aria-label="设置类别"><button id="tab-rules">规则</button><button id="tab-patterns">图案</button><button id="tab-files">实验</button></nav>
+      <button id="close-panel" aria-label="关闭设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+    </div>
+    <div id="rules">
       <section>
         <h2>规则</h2>
         <select id="rule-select" aria-label="选择规则"></select>
@@ -37,8 +112,23 @@
         <button id="undo-rule" hidden>撤销颜色转换</button>
       </section>
       <section>
+        <h2>棋盘</h2>
+        <label for="density">随机填充密度 <output for="density" id="density-label">30%</output></label>
+        <input id="density" type="range" min="0" max="100" value="30">
+        <label><input id="show-grid" type="checkbox" checked>显示网格线</label>
+        <label for="resolution">新棋盘密度 <output id="proposed" for="resolution"></output></label>
+        <select id="resolution"><option value="1.6">大格绘制</option><option value="1" selected>标准</option><option value="0.65">密集观察</option></select>
+        <div class="row"><button id="btn-reset">重置为空盘</button><button id="new-size">按窗口新建</button></div>
+        <p class="hint">重置会清空并归零。按窗口新建还会重新计算行列。</p>
+      </section>
+      <p class="hint">空格 运行 / 暂停　 ← → 后退 / 前进　 F 专注</p>
+      <p class="hint">2D 拖动绘制或擦除，3D 拖动旋转。滚轮缩放，按住 Shift 拖动可平移。</p>
+    </div>
+    <div id="patterns" hidden>
+      <section>
         <h2>图案库</h2>
         <select id="template-select" aria-label="选择模板"></select>
+        <canvas id="pattern-image" aria-label="所选图案预览"></canvas>
         <div class="row">
           <button id="btn-place" class="tint">放到中心</button>
           <button id="btn-delete">删除</button>
@@ -47,7 +137,7 @@
           <input id="tmpl-name" type="text" placeholder="图案名称" aria-label="图案名称" maxlength="80">
           <button id="btn-save">保存图案</button>
         </div>
-        <p class="hint">仅保存图案和颜色，不含代数与蚂蚁位置。</p>
+        <p class="hint">首次放置替换未编辑的启动示例，之后居中叠加。仅保存图案和颜色，不含代数与蚂蚁位置。</p>
         <p id="storage-warning" role="alert" class="error" hidden></p>
         <div class="row minor">
           <button id="export-patterns">导出图案备份</button>
@@ -55,51 +145,34 @@
         </div>
         <p id="pattern-note" role="status" hidden></p>
       </section>
+    </div>
+    <div id="files" hidden>
       <section>
-        <h2>棋盘</h2>
-        <label for="density">随机填充密度 <output for="density" id="density-label">30%</output></label>
-        <input id="density" type="range" min="0" max="100" value="30">
-        <label><input id="show-grid" type="checkbox" checked>显示网格线</label>
+        <h2>回看进度 <span id="history-label"></span></h2>
+        <input id="history" type="range" min="0" max="0" value="0" aria-label="回看进度">
+        <div class="row"><button id="replay">从起点播放</button><button id="bookmark">返回书签</button></div>
+        <p class="hint">回看最近最多 256 代。重放前自动标记最后一帧。编辑棋盘或规则会设立新起点。</p>
       </section>
-      <p class="keys"><kbd>空格</kbd> 运行 / 暂停　 <kbd>→</kbd> 单步</p>
-    </aside>
-    <main id="main">
-      <div class="bar">
-        <span id="dims-label"></span>
-        <span id="rule-name"></span>
-        <span id="stat-info"></span>
-        <div class="tools">
-          <button id="pan" aria-pressed="false" title="切换绘制与平移">平移</button>
-          <label class="zoom">缩放<input id="zoom" aria-label="单元格大小" type="range" min="1" max="40" step="0.1" value="14"></label>
-          <output id="zoom-label" for="zoom"></output>
-          <button id="apply-size" title="适应窗口，显示完整棋盘">适应窗口</button>
+      <section>
+        <h2>本地实验</h2>
+        <div class="row"><input id="exp-name" maxlength="80" placeholder="实验名称" type="text" aria-label="实验名称"><button id="save-experiment" class="accent">另存</button></div>
+        <select id="saved-experiments" aria-label="已保存的实验"></select>
+        <div class="row"><button id="read-experiment">预览存档</button><button id="delete-experiment">删除</button></div>
+      </section>
+      <section>
+        <h2>文件交换</h2>
+        <div class="row"><button id="export-json">导出 JSON</button><button id="export-rle">导出 RLE</button></div>
+        <p class="hint">JSON 保存起点与当前进度。RLE 仅保存二值图案和规则。重要实验请另外导出文件。</p>
+        <label for="import-file">导入实验、图案备份或 RLE</label>
+        <input type="file" accept=".json,.rle,.txt" id="import-file">
+        <div id="preview" hidden>
+          <p id="preview-summary"></p><canvas id="preview-image" aria-label="待导入的棋盘"></canvas>
+          <div class="row"><button id="accept-open" class="accent">替换当前实验</button><button id="cancel-open">取消</button></div>
         </div>
-      </div>
-      <div id="stage">
-        <canvas id="ca-canvas" tabindex="0" aria-label="元胞棋盘，点按或拖动绘制，再次点按擦除" aria-describedby="canvas-help"></canvas>
-        <div id="start">
-          <svg viewBox="0 0 132 72" width="132" height="72" aria-hidden="true">
-            <defs><path id="glider" fill="currentColor" d="M14 0h12v12H14zM28 14h12v12H28zM0 28h12v12H0zM14 28h12v12H14zM28 28h12v12H28z"/></defs>
-            <use href="#glider" x="2" y="0" opacity=".16"/><use href="#glider" x="46" y="15" opacity=".44"/><use href="#glider" x="90" y="30"/>
-          </svg>
-          <h2>从滑翔机开始</h2>
-          <p>每过 4 代，它会向右下方移动一格。</p>
-          <div class="row"><button id="demo" class="accent">观察滑翔机</button><button id="blank">从空白开始</button></div>
-        </div>
-      </div>
-      <div id="canvas-help">点按或拖动绘制和擦除 · 放大后可平移棋盘</div>
-      <div class="transport">
-        <div class="run">
-          <button id="btn-play" class="accent"><span id="play-icon" aria-hidden="true">▶</span><span id="play-label">运行</span></button>
-          <button id="btn-step">单步</button>
-          <button id="btn-reset" title="清空棋盘，重置代数和规则状态">重置</button>
-          <button id="btn-clear" title="只清空棋盘">清空</button>
-          <button id="btn-random">随机</button>
-        </div>
-        <label class="speed">速度<input id="speed" type="range" min="1" max="60" value="12"><output for="speed" id="speed-label">12 步/秒</output></label>
-      </div>
-    </main>
-  </div>
+        <p id="file-note" role="status"></p>
+      </section>
+    </div>
+  </aside>
   <script src="src/core/Grid.js"></script>
   <script src="src/core/RuleEngine.js"></script>
   <script src="src/core/Automaton.js"></script>
@@ -109,7 +182,13 @@
   <script src="src/rules/LifeLikeVariants.js"></script>
   <script src="src/templates/library.js"></script>
   <script src="src/templates/TemplateManager.js"></script>
+  <script src="src/experiments/Experiment.js"></script>
+  <script src="src/experiments/RLE.js"></script>
+  <script src="src/experiments/Comparison.js"></script>
   <script src="src/ui/Renderer.js"></script>
+  <script src="src/ui/VoxelRenderer.js"></script>
+  <script src="src/ui/CompareView.js"></script>
+  <script src="src/ui/Files.js"></script>
   <script src="src/ui/Controls.js"></script>
   <script src="src/ui/App.js"></script>
 </body>
