@@ -7,7 +7,7 @@
     b.textContent=text;b.onclick=fn;parent.append(b);
     return b;
   };
-  const fmt=(v,spec)=>Number(v).toFixed(spec.step===1?0:2);
+  const fmt=(v,spec)=>Number(v).toFixed(spec.digits??(spec.step===1?0:2));
   class LabView {
     constructor(app) {
       this.app=app;
@@ -17,19 +17,21 @@
       el('open-lab').onclick=()=>this.open();
     }
     start() {
+      if(window.location)this.bind();
       const key=window.location?.hash.slice(1)||document.body.dataset?.initial;
       if (CA.models.has(key)) this.open(key);
     }
     bind() {
       this.recipes=new CA.Recipes(this);
       this.selections=new Map();
-      for(const id of ['fish','birds','eca','map']) {
+      for(const id of CA.studio.order) {
         const spec=CA.models.get(id);
         const b=button($('nav'),spec.name,()=>this.open(id));
         b.id='lab-go-'+id;
+        if(spec.field)b.className='nature';
         this.selections.set(id,b);
       }
-      $('home').onclick=()=>this.leave();
+      $('home').onclick=()=>{if(this.active)this.leave();};
       $('list').onclick=()=>this.dialog('catalog');
       $('guide').onclick=()=>this.dialog('settings');
       $('files').onclick=()=>this.dialog('storage');
@@ -42,7 +44,7 @@
         }
       };
       $('focus').onclick=el('focus').onclick;
-      $('reset').onclick=()=>this.install(new CA.Study(this.study.id),120);
+      $('reset').onclick=()=>this.install(new CA.Study(this.study.id),this.study.spec.demo??120);
       $('value').oninput=()=>this.update({b:Number($('value').value)});
       $('clock').oninput=()=>this.seek(Number($('clock').value));
       $('120').onclick=()=>this.seek(120);
@@ -61,6 +63,8 @@
         button($('bits'),'',()=>this.update({b:this.study.config.b^(1<<bit)}));
       }
       this.flocks=new CA.FlockControls(this);
+      this.fields=new CA.FieldView(this);
+      CA.studio.mount(this);
       for(const key of ['a','b'])el('plot-open-'+key).onclick=()=>this.dialog('charts');
       this.chartObserver=new ResizeObserver(()=>{if(this.modal==='charts')CA.diagnostics(this.study);});
       this.chartObserver.observe(el('plot-time'));
@@ -80,10 +84,11 @@
         this.show(true);
       }
       const s=this.sessions.get(id);
-      this.install(s||new CA.Study(id),s?s.t:120);
+      this.install(s||new CA.Study(id),s?s.t:(CA.models.get(id).demo??120));
     }
     show(on) {
       document.body.classList.toggle('in-lab',on);
+      $('home').setAttribute('aria-pressed',String(!on));
       el('stage').hidden=on||this.app.mode==='compare';
       el('compare').hidden=on||this.app.mode!=='compare';
       for(const id of ['lab','lab-time','lab-restore'])el(id).hidden=!on;
@@ -99,6 +104,7 @@
       this.setSpeed(this.boardSpeed);
       this.active=false;
       this.show(false);
+      this.selections.forEach(b=>b.setAttribute('aria-pressed','false'));
       el("btn-step").disabled=false;
       this.app.resize();
       el('open-lab').focus();
@@ -111,6 +117,7 @@
       this.pick=null;
       this.note='';
       this.flocks.setup();
+      this.fields.reset();
       this.setup();
       this.seek(t);
       this.layout(this.visible);
@@ -128,6 +135,7 @@
       $('help').textContent=spec.help;
       for (const [key,b] of this.selections) b.setAttribute('aria-pressed',String(key===id));
       $('bits').hidden=id!=='eca';
+      this.fields.setup();
       $('presets').replaceChildren();
       for(const [name,value] of spec.presets)button($('presets'),name,()=>this.update({b:value}));
       Object.assign($('value'),{min:spec.min,max:spec.max,step:spec.step,value:config.b});
@@ -150,7 +158,7 @@
       const target=this.target??this.study.t;
       const next=this.study.change(patch);
       this.study=next;this.sessions.set(next.id,next);
-      this.pick=null;this.note='';this.sync();
+      this.pick=null;this.note='';this.fields.match=null;this.sync();
       this.seek(target);
     }
     layout(key) {
@@ -163,6 +171,7 @@
     focusCanvas() { this.views[this.visible==='b'?1:0].canvas.focus(); }
     seek(t) {
       this.app.pause();
+      this.fields.match=null;
       this.target=this.study.seek(t,8)?null:t;
       this.draw();
     }
@@ -172,10 +181,12 @@
       return true;
     }
     prepare() {
+      this.fields.match=null;
       this.target=null;
       if(this.study.t===this.study.spec.limit)this.seek(0);
     }
     advance(action) {
+      this.fields.match=null;
       const s=this.study;
       this.target=null;
       const t=action==='restart'?0:action==='back'?Math.max(0,s.t-1):Math.min(s.spec.limit,s.t+1);
@@ -206,6 +217,7 @@
       $('clock').value=this.target??t;
       el('back').disabled=t===0;
       el('btn-step').disabled=t>=spec.limit;
+      if(spec.field)return this.fields.draw();
       if(!spec.group)$('find').textContent=id==='map'?'B 首次分离':'定位首差';
       $('hint').textContent=this.target!=null?'正在重算至第 '+this.target+' 步…':
         this.note||(id==='eca'&&s.diff&&s.diff.t<=t?'第 '+s.diff.t+' 步首次不同，点格子查看上一行。':
@@ -227,11 +239,12 @@
       this.modal=name;
       if(name==='settings')this.flocks.settings();
       for(const tab of ['settings','catalog','storage','charts'])$(tab).hidden=tab!==name;
-      $('heading').textContent={settings:this.study.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',storage:'保存与恢复配方',charts:this.study.spec.name+' · 指标对照'}[name];
+      $('heading').textContent={settings:this.study?.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',storage:'保存与恢复配方',charts:this.study?.spec.name+' · 指标对照'}[name];
       if(name==='storage')this.recipes.attempt(()=>this.recipes.refresh());
+      $('dialog').dataset.page=name;
       $('dialog').showModal();
       $('dialog').scrollTop=0;
-      if(name==='catalog')this.catalog();
+      if(name==='catalog')CA.studio.catalog(this);
       if(name==='charts')CA.diagnostics(this.study);
     }
     close() {
@@ -239,34 +252,6 @@
       cancelAnimationFrame(this.previewFrame);
       this.recipes.clear();
       $('dialog').close();
-    }
-    catalog() {
-      const list=$('catalog');
-      list.replaceChildren();
-      button(list,'返回元胞棋盘 · 二维、三维与规则对照',()=>{this.close();this.leave();});
-      for(const id of ['fish','birds','eca','map']) {
-        const spec=CA.models.get(id);
-        const b=button(list,'',()=>{this.close();this.open(id);});
-        const c=document.createElement('canvas'),label=document.createElement('span');
-        label.textContent=spec.name+'　'+spec.title;
-        b.append(c,label);
-        const s=new CA.Study(id);
-        const draw=()=>spec.group?CA.flockScene.draw(c,s,0):CA.plots.draw(c,s,1);
-        // 同时只运行当前卡片，绝不推进用户的实验。
-        s.seek(spec.group?30:120);draw();
-        const preview=()=>{
-          if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-          cancelAnimationFrame(this.previewFrame);
-          let t=0,last=0;
-          const move=ts=>{
-            if(this.modal!=='catalog'||(!b.matches(':hover')&&document.activeElement!==b))return;
-            if(ts-last>=50){last=ts;s.seek(t++);draw();}
-            if(t<=120)this.previewFrame=requestAnimationFrame(move);
-          };
-          this.previewFrame=requestAnimationFrame(move);
-        };
-        b.onfocus=b.onpointerenter=preview;
-      }
     }
   }
   CA.LabView=LabView;

@@ -54,8 +54,12 @@
       check(inRange(c.b,spec));
       check(Object.keys(c).every(k=>k==='b'||Object.hasOwn(spec.defaults||{},k)));
       if (spec.validate) spec.validate(c);
-      this.frames=[spec.a,c.b].map((v,side)=>[spec.init(c,v,side)]);
-      this.params=[spec.a,c.b];
+      this.params=[c.a??spec.a,c.b];
+      if(spec.field) {
+        CA.fieldValidate(c,spec);
+        this.history=new CA.FieldHistory(this);
+        this.frames=this.history.points;
+      } else this.frames=this.params.map((v,side)=>[spec.init(c,v,side)]);
       this.t=0;
       this.diff=null;
     }
@@ -63,6 +67,7 @@
     // 轨迹有明确上限。回看只移动游标，已算好的未来仍可按原路径重播。
     seek(target,budget=Infinity) {
       check(integer(target,0,this.spec.limit));
+      if(this.history)return this.history.seek(target,budget);
       const until=budget===Infinity?Infinity:performance.now()+budget;
       while (this.end<target) {
         const t=this.end+1;
@@ -98,5 +103,5 @@
       return {study:new Study(f.model,f.config),step:f.step};
     }
   }
-  Object.assign(CA,{Study,models,checkLab:check,labInteger:integer});
+  Object.assign(CA,{Study,models,labRange:inRange,checkLab:check,labInteger:integer});
 })(window.CA=window.CA||{});

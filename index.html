@@ -4,14 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 元胞实验台 v0.9</title>
+  <title>秩序与混沌 · 自然实验室 v0.10</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
+  <link rel="stylesheet" href="styles/studio.css">
 </head>
 <body>
   <header id="header">
     <h1><svg width="23" height="23" viewBox="0 0 26 26" aria-hidden="true"><path fill="currentColor" d="M9 0h8v8H9zM18 9h8v8h-8zM0 18h8v8H0zM9 18h8v8H9zM18 18h8v8h-8z"/></svg><span>秩序与混沌</span></h1>
-    <button id="open-lab" title="探索鱼群、鸟群与混沌实验">探索<span>群体与混沌</span></button>
+    <button id="open-lab" title="进入上次探索的实验">探索<span>自然规律</span></button>
     <nav class="tabs" aria-label="观察方式">
       <button id="mode-flat" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> 2D</button>
       <button id="mode-space" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg> 3D</button>
@@ -95,11 +96,11 @@
     </div>
     <div id="lab" hidden>
       <div class="lab-top">
-        <span id="lab-name">秩序与混沌</span>
+        <div id="lab-name"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2 28 9v14l-12 7-12-7V9zM4 9l12 7 12-7M16 16v14" stroke="currentColor" stroke-width="1.8"/><path d="m16 7 7 4-7 4-7-4z" fill="currentColor"/><path d="m19 18 6-3.5V21l-6 3.5z" fill="#ffa976"/></svg><strong>秩序与混沌<small>ORDER &amp; CHAOS</small></strong></div>
         <button id="lab-home" aria-label="返回元胞棋盘" title="返回元胞棋盘"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h5v5h-5zM17 9h5v5h-5zM3 16h5v5H3zM10 16h5v5h-5zM17 16h5v5h-5z"/></svg><span>元胞棋盘</span></button>
         <nav id="lab-nav" aria-label="实验切换"></nav>
         <div class="lab-tools">
-          <button id="lab-list">实验库</button>
+          <button id="lab-list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>实验库</button>
           <button id="lab-guide" aria-label="实验说明与设置" title="实验说明与设置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg></button>
           <button id="lab-files" title="实验配方" aria-label="实验配方"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM3 11h18"/></svg><span>配方</span></button>
           <button id="lab-focus" aria-label="专注模式" title="专注模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
@@ -107,6 +108,11 @@
       </div>
       <div class="lab-line">
         <h2 id="lab-question"></h2>
+        <div id="field-tools" hidden>
+          <div class="tabs" id="field-modes"><button id="field-probe">探针</button><button id="field-seed">播种</button></div>
+          <div class="tabs" id="field-layers"></div>
+          <div class="tabs" id="field-camera"><button id="field-minus" aria-label="缩小">−</button><button id="field-fit" title="复位镜头">100%</button><button id="field-plus" aria-label="放大">+</button></div>
+        </div>
       <div id="herd-tools" hidden>
         <div class="tabs" id="herd-modes">
           <button id="herd-watch" title="点选个体，查看邻居和转向"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>观察</button>
@@ -148,6 +154,7 @@
           <div class="lab-param">
             <label id="lab-label" for="lab-value"></label><input type="range" id="lab-value"><output id="lab-number" for="lab-value"></output>
           </div>
+          <div id="field-reaction" hidden></div>
           <div id="lab-presets"></div>
           <button id="lab-reset">复原</button>
         </div>
@@ -158,6 +165,15 @@
             <button id="herd-swap" title="换一组随机种子"></button>
             <button id="herd-example" title="恢复默认参数和起始队列，比较种子 33 与 42"></button>
             <button id="herd-behavior" title="切换完整规则、关闭凝聚、只对齐、中心绕障"></button>
+          </div>
+          <div id="field-actions" hidden>
+            <button id="field-undo">撤回播种</button>
+            <button id="field-origin"></button>
+            <button id="field-stage" title="切换第 60 步后的供给"></button>
+            <button id="field-match" title="按冻结格数量对齐两幅图">近等面积</button>
+            <button id="field-random"></button>
+            <button id="field-pin" title="把当前 B 的参数用作 A 的基准">B 设为基准</button>
+            <button id="field-picture">导出 PNG</button>
           </div>
           <button id="lab-find">定位首差</button>
           <button id="lab-120">到第 120 步</button>
@@ -384,6 +400,12 @@
   <script src="src/lab/FlockScene.js"></script>
   <script src="src/lab/Diagnostics.js"></script>
   <script src="src/lab/FlockControls.js"></script>
+  <script src="src/fields/History.js"></script>
+  <script src="src/fields/Crystal.js"></script>
+  <script src="src/fields/Aggregation.js"></script>
+  <script src="src/fields/Surfaces.js"></script>
+  <script src="src/fields/FieldView.js"></script>
+  <script src="src/fields/Studio.js"></script>
   <script src="src/lab/LabView.js"></script>
   <script src="src/ui/App.js"></script>
 </body>

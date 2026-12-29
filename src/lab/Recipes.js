@@ -42,7 +42,8 @@
     }
     summary(s,t) {
       const {spec,config}=s;
-      return spec.name+' · 第 '+t+' 步 · '+spec.label+' '+spec.a+' / '+config.b+
+      return spec.name+' · 第 '+t+' 步 · '+spec.label+' '+s.params[0]+' / '+config.b+
+        (spec.field?' · '+s.spec.describe(config):'')+
         (config.seed!==undefined?' · 种子 '+config.seed+' · 干预 '+config.events.length+' 次':'');
     }
     refresh() {

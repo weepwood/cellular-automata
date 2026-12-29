@@ -425,6 +425,10 @@
       requestAnimationFrame(this.loop);
     }
   }
-  window.addEventListener('DOMContentLoaded', () => { window.app = new App(); window.app.lab.start(); });
+  window.addEventListener('DOMContentLoaded', () => {
+    if(window.location)CA.studio.dock();
+    window.app=new App();
+    window.app.lab.start();
+  });
   CA.App = App;
 })(window.CA = window.CA || {});

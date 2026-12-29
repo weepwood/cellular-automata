@@ -1,0 +1,49 @@
+/** 大场只存稀疏检查点。中间步可用同一配方重算，曲线只存标量。 */
+(function(CA){
+  'use strict';
+  const {labInteger:int,checkLab:check}=CA;
+  function validate(c,spec){
+    check(int(c.seed,0,4294967295)&&CA.labRange(c.a,spec));
+    check(Array.isArray(c.events)&&c.events.length<=96);
+    let at=-1;
+    for(const e of c.events){
+      check(e&&Object.keys(e).length===3&&int(e.at,0,spec.limit-1)&&e.at>=at&&
+        int(e.x,0,spec.size-1)&&int(e.y,0,spec.size-1)&&spec.valid(e.x,e.y));
+      at=e.at;
+    }
+  }
+  const random=state=>(Math.imul(state,1664525)+1013904223)>>>0;
+  class History {
+    constructor(study) {
+      this.study=study;
+      const {spec,config:c}=study;
+      this.current=study.params.map((p,i)=>spec.init(c,p,i));
+      this.marks=new Map([[0,this.current]]);
+      this.points=[[],[]];
+      this.index=0;
+      this.record();
+    }
+    record(){
+      for(let i=0;i<2;i++)this.points[i][this.index]=this.study.spec.measure(this.current[i]);
+    }
+    seek(target,budget){
+      const s=this.study,until=budget===Infinity?Infinity:performance.now()+budget;
+      // 只回到游标以前的检查点。已有后续数据在修改配方时随旧实例一起释放。
+      let best=this.index<=target?this.index:0;
+      for(const t of this.marks.keys())if(t<=target&&t>best)best=t;
+      if(best!==this.index){this.current=this.marks.get(best);this.index=best;}
+      while(this.index<target){
+        const t=this.index+1;
+        const events=s.config.events.filter(e=>e.at===t-1);
+        this.current=this.current.map((f,i)=>s.spec.next(f,s.params[i],s.config,t,i,events));
+        this.index=t;
+        if(t%16===0)this.marks.set(t,this.current);
+        this.record();
+        if(budget!==Infinity&&performance.now()>=until)break;
+      }
+      s.t=this.index;
+      return s.t===target;
+    }
+  }
+  Object.assign(CA,{FieldHistory:History,fieldValidate:validate,fieldRandom:random});
+})(window.CA=window.CA||{});

@@ -1,0 +1,58 @@
+/* 棋盘与实验共享主导航，模型专用工具占用同一行。 */
+:root { --ink:#eaf3f8; --sea:#84edce; --copper:#ffbc8a; --slate:#17232c; --line:#2a3a46; --base:#0a121b }
+.lab-top:not(.studio) .nature,.lab-top:not(.studio) #lab-list svg,.lab-top:not(.studio) #lab-name small,.lab-top:not(.studio) #lab-name svg {display:none}
+body>.lab-top {height:52px;flex:none;border-bottom:1px solid var(--line);padding:0 18px;background:#101b24;gap:4px}
+body>.lab-top #lab-name {display:flex;align-items:center;line-height:1.2;gap:10px;white-space:nowrap;margin-right:18px}
+body>.lab-top #lab-name svg {color:var(--sea)}
+#lab-name small {display:block;font:9px/1.4 ui-monospace,monospace;letter-spacing:.095em;color:#9cbbca;margin-top:2px}
+.studio #lab-nav {margin-left:0;gap:4px;height:100%}
+.studio #lab-home,.studio #lab-nav button {height:100%;padding:0 clamp(8px,1vw,20px);border:0;border-radius:0;position:relative;font-size:14px;color:#b5c7d1}
+.studio #lab-home svg {display:none}
+.studio :is(#lab-home,#lab-nav button)[aria-pressed=true] {color:var(--sea);background:linear-gradient(transparent 5%,#77ffd312)}
+.studio :is(#lab-home,#lab-nav button)[aria-pressed=true]::after {content:"";height:2px;background:currentColor;position:absolute;left:10px;right:10px;bottom:0}
+.studio #lab-list {color:var(--sea);padding-inline:12px;margin-right:4px}
+body:not(.in-lab) .studio .lab-tools button:not(#lab-list),.focus-mode>.lab-top,body:has(>.studio) #header h1 {display:none}
+body:has(>.studio) #header {height:43px}
+body:has(>.studio) #open-lab {order:1;background:none;border:0}
+body:has(>.studio) #focus {order:2}
+body:has(>.studio) #lab {background:var(--base)}
+body:has(>.studio) .lab-line {padding:9px 18px;gap:10px}
+body:has(>.studio) #lab-question {font-weight:520;font-size:15px;margin:0 auto 0 0;letter-spacing:.02em}
+body:has(>.studio) .lab-cap {background:#14232e;padding:7px 13px;font-size:13px}
+body:has(>.studio) .lab-view {border-radius:8px;border-color:var(--line)}
+body:has(>.studio) .lab-data {min-height:34px;padding:3px 13px;background:#101c26;font-variant-numeric:tabular-nums}
+body:has(>.studio) #lab-controls {padding:8px 16px}
+body:has(>.studio) #lab-context {border-top:1px solid #22313c;padding-top:6px}
+body:has(>.studio) .transport {background:#111e27}
+body:has(>.studio) .lab-param {max-width:none}
+body:has(>.studio) #lab-value {accent-color:var(--copper)}
+#field-tools,#field-actions,#field-reaction {display:flex;gap:8px;align-items:center}
+#field-tools .tabs button {font-size:13px;padding:0 11px}
+#field-fit {min-width:55px;font-variant-numeric:tabular-nums}
+#lab .in-field .lab-data span,.in-field .lab-data span {white-space:normal}
+.in-field .lab-scene canvas:active {cursor:grabbing}
+#field-actions {margin-left:auto;gap:5px}
+#lab-context #field-actions button {font-size:12px;padding:4px 10px}
+#lab .lab-param {font-variant-numeric:tabular-nums}
+#lab-dialog[data-page=catalog] {width:min(1060px,94vw);background:#101b25}
+#lab-dialog[data-page=catalog] #lab-catalog {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#lab-dialog #lab-catalog button {grid-column:auto;min-height:0;padding:0;color:var(--ink);background:var(--slate);border:1px solid var(--line);border-radius:9px;overflow:hidden;gap:0}
+#lab-dialog #lab-catalog button:hover {border-color:var(--sea);color:var(--sea)}
+#lab-catalog button canvas {height:clamp(100px,20vh,200px)}
+#lab-catalog button span {padding:12px 10px}
+#lab .lab-view:has(canvas:focus-visible){border-color:var(--sea)}
+@media(max-width:1160px){
+  .studio #lab-home,.studio #lab-nav button {padding-inline:8px;font-size:13px}
+  .studio #lab-files span {display:none}
+  #field-tools .tabs button {padding:0 7px}
+  #lab-context #field-actions button {padding:4px 7px}
+  .in-field #lab-hint {font-size:12px}
+}
+@media(max-width:979px),(max-height:614px){
+  #lab.in-field .lab-line,#lab.in-field .lab-control-row,#lab.in-field #lab-context,#field-tools,#field-actions {flex-wrap:wrap}
+  #lab.in-field #lab-context {position:static;display:flex}
+  #lab.in-field #lab-controls {padding:5px 9px}
+  #lab.in-field #lab-question {display:none}
+  #lab.in-field #lab-presets {overflow:auto}
+  #lab-dialog[data-page=catalog] #lab-catalog {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
