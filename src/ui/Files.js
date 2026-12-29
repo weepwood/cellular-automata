@@ -31,22 +31,22 @@
         }
       });
       $('export-json').onclick = () => this.tryAction(()=>{
-        download('experiment-' + app.automaton.generation + '.json',this.json(),'application/json');
+        download('experiment-' + app.session.auto.generation + '.json',this.json(),'application/json');
       });
       $('export-rle').onclick = () => this.tryAction(()=>{
-        download('pattern.rle',CA.RLE.encode(app.automaton),'text/plain');
+        download('pattern.rle',CA.RLE.encode(app.session.auto),'text/plain');
       });
       $('import-file').onchange = e => this.import(e.target);
       $('cancel-open').onclick = () => this.cancel();
       $('accept-open').onclick = () => this.accept();
       $('history').oninput = e => {
         app.pause();
-        app.time.seek(Number(e.target.value));
+        app.session.seek(Number(e.target.value));
         app.render();
       };
       $('bookmark').onclick = () => {
         app.pause();
-        app.time.returnToBookmark();
+        app.session.returnToBookmark();
         app.render();
       };
       this.tryAction(()=>this.refresh());
@@ -66,8 +66,8 @@
       }
     }
 
-    name() { return $('exp-name').value.trim() || '实验 · 第 ' + this.app.automaton.generation + ' 代'; }
-    json() { return this.app.time.export(this.name()); }
+    name() { return $('exp-name').value.trim() || '实验 · 第 ' + this.app.session.auto.generation + ' 代'; }
+    json() { return this.app.session.export(this.name()); }
 
     savedText() {
       if (!this.list.value?.startsWith(PREFIX)) throw Error('请先选择实验。');
@@ -144,16 +144,17 @@
       $('preview').hidden = false;
       $('preview-image').hidden = !a;
       $('preview-summary').textContent = a ?
-        [data.name, a.rule.config.rule || a.rule.config.turns, a.width+' × '+a.height,
+        [data.name, a.rule.config.rule || a.rule.config.turns, a.width+' × '+a.height+(a.depth?' × '+a.depth:''),
           a.wrap?'环绕':'固定边界', data.initial.generation+' → '+a.generation+' 代',
           a.population+' 个着色格', a.rule.stateInfo(a.state)].filter(Boolean).join(' · ') :
         '将添加 ' + data.patterns.length + ' 个图案，保留已有图案和实验。';
-      $('accept-open').textContent = a ? '替换当前实验' : '合并图案';
+      $('accept-open').textContent = a ? (a.depth?'替换三维实验':'替换二维实验') : '合并图案';
       if (a) {
         const render = new CA.Renderer($('preview-image'));
         render.resize(a.width,a.height);
         render.showGrid = false;
-        render.draw(a.grid,a.rule.palette());
+        if (a.depth) CA.volumePreview($('preview-image'),a);
+        else render.draw(a.grid,a.rule.palette());
       }
       $('preview').scrollIntoView({block:'nearest'});
     }
@@ -176,13 +177,14 @@
     }
 
     sync() {
-      const t = this.app.time;
+      const t = this.app.session;
+      $('file-scope').textContent=this.app.isVolume?'三维实验':'二维实验';
       $('history').max = t.frames.length - 1;
       $('history').value = t.index;
       $('history').disabled = t.frames.length < 2;
       $('history-label').textContent = t.frames[0].generation + ' – ' + t.frames[t.frames.length-1].generation + ' 代';
       $('bookmark').disabled = !t.bookmark;
-      $('export-rle').disabled = !(this.app.automaton.rule instanceof CA.LifeGameRule);
+      $('export-rle').disabled = !(this.app.session.auto.rule instanceof CA.LifeGameRule);
     }
   }
   CA.Files = Files;

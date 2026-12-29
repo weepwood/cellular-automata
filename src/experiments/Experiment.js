@@ -14,7 +14,7 @@
 
   function snapshot(auto, storedCells) {
     const {width, height, rule, wrap, generation, state, grid} = auto;
-    return {width, height, ruleId: rule.constructor.id, config: {...rule.config},
+    return {width, height, ...(auto.depth ? {depth:auto.depth} : {}), ruleId: rule.constructor.id, config: {...rule.config},
       wrap, generation, state: {...state}, cells: storedCells || Array.from(grid.data)};
   }
 
@@ -22,21 +22,25 @@
     check(data && typeof data === 'object', '缺少实验快照。');
     const {width, height, ruleId, config, wrap, generation, state, cells} = data;
     dimensions(width, height);
-    check(supported.includes(ruleId), '无法识别此规则。');
+    const volume = ruleId==='life-3d';
+    if (volume) {
+      check([width,height,data.depth].every(n=>integer(n,1,96)), '三维尺寸无效。');
+    } else check(data.depth===undefined,'二维棋盘不应包含深度。');
+    check(volume || supported.includes(ruleId), '无法识别此规则。');
     check(typeof wrap === 'boolean' && config?.wrap === wrap, '边界设置不一致。');
     check(integer(generation, 0, Number.MAX_SAFE_INTEGER - 1), '代数无效。');
     const agent = ruleId === 'langton-ant';
     const key = agent ? 'turns' : 'rule';
     check(typeof config[key] === 'string' && config[key].length <= 4096, '规则参数无效。');
-    const rule = CA.RuleRegistry.create(ruleId, { [key]: config[key], wrap });
+    const rule = volume ? new CA.VolumeRule(config.rule,wrap) : CA.RuleRegistry.create(ruleId, { [key]: config[key], wrap });
     check(state && typeof state === 'object' && !Array.isArray(state), '缺少规则状态。');
     if (agent) {
       check(integer(state.x, 0, width - 1) && integer(state.y, 0, height - 1) &&
         integer(state.dir, 0, 3), '蚂蚁位置或朝向无效。');
     } else check(!Object.keys(state).length, '生命类规则不应包含私有状态。');
-    check((Array.isArray(cells) || cells instanceof Uint8Array) && cells.length === width * height &&
+    check((Array.isArray(cells) || cells instanceof Uint8Array) && cells.length === width * height * (volume ? data.depth : 1) &&
       cells.every(v => integer(v, 0, rule.states - 1)), '网格长度或颜色超出规则范围。');
-    const result = new CA.Automaton(width, height, rule);
+    const result = volume ? new CA.Volume(width,height,data.depth,rule) : new CA.Automaton(width, height, rule);
     result.grid.setAll(cells);
     result.generation = generation;
     if (agent) result.state = { x: state.x, y: state.y, dir: state.dir };
@@ -58,7 +62,7 @@
     check(typeof file.name === 'string' && file.name.length <= 100, '实验名称无效。');
     const initial = fromSnapshot(file.initial);
     const current = fromSnapshot(file.current);
-    check(initial.width === current.width && initial.height === current.height &&
+    check(initial.width === current.width && initial.height === current.height && initial.depth===current.depth &&
       initial.rule.constructor === current.rule.constructor &&
       JSON.stringify(initial.rule.config) === JSON.stringify(current.rule.config) &&
       initial.generation <= current.generation, '起点与进度的尺寸、规则或代数不一致。');

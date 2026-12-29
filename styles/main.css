@@ -54,13 +54,13 @@ canvas { display:block }
 #ca-canvas, .field canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; outline-offset:-2px }
 #ca-canvas.panning, .spatial #ca-canvas { cursor:grab }
 #ca-canvas.panning:active,.spatial #ca-canvas:active { cursor:grabbing }
-#start, #stat-info, #voxel-help, #exit-focus { position:absolute; background:#182329f2; border:1px solid #33444e; box-shadow:0 5px 20px #0003; border-radius:10px; color:var(--soft); font-size:13px }
+#start, #stat-info, #exit-focus { position:absolute; background:#182329f2; border:1px solid #33444e; box-shadow:0 5px 20px #0003; border-radius:10px; color:var(--soft); font-size:13px }
 #start { bottom:14px; left:16px; padding:3px; gap:2px }
-#start strong { font-size:12px; padding:0 11px; border-right:1px solid #42515b; font-weight:500; color:var(--mint) }
+#start #browse-patterns { color:var(--mint); background:#203b36 }
 #start button { min-height:31px; color:#d5e2e6 }
 #start #dismiss { color:var(--soft); padding:0 6px }
-#stat-info,#voxel-help { pointer-events:none; padding:7px 11px; bottom:12px; left:12px; max-width:calc(100% - 24px); overflow-wrap:anywhere }
-#voxel-help { top:12px; bottom:auto }
+#stat-info { pointer-events:none; padding:7px 11px; bottom:12px; left:12px; max-width:calc(100% - 24px); overflow-wrap:anywhere }
+
 #exit-focus,#focus-play { position:absolute; right:10px; top:10px }
 #focus-play { right:61px; color:var(--mint); background:#182329f2; border:1px solid #33444e }
 .comparing.focus-mode .lesson { padding-right:115px }
@@ -101,7 +101,7 @@ h2 { font-size:15px; font-weight:600; display:flex; align-items:center; justify-
 .hint,.minor { font-size:12px; color:var(--soft); line-height:1.65 }
 #pattern-note,#file-note,#preview-summary { font-size:13px; color:var(--mint); overflow-wrap:anywhere }
 .error,#file-note.error { color:#ffac9e; font-size:13px }
-#preview-image,#pattern-image { width:100%; height:118px; background:var(--bg); border-radius:6px; margin:4px 0 }
+#preview-image { width:100%; height:118px; background:var(--bg); border-radius:6px; margin:4px 0 }
 .comparing .bar,.comparing #rule-name,.comparing #population { display:none }
 .comparing .actions { display:none }
 .comparing #focus { margin-left:auto }
@@ -173,7 +173,6 @@ h2 { font-size:15px; font-weight:600; display:flex; align-items:center; justify-
   #speed { width:min(22vw,100px) }
   .run button { padding:0 10px; min-height:38px }
   #start { left:50%; transform:translateX(-50%); white-space:nowrap; bottom:9px }
-  #start strong { padding:0 6px }
   #compare { padding:9px 12px; gap:8px }
   .lesson { gap:7px; flex-wrap:wrap; justify-content:space-between; font-size:13px }
   #question { order:3; width:100% }
@@ -186,7 +185,7 @@ h2 { font-size:15px; font-weight:600; display:flex; align-items:center; justify-
   #curve { height:39px; flex:1; min-width:0 }
   .board label { gap:8px; font-size:13px }
   .board>span { font-size:13px }
-  #stat-info,#voxel-help { font-size:12px }
+  #stat-info { font-size:12px }
   .comparing footer { display:flex; flex-direction:column; height:auto; padding:3px 0 }
   .comparing #status,.comparing #dims-label { display:flex }
   .comparing .stats { gap:14px }
@@ -295,3 +294,73 @@ h2 { font-size:15px; font-weight:600; display:flex; align-items:center; justify-
   #pattern-list canvas { height:59px; object-fit:contain }
   #pattern-save .row button,#pattern-save .row input { min-height:30px }
 }
+
+/* 3D 只展示当前模式需要的控件，触控与鼠标共用同一组按钮。 */
+#voxel-help {
+  position:absolute; inset:12px; pointer-events:none; color:var(--soft);
+  display:grid; grid-template-columns:1fr auto; align-content:start; justify-items:start; gap:8px;
+  font-size:12px; font-variant-numeric:tabular-nums
+}
+#voxel-help button { min-height:31px }
+#voxel-help>nav,#voxel-help>.camera,.space-detail>div { pointer-events:auto }
+#voxel-help>nav,.camera,.space-detail>div { background:#111c23ed; border:1px solid #30414c; box-shadow:0 3px 12px #0002; border-radius:9px }
+.camera,.space-detail>div,.space-detail label { display:flex; align-items:center; gap:6px }
+.camera { padding:2px; gap:2px; font-size:13px }
+.camera button { padding:4px 10px; background:transparent }
+.camera button[aria-pressed=true],#slice-toggle[aria-pressed=true] { color:var(--mint); background:#24433d }
+.camera button:hover { background:var(--raised) }
+.space-detail { grid-column:1/-1; max-width:100% }
+.space-detail>div { padding:3px 4px 3px 12px; gap:12px; flex-wrap:wrap; white-space:nowrap }
+.space-detail button { padding:4px 10px; color:var(--mint); font-size:12px }
+.space-detail output { min-width:34px; color:var(--text) }
+#trail-span { color:var(--mint) }
+#trail-depth,#slice { width:95px }
+.space-hint { position:absolute; right:0; bottom:0; color:#9db5be; background:#091218aa; padding:5px 9px; border-radius:5px }
+#relief-note,#volume-note,#trail-span { display:inline-flex; align-items:center; gap:8px }
+#relief-note { padding:3px 7px; border-radius:5px; background:#0d181faa }
+#relief-note::before,#volume-note::before,#trail-span::before { content:""; width:32px; height:5px; border-radius:1px; background:linear-gradient(to right,#428fd4,#43e2bf,#ffd484) }
+#trail-span::before { background:linear-gradient(to right,#5076d1,#47cfc4,#caffa8) }
+#relief-note::before { background:linear-gradient(to right,#40baae,#aaffbb) }
+#volume-form { display:grid; grid-template-columns:minmax(0,1fr); gap:10px }
+#volume-error:empty { display:none }
+#cube-dims,#file-scope,#volume-rate { font-weight:400; font-size:13px; color:var(--mint) }
+#volume-rate { float:right }
+#patterns-toggle { color:var(--mint) }
+@media(max-width:730px) {
+  #voxel-help { inset:8px; gap:6px }
+  #voxel-help button { min-height:34px }
+  #voxel-help .tabs button { padding:0 9px }
+  #voxel-help .camera button { padding-inline:8px }
+  .camera span { display:none }
+  .space-detail>div { gap:6px; padding-left:8px }
+  #trail-depth,#slice { width:70px }
+  #trail-span::before { display:none }
+}
+@media(max-width:370px) {
+  #voxel-help { inset:5px }
+  #voxel-help .tabs button { padding-inline:7px }
+  #trail-depth { width:48px }
+  #grow-trail { padding-inline:5px }
+}
+@media(max-height:480px) and (min-width:550px) {
+  #voxel-help { inset:6px }
+  #voxel-help .tabs button { padding-inline:7px; min-height:28px }
+  .space-detail { position:absolute; left:0; bottom:0 }
+  .space-detail>div { padding-block:1px }
+  .space-hint { display:none }
+}
+input[type=range] { appearance:none; background:transparent; color:var(--mint) }
+input[type=range]::-webkit-slider-runnable-track { height:4px; background:#3c4e59; border-radius:3px }
+input[type=range]::-webkit-slider-thumb { appearance:none; width:14px; height:14px; margin-top:-5px; border-radius:50%; background:var(--mint); border:1px solid #a5f2db }
+input[type=range]::-moz-range-track { height:4px; border-radius:3px; background:#3c4e59 }
+input[type=range]::-moz-range-thumb { width:12px; height:12px; background:var(--mint); border:1px solid #a5f2db; border-radius:50% }
+#start { background:#162329ee }
+@media(max-width:370px) {
+  #voxel-help .camera button { padding-inline:6px }
+  .camera { gap:0 }
+}
+#dimensions { color:var(--soft); font-size:13px }
+#dimensions summary { cursor:pointer; padding:4px 0 }
+#dimensions .row { margin-block:6px; align-items:end }
+#dimensions label { min-width:0 }
+#dimensions input { width:100%; padding:7px; background:var(--bg); border:1px solid var(--edge); border-radius:6px; margin-top:4px }

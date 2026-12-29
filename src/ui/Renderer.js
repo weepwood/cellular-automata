@@ -1,7 +1,7 @@
 /** 视口只读棋盘。绘制、平移与命中检测共用同一个像素原点和比例。 */
 (function (CA) {
   'use strict';
-  const colors = ['#101b21', '#6feabd', '#6cbaff', '#fc9fc7', '#ffd56d', '#ff8676',
+  const colors = ['#0e181e', '#6feabd', '#6cbaff', '#fc9fc7', '#ffd56d', '#ff8676',
     '#b799ff', '#79dfea', '#ffa657', '#b2e380', '#53d7c6', '#e3b341'];
 
   class Renderer {
@@ -122,7 +122,7 @@
         }
       }
       if (this.showGrid && size >= 3) {
-        ctx.strokeStyle = '#213037';
+        ctx.strokeStyle = '#1c2b32';
         ctx.lineWidth = size < 6 ? 0.5 : 1;
         ctx.beginPath();
         for (let col = left; col <= right; col++) {

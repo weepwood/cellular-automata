@@ -17,7 +17,8 @@
       this.rules = new CA.RuleControls(this);
       this.patterns = new CA.PatternControls(this);
       this.files = new CA.Files(this);
-      this.space = new CA.VoxelRenderer(this.renderer);
+      this.spatial = new CA.Spatial(this);
+      this.space = this.spatial.cameras.relief;
       this.compare = new CA.CompareView(this);
       this.bindPanel();
       this.bindControls();
@@ -31,6 +32,9 @@
       this.loop = this.loop.bind(this);
       requestAnimationFrame(this.loop);
     }
+
+    get isVolume() { return this.mode==='space' && this.spatial.kind==='volume'; }
+    get session() { return this.isVolume ? this.spatial.timeline : this.time; }
 
     boardSize() {
       const {width,height} = $('stage').getBoundingClientRect();
@@ -86,9 +90,11 @@
           $(toggle).setAttribute('aria-expanded',String(id===tab));
         }
         if (!tab) return;
+        this.input.cancel();
         this.pause();
         panel.scrollTop = 0;
         if (tab==='patterns') this.patterns.open();
+        if (tab==='rules' && this.isVolume) this.spatial.rules();
         if (tab==='files') this.files.tryAction(()=>this.files.refresh());
         $('tab-'+tab).focus();
       };
@@ -109,14 +115,16 @@
 
     changeMode(mode) {
       if (mode===this.mode) return;
-      if (mode==='compare' || this.mode==='compare') this.pause();
-      this.mode = mode;
       this.input.cancel();
+      this.spatial.keepName();
+      if (mode==='compare' || this.mode==='compare' || this.isVolume || this.spatial.kind==='volume') this.pause();
+      this.spatial.rotate(false);
+      this.mode = mode;
       document.body.classList.toggle('spatial',mode==='space');
       document.body.classList.toggle('comparing',mode==='compare');
       $('stage').hidden = mode==='compare';
       $('compare').hidden = mode!=='compare';
-      $('voxel-help').hidden = mode!=='space';
+      this.spatial.sync();
       for (const id of ['flat','space','compare']) {
         $('mode-'+id).setAttribute('aria-pressed',String(mode===id));
       }
@@ -135,6 +143,7 @@
       };
       $('focus').onclick = ()=>focus(true);
       $('exit-focus').onclick = ()=>focus(false);
+      $('browse-patterns').onclick = $('patterns-toggle').onclick;
       $('dismiss').onclick = ()=>this.dismissStart();
       $('demo').onclick = () => {
         auto.reset();
@@ -159,24 +168,33 @@
         this.closeSheet(); this.pause(); this.edit(); auto.reset(); this.changed();
       };
       $('resolution').onchange = ()=>$('proposed').textContent = this.boardSize().join(' × ');
-      $('new-size').onclick = ()=>{
-        const [w,h] = this.boardSize();
+      $('new-size').onclick = ()=>createBoard(...this.boardSize());
+      $('custom-size').onclick = ()=>createBoard(Number($('columns').value),Number($('rows').value));
+      const createBoard = (w,h)=>{
+        try { CA.Experiment.dimensions(w,h); }
+        catch(error) { $('size-error').textContent=error.message; return; }
+        $('size-error').textContent='';
         if (!window.confirm('新建 '+w+' × '+h+' 空盘？当前实验及回看进度将被清空。')) return;
         this.closeSheet();
         this.edit();
         auto.setDimensions(w,h);
         this.time.reset();
         this.renderer.autoFit = true;
-        this.space.fit();
+        this.spatial.cameras.relief.fit();
+        this.spatial.cameras.trail.fit();
         this.resize();
       };
-      $('btn-clear').onclick = () => { this.pause(); this.edit(); auto.grid.clear(); this.changed(); };
-      $('btn-random').onclick = () => {
+      const fill = random=>{
         this.pause();
-        this.edit();
-        auto.grid.randomize(Number($('density').value) / 100);
-        this.changed();
+        if (!this.isVolume) this.edit();
+        const g=this.session.auto.grid;
+        if (random) g.randomize(Number($(this.isVolume?'volume-density':'density').value)/100);
+        else g.clear();
+        this.session.reset();
+        this.render();
       };
+      $('btn-clear').onclick = ()=>fill(false);
+      $('btn-random').onclick = ()=>fill(true);
       $('density').oninput = e => { $('density-label').textContent = e.target.value + '%'; };
       $('speed').oninput = e => {
         this.speed = Number(e.target.value);
@@ -206,6 +224,18 @@
         }
         if (this.activeTab || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target.isContentEditable ||
             ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+        if (this.mode!=='compare' && ['+','=','-'].includes(e.key)) {
+          e.preventDefault();
+          this.zoom(this.zoomValue()*(e.key==='-' ? .8 : 1.25));
+        }
+        if (this.mode==='space') {
+          const offset={KeyA:[-12,0],KeyD:[12,0],KeyW:[0,10],KeyS:[0,-10]}[e.code];
+          if (offset) {
+            this.spatial.rotate(false);
+            this.space.orbit(...offset);
+            this.render();
+          }
+        }
         if (e.code==='KeyF') focus($('exit-focus').hidden);
         if (e.code === 'Space' && e.target.tagName!=='BUTTON') { e.preventDefault(); this.togglePlay(); }
         if (e.key === 'ArrowRight') { e.preventDefault(); this.stepOnce(); }
@@ -227,12 +257,20 @@
 
     load(data) {
       this.pause();
+      if (data.current.depth) {
+        this.spatial.install(data.current,data.initial);
+        this.spatial.choose('volume');
+        this.changeMode('space');
+        return;
+      }
+      if (this.isVolume) this.changeMode('flat');
       this.edit();
       Object.assign(this.automaton,data.current);
       this.time.reset(data.initial);
       this.rules.refresh();
       this.renderer.autoFit = true;
-      this.space.fit();
+      this.spatial.cameras.relief.fit();
+      this.spatial.cameras.trail.fit();
       this.resize();
     }
 
@@ -245,8 +283,10 @@
     }
 
     fitToViewport() {
-      if (this.mode==='space') this.space.fit();
-      else this.renderer.fit();
+      if (this.mode==='space') {
+        this.spatial.rotate(false);
+        this.space.fit();
+      } else this.renderer.fit();
       this.viewChanged();
     }
 
@@ -279,7 +319,8 @@
       const size = this.zoomValue();
       $('zoom').value = size;
       $('zoom-label').textContent = spatial ? Math.round(size)+'%' : Number(size.toFixed(1))+' px';
-      $('dims-label').textContent = this.automaton.width + ' × ' + this.automaton.height;
+      const auto=this.session.auto;
+      $('dims-label').textContent = auto.width+' × '+auto.height+(auto.depth?' × '+auto.depth:'');
       this.render();
     }
 
@@ -308,7 +349,8 @@
       for (const [x, y, value = 1] of cells) auto.grid.set(x + ox, y + oy, value);
       this.time.reset();
       this.renderer.autoFit = true;
-      this.space.fit();
+      this.spatial.cameras.relief.fit();
+      this.spatial.cameras.trail.fit();
       this.resize();
       return true;
     }
@@ -322,16 +364,13 @@
         this.compare.draw();
         return;
       }
-      const auto = this.automaton;
-      if (this.mode==='space') {
-        $('orbit-help').textContent = this.panMode ? '拖动平移' : '拖动旋转';
-        const stride = this.space.draw(auto);
-        $('aggregate').textContent = stride===1 ? '' : ' · 每 '+stride+' × '+stride+' 格取首个有色格';
-      } else this.renderer.draw(auto.grid, auto.rule.palette());
+      const auto = this.session.auto;
+      if (this.mode==='space') this.spatial.draw();
+      else this.renderer.draw(auto.grid,auto.rule.palette());
       $('stat-gen').textContent = auto.generation;
       $('stat-pop').textContent = auto.population;
       $('stat-info').textContent = auto.rule.stateInfo(auto.state);
-      $('back').disabled = this.time.index===0;
+      $('back').disabled = this.session.index===0;
       this.files.sync();
     }
 
@@ -339,7 +378,7 @@
     togglePlay() {
       this.running = !this.running;
       if (this.running) {
-        if (this.mode!=='compare') this.edit();
+        if (this.mode!=='compare' && !this.isVolume) this.edit();
         this.acc = 0;
         this.lastTime = null;
       }
@@ -352,19 +391,20 @@
 
     advance(action) {
       if (this.mode==='compare') this.compare.model.advance(action);
-      else if (action==='restart') this.time.restart();
-      else if (action==='back') this.time.seek(this.time.index-1);
-      else this.time.step();
+      else if (action==='restart') this.session.restart();
+      else if (action==='back') this.session.seek(this.session.index-1);
+      else this.session.step();
     }
 
     stepOnce(action) {
       this.pause();
-      if (this.mode!=='compare') this.edit();
+      if (this.mode!=='compare' && !this.isVolume) this.edit();
       this.advance(action);
       this.render();
     }
 
     loop(ts) {
+      let repaint = this.spatial.tick(ts);
       if (this.running) {
         this.acc += Math.min(100, Math.max(0, ts - (this.lastTime ?? ts)));
         this.lastTime = ts;
@@ -372,8 +412,9 @@
         const steps = Math.floor(this.acc / interval);
         this.acc -= steps * interval;
         for (let i = 0; i < steps; i++) this.advance();
-        if (steps) this.render();
+        if (steps) repaint=true;
       }
+      if (repaint) this.render();
       requestAnimationFrame(this.loop);
     }
   }

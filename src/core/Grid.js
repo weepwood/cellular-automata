@@ -88,7 +88,11 @@
     /** 当前存活单元格总数 */
     population() {
       let c = 0;
-      for (let i = 0; i < this.data.length; i++) if (this.data[i] !== 0) c++;
+      if (this.states===2) {
+        for (let i=0;i<this.data.length;i++) c+=this.data[i];
+      } else {
+        for (let i=0;i<this.data.length;i++) if (this.data[i]!==0) c++;
+      }
       return c;
     }
 

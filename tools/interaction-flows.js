@@ -94,4 +94,33 @@ module.exports=async function interactions(page) {
   await page.touchscreen.tap(44,222);
   assert.notEqual(await state(),snapshot);
   console.log('PASS 2D and 3D pinch, canceled second touch, history and next tap');
+
+  await page.setViewportSize({width:1280,height:720});
+  await click('panel-toggle');
+  await page.click('#dimensions summary');
+  const beforeLarge=await state();
+  await page.fill('#columns','1024');
+  await page.fill('#rows','1025');
+  await click('custom-size');
+  assert.match(await page.textContent('#size-error'),/1,048,576/);
+  assert.equal(await state(),beforeLarge);
+  await page.fill('#rows','1024');
+  page.once('dialog',d=>d.accept());
+  await click('custom-size');
+  await click('panel-toggle');
+  await page.locator('#density').evaluate(e=>{ e.value=100;e.dispatchEvent(new Event('input')); });
+  await click('close-panel');
+  await click('btn-random');
+  assert.equal(await page.textContent('#stat-pop'),'1048576');
+  const green=()=>page.evaluate(()=>{
+    const {ctx,canvas}=app.renderer;
+    return ctx.getImageData(canvas.width/2,canvas.height/2,1,1).data[1];
+  });
+  assert.ok(await green()>200);
+  await click('btn-step');
+  assert.equal(await page.textContent('#stat-pop'),'0');
+  assert.ok(await green()<60);
+  await click('back');
+  assert.equal(await page.textContent('#stat-pop'),'1048576');
+  console.log('PASS 1024² grid limit, dense bitmap pixel readback, step and restoration');
 };

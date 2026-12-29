@@ -29,8 +29,9 @@
     }
 
     pan(dx,dy) {
-      this.dx = Math.min(.5,Math.max(-.5,this.dx+dx/this.view.width));
-      this.dy = Math.min(.5,Math.max(-.5,this.dy+dy/this.view.height));
+      const max=Math.max(.5,this.scale*.6);
+      this.dx = Math.min(max,Math.max(-max,this.dx+dx/this.view.width));
+      this.dy = Math.min(max,Math.max(-max,this.dy+dy/this.view.height));
     }
 
     zoom(scale) { this.scale = Math.max(.4,Math.min(6,scale)); }
@@ -51,6 +52,7 @@
       const p = Math.sin(this.pitch), z = Math.cos(this.pitch);
       const size = .94*this.scale*Math.min(width/(w*Math.abs(c)+h*Math.abs(s)),
         height/((w*Math.abs(s)+h*Math.abs(c))*p + z*4));
+      this.camera={cx:width*(.5+this.dx),cy:height*(.5+this.dy),c,s,p,z,size,w,h,center:1.7};
       const project = (x,y,elevation=0) => [
         width*(.5+this.dx) + ((x-w/2)*c-(y-h/2)*s)*size,
         height*(.5+this.dy) + (((x-w/2)*s+(y-h/2)*c)*p+(1.7-elevation)*z)*size
@@ -113,11 +115,13 @@
             if (state) { n = grid.countLiveNeighbors(u,v,wrap); break; }
           }
           if (!state) continue;
-          if (!shades[state]) {
-            const color = this.view.colorFor(state,palette);
-            shades[state] = [color,tint(color,.53),tint(color,.28)];
+          const index = grid.states===2 ? n : state;
+          if (!shades[index]) {
+            const ramp=['#50c6c3','#4ad9bc','#5ee8b6','#75efb0','#8af4ab','#9af8a5','#b6ff9f','#ceff99','#e2ff95'];
+            const color = grid.states===2 ? ramp[n] : this.view.colorFor(state,palette);
+            shades[index] = [color,tint(color,.55),tint(color,.28)];
           }
-          const [color,dark,light] = shades[state];
+          const [color,dark,light] = shades[index];
           const rise = (.75+n*.40)*size*z;
           const x0 = x+.048, x1 = right-.048, y0 = y+.048, y1 = bottom-.048;
           const nx = signX>0 ? x1 : x0, ny = signY>0 ? y1 : y0;

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>元胞自动机实验台 · Cellular Automata</title>
+  <title>元胞自动机实验台 · v0.7</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
@@ -30,11 +30,36 @@
     <div id="stage">
       <canvas id="ca-canvas" tabindex="0" aria-label="元胞棋盘" aria-describedby="canvas-help"></canvas>
       <div id="start">
-        <strong>脉冲星阵列</strong>
+        <button id="browse-patterns">浏览图案</button>
         <button id="demo">滑翔机演示</button><button id="blank">空白棋盘</button>
         <button id="dismiss" aria-label="关闭提示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
       </div>
-      <div id="voxel-help" hidden><span id="orbit-help">拖动旋转</span> · 柱高随有色邻居数增加<span id="aggregate"></span></div>
+      <div id="voxel-help" hidden>
+        <nav class="tabs" aria-label="三维呈现方式">
+          <button id="view-relief" aria-pressed="true">浮雕</button>
+          <button id="view-trail" aria-pressed="false">时间轨迹</button>
+          <button id="view-volume" aria-pressed="false">三维生命</button>
+        </nav>
+        <div class="camera">
+          <button id="center-live" title="聚焦着色格" aria-label="聚焦着色格"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span>聚焦</span></button>
+          <button id="spin" aria-pressed="false" title="自动旋转" aria-label="自动旋转"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7v5h5M4 12a8 8 0 1 1 3 6M12 6v6l3 2"/></svg><span>自转</span></button>
+          <button id="overhead" title="俯视" aria-label="俯视"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9M8 7l4 4 4-4M8 11l-6 4 10 6 10-6-6-4"/></svg><span>俯视</span></button>
+        </div>
+        <div class="space-detail">
+          <span id="relief-note">柱高随着色邻居增加</span>
+          <div id="trail-tools" hidden>
+            <b id="trail-span"></b>
+            <label><input id="trail-depth" type="range" min="2" max="48" value="24" aria-label="显示最近多少代"><output id="trail-limit" for="trail-depth"></output></label>
+            <button id="grow-trail" title="向前演化 16 代">推演 16 代</button>
+          </div>
+          <div id="volume-tools" hidden>
+            <span id="volume-note">颜色表示 Z 高度 · 26 邻居</span>
+            <label id="slice-label" hidden><input id="slice" type="range" min="0" max="30" value="15" aria-label="Z 轴切片"><output for="slice" id="slice-value"></output></label>
+            <button id="slice-toggle" aria-pressed="false">切片编辑</button>
+          </div>
+        </div>
+        <div class="space-hint"><span id="orbit-help"></span><span id="aggregate"></span></div>
+      </div>
       <span id="canvas-help" class="sr">点按或拖动绘制和擦除，放大后可平移。3D 模式拖动旋转。</span>
       <span id="stat-info"></span>
     </div>
@@ -97,6 +122,38 @@
       <button id="close-panel" aria-label="关闭设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
     </div>
     <div id="rules">
+      <div id="volume-config" hidden>
+        <section>
+          <h2>三维生命 <span id="cube-dims"></span></h2>
+          <p class="hint">每格检查周围 26 个位置。B 为出生，S 为存活，多个邻居数用逗号分隔。</p>
+          <form id="volume-form">
+            <select id="volume-preset" aria-label="三维规则预设">
+              <option value="B4,5/S3,4,5">扩散 · B4,5/S3,4,5</option>
+              <option value="B5/S4,5,6,7">分枝 · B5/S4,5,6,7</option>
+              <option value="B6,7/S5,6,7,8">团簇 · B6,7/S5,6,7,8</option>
+              <option value="B5/S4,5">收缩 · B5/S4,5</option>
+              <option value="">自定义</option>
+            </select>
+            <input id="volume-rule" type="text" aria-label="三维 B/S 规则" maxlength="200" spellcheck="false">
+            <label><input type="checkbox" id="volume-wrap">三个方向均环绕</label>
+            <p class="error" id="volume-error" role="alert"></p>
+            <button class="accent" id="apply-volume">应用三维规则</button>
+          </form>
+        </section>
+        <section>
+          <label for="volume-density">随机填充密度 <output id="volume-rate" for="volume-density">15%</output></label>
+          <input id="volume-density" type="range" min="0" max="100" value="15">
+          <div class="row">
+            <select id="volume-size" aria-label="新空间边长">
+              <option value="21">21³</option><option value="25" selected>25³</option><option value="31">31³</option>
+              <option value="41">41³</option><option value="61">61³</option><option value="81">81³</option>
+            </select>
+            <button id="new-volume">新建空白空间</button>
+          </div>
+          <p class="hint">切片编辑可逐层绘制。三维实验独立保存，切换回 2D 时原有棋盘保留。</p>
+        </section>
+      </div>
+      <div id="plane-config">
       <section>
         <h2>规则</h2>
         <select id="rule-select" aria-label="选择规则"></select>
@@ -119,10 +176,21 @@
         <label for="resolution">新棋盘密度 <output id="proposed" for="resolution"></output></label>
         <select id="resolution"><option value="1.6">大格绘制</option><option value="1" selected>标准</option><option value="0.65">密集观察</option></select>
         <div class="row"><button id="btn-reset">重置为空盘</button><button id="new-size">按窗口新建</button></div>
-        <p class="hint">重置会清空并归零。按窗口新建还会重新计算行列。</p>
+        <details id="dimensions">
+          <summary>指定行列数</summary>
+          <div class="row">
+            <label>列<input type="number" id="columns" min="1" max="1048576" value="512" inputmode="numeric"></label>
+            <label>行<input type="number" id="rows" min="1" max="1048576" value="512" inputmode="numeric"></label>
+            <button id="custom-size">新建</button>
+          </div>
+          <p id="size-error" role="alert" class="error"></p>
+          <p class="hint">最多 1,048,576 格。可用 1024 × 1024 测试大棋盘。</p>
+        </details>
+        <p class="hint">重置会清空并归零。新建会改变行列数。</p>
       </section>
       <p class="hint">空格 运行 / 暂停　 ← → 后退 / 前进　 F 专注</p>
-      <p class="hint">2D 拖动绘制或擦除，3D 拖动旋转。滚轮缩放，按住 Shift 拖动可平移。</p>
+      <p class="hint">2D 拖动绘制或擦除，3D 拖动或 WASD 旋转。滚轮、双指或加减键缩放。Shift 拖动平移。</p>
+      </div>
     </div>
     <div id="patterns" hidden>
       <div class="row gallery-search">
@@ -151,7 +219,7 @@
         <p class="hint">回看最近最多 256 代。重放前自动标记最后一帧。编辑棋盘或规则会设立新起点。</p>
       </section>
       <section>
-        <h2>本地实验</h2>
+        <h2>本地存档 <span id="file-scope"></span></h2>
         <div class="row"><input id="exp-name" maxlength="80" placeholder="实验名称" type="text" aria-label="实验名称"><button id="save-experiment" class="accent">另存</button></div>
         <select id="saved-experiments" aria-label="已保存的实验"></select>
         <div class="row"><button id="read-experiment">预览存档</button><button id="delete-experiment">删除</button></div>
@@ -172,22 +240,26 @@
   </aside>
   <script src="src/core/Grid.js"></script>
   <script src="src/core/RuleEngine.js"></script>
+  <script src="src/core/Volume.js"></script>
   <script src="src/core/Automaton.js"></script>
   <script src="src/rules/registry.js"></script>
   <script src="src/rules/LifeGameRule.js"></script>
   <script src="src/rules/LangtonsAntRule.js"></script>
   <script src="src/rules/LifeLikeVariants.js"></script>
   <script src="src/templates/library.js"></script>
+  <script src="src/templates/volumes.js"></script>
   <script src="src/templates/TemplateManager.js"></script>
   <script src="src/experiments/Experiment.js"></script>
   <script src="src/experiments/RLE.js"></script>
   <script src="src/experiments/Comparison.js"></script>
   <script src="src/ui/Renderer.js"></script>
   <script src="src/ui/VoxelRenderer.js"></script>
+  <script src="src/ui/LayerRenderer.js"></script>
   <script src="src/ui/CompareView.js"></script>
   <script src="src/ui/Files.js"></script>
   <script src="src/ui/Gallery.js"></script>
   <script src="src/ui/Controls.js"></script>
+  <script src="src/ui/Spatial.js"></script>
   <script src="src/ui/Pointer.js"></script>
   <script src="src/ui/App.js"></script>
 </body>

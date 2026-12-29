@@ -90,7 +90,9 @@
         canvas.height=152;
         const meta=create('small');
         if (this.app.isVolume) {
-          CA.VolumeSeeds.draw(canvas,t);
+          const volume=new CA.Volume(21,21,21);
+          CA.stampVolume(volume,t);
+          CA.volumePreview(canvas,volume);
           meta.textContent=t.category+' · '+t.cells.length+' 格';
         } else {
           const {width,height}=this.thumbnail(canvas,t.cells);
@@ -98,7 +100,7 @@
         }
         btn.append(canvas,create('strong',label),meta);
         btn.onclick=()=>{
-          if (this.app.isVolume) this.app.spatial.seed(t);
+          if (this.app.isVolume) { if (!this.app.spatial.seed(t)) return; }
           else if (!this.app.placeCells(t.cells,$('replace-pattern').checked)) return;
           this.app.closeSheet();
         };
