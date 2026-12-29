@@ -116,6 +116,7 @@
     if(!box)return;
     const {w,h,g}=box,{spec,t}=s,f=s.history.current[side];
     const p=canvas.fieldProjection=s.id==='rd'?CA.diffusionView.camera(w,h,view,s):projection(s,w,h,view);
+    if(spec.chaos)return CA.chaosArt.draw(canvas,box,s,f,side,view,p);
     if(s.id==='rd')CA.diffusionView.draw(canvas,box,s,f,side,view,p);
     else {
       if(s.id==='snow'||s.id==='dla')CA.minerals.backdrop(canvas,box,side,s.id==='snow');

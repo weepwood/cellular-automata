@@ -39,10 +39,16 @@
       for(const {canvas} of lab.views)this.bind(canvas);
     }
     get active(){return this.lab.active&&this.lab.study?.spec.field;}
-    reset(){this.match=null;this.v={zoom:1,x:0,y:0,layer:0,seed:false,pick:null};}
-    fit(){Object.assign(this.v,{zoom:1,x:0,y:0});}
+    reset(){cancelAnimationFrame(this.basinFrame);this.match=null;this.v={zoom:1,x:0,y:0,layer:0,seed:false,pick:null};}
+    fit(){
+      const reset=this.v.seed&&this.lab.study.id==='lorenz'?0:undefined;
+      Object.assign(this.v,{zoom:1,x:0,y:0,yaw:reset,pitch:reset});
+    }
     mode(seed){
       this.v.seed=seed;this.v.pick=null;
+      if(seed&&this.lab.study.id==='lorenz'){
+        this.v.layer=0;this.v.yaw=this.v.pitch=0;
+      }
       if(seed&&this.match)this.match=null;
       if(this.lab.study.id==='snow'&&this.v.layer===3)this.v.layer=0;
       this.lab.note='';this.lab.draw();
@@ -61,10 +67,27 @@
       $('reaction').hidden=$('brush').hidden=s.id!=='rd';
       el('lab').classList.toggle('chemistry',s.id==='rd');
       if(!on)return;
+      if(s.id==='magnet'){
+        const view=this.v;
+        const paint=()=>{
+          if(!this.active||view!==this.v||view.layer!==2)return;
+          const done=CA.chaosArt.build(6);
+          this.lab.draw();
+          if(!done)this.basinFrame=requestAnimationFrame(paint);
+        };
+        view.prepare=()=>{
+          cancelAnimationFrame(this.basinFrame);
+          if(CA.chaosArt.progress()<1)this.basinFrame=requestAnimationFrame(paint);
+        };
+      }
       $('layers').replaceChildren();
       s.spec.layers.forEach((name,i)=>{
         const b=document.createElement('button');b.textContent=name;
-        b.onclick=()=>{this.v.layer=i;this.v.pick=null;this.v.seed=false;this.lab.draw();};
+        b.onclick=()=>{
+          this.v.layer=i;this.v.pick=null;this.v.seed=false;
+          if(i===2)this.v.prepare?.();
+          this.lab.note='';this.lab.draw();
+        };
         $('layers').append(b);
       });
       $('stage').hidden=$('match').hidden=s.id!=='snow';
@@ -119,7 +142,8 @@
       },{passive:false});
       c.addEventListener('mousedown',e=>{
         if(!this.active||e.button!==0)return;
-        down={prev:xy(e),p:xy(e),x:this.v.x,y:this.v.y,drag:false,points:[pos(e)],view:this.v};
+        down={spin:this.lab.study.id==='lorenz'&&this.v.layer!==2&&!e.shiftKey,
+          yaw:this.v.yaw??-.27,pitch:this.v.pitch??.16,prev:xy(e),p:xy(e),x:this.v.x,y:this.v.y,drag:false,points:[pos(e)],view:this.v};
       });
       window.addEventListener('mousemove',e=>{
         if(!down||!this.active||this.v!==down.view)return;
@@ -129,6 +153,10 @@
         if(this.v.seed){
           stroke(e);
           return;
+        }
+        if(down.spin){
+          this.v.yaw=down.yaw+dx*.008;this.v.pitch=clamp(down.pitch+dy*.008,-1.56,1.56);
+          this.lab.draw();return;
         }
         this.v.x=down.x+dx/c.fieldProjection.base;
         this.v.y=down.y+dy/c.fieldProjection.base;this.bound();this.lab.draw();
@@ -183,14 +211,15 @@
       [...$('layers').children].forEach((b,i)=>pressed(b,i===v.layer));
       $('fit').textContent=Math.round(100*v.zoom)+'%';
       $('brush').textContent='半径 '+(c.brush||1)+' ↻';
-      $('random').hidden=s.id==='snow'||(s.id==='sand'&&c.start!=='rough');
+      $('random').hidden=(s.spec.chaos&&!s.spec.random)||s.id==='snow'||(s.id==='sand'&&c.start!=='rough');
       $('origin').textContent=(s.spec.labels?.[c.start]||{flat:'平底',rough:'随机底',apart:'随机相位',together:'同相起点',scatter:'散布',center:'中心',single:'单核',pair:'双核',bar:'线核',empty:'空场'}[c.start])+' ↻';
       $('stage').textContent=({'':'恒定供给',rich:'60 步后增供',poor:'60 步后减供'}[c.stage]||'')+' ↻';
       $('random').textContent='种子 '+c.seed+' ↻';
       $('match').textContent=this.match?'同步时间':'近等面积';
       $('undo').hidden=!c.events.length;
       const hint=el('lab-hint');
-      const legend={'变化':'V 比上一步增加为青，减少为红','生长前沿':'近 12 步新增 · 越亮越新','时空环':'外新内旧 · 近 90 步 · 红慢青快','邻域':s.id==='particles'?'点选粒子 · 青线吸引，红线排斥':'点选时钟观察邻域'}[s.spec.layers[v.layer]];
+      const mapProgress=s.id==='magnet'&&v.layer===2&&CA.chaosArt.progress()<1;
+      const legend=mapProgress?'正在计算落点图 '+Math.floor(100*CA.chaosArt.progress())+'%':s.spec.hints?.[v.layer]||{'变化':'V 比上一步增加为青，减少为红','生长前沿':'近 12 步新增 · 越亮越新','时空环':'外新内旧 · 近 90 步 · 红慢青快','邻域':s.id==='particles'?'点选粒子 · 青线吸引，红线排斥':'点选时钟观察邻域'}[s.spec.layers[v.layer]];
       hint.textContent=lab.target!=null?'正在重算至第 '+lab.target+' 步…':lab.note||(this.match?'按最近冻结面积比较 · 拨动时间轴恢复同步':
         v.seed?s.spec.hint||(s.id==='rd'?'点击或拖绘 · A/B 同步播种':'两侧同步播种 · 下一步生效'):s.id==='snow'&&v.layer===3?'高度代表冻结时刻 · 越晚越高':legend||'点选取样 · 滚轮缩放 · 拖动平移');
       lab.views.forEach(({key,canvas,curve},i)=>{
@@ -207,7 +236,7 @@
         if(s.id==='rd')text='覆盖 '+(info.value*100).toFixed(1)+'%　平均 V '+info.mean.toFixed(3)+'　间距 '+(info.spacing?info.spacing.toFixed(1):'—');
         if(v.pick){
           const [x,y]=v.pick;
-          text='('+x+', '+y+')　'+spec.probe(f,y*spec.size+x,c,t,i);
+          text=spec.chaos?canvas.fieldProjection?.readout||text:'('+x+', '+y+')　'+spec.probe(f,y*spec.size+x,c,t,i);
         }
         el('lab-data-'+key).textContent=text;
         canvas.setAttribute('aria-label',spec.name+' '+key+' '+text+'，WASD 移动，回车确认');
@@ -222,12 +251,12 @@
       const g=out.getContext('2d');g.fillStyle='#0c141b';g.fillRect(0,0,1920,1080);
       const label=(txt,x,y,color,size)=>{g.fillStyle=color;g.font='500 '+size+'px sans-serif';g.fillText(txt,x,y);};
       label('秩序与混沌   /   '+s.spec.name+'    ·    '+s.spec.layers[this.v.layer],40,56,'#e8f7ff',30);
-      label(s.spec.describe(s.config)+'    ·    种子 '+s.config.seed+'    ·    '+(s.spec.action||'播种')+' '+s.config.events.length,40,1039,'#a1b8c7',23);
+      label(s.spec.describe(s.config)+(s.spec.chaos&&!s.spec.random?'':'    ·    种子 '+s.config.seed)+'    ·    '+(s.spec.action||'播种')+' '+s.config.events.length,40,1039,'#a1b8c7',23);
       for(const i of [0,1]){
         const x=40+i*936,study=this.side(i),color=CA.plots.inks[i];
         const c=document.createElement('canvas');c.style.cssText='position:fixed;left:-3000px;top:0;width:904px;height:822px';
         document.body.append(c);
-        try{CA.fieldSurface.draw(c,study,i,this.v);g.drawImage(c,x,133,904,822);}
+        try{CA.fieldSurface.draw(c,study,i,{...this.v,exporting:true});g.drawImage(c,x,133,904,822);}
         finally{c.remove();}
         const caption=s.id==='rd'?s.spec.caption(s.config,i):s.spec.label+' '+s.params[i];
         label((i?'B':'A')+'    '+caption+'   ·   第 '+study.t+' 步',x,105,color,24);

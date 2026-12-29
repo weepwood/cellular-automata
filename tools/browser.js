@@ -40,6 +40,7 @@ async function test(page, url) {
   await require('./nature-flows')(page);
   await require('./orbit-flows')(page);
   await require('./kinetic-flows')(page);
+  await require('./chaos-flows')(page);
 }
 
 async function main() {

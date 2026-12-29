@@ -10,10 +10,10 @@ module.exports=async function nature(page){
   await click('lab-list');
   const paths=page.locator('#lab-paths button');
   const cards=page.locator('#lab-catalog button');
-  assert.equal(await cards.count(),12);
-  for(const i of [2,3,4,1]){
+  assert.equal(await cards.count(),16);
+  for(const i of [2,3,4,5,1]){
     await paths.nth(i).click();
-    const groups=[[],['fish','birds','fire','traffic','particles'],['snow','dla','sand'],['grid','eca','rd','particles'],['eca','map','sand','traffic']];
+    const groups=[[],['fish','birds','fire','traffic','particles'],['snow','dla','sand'],['grid','eca','rd','particles'],['eca','map','sand','traffic'],['lorenz','pendulum','flow','magnet']];
     assert.deepEqual(await cards.evaluateAll(a=>a.map(b=>b.dataset.model)),groups[i]);
     assert.equal(await paths.nth(i).getAttribute('aria-pressed'),'true');
   }
@@ -71,5 +71,5 @@ module.exports=async function nature(page){
   const last=page.locator('#lab-bits button').last(),b=JSON.parse(await read()).config.b;
   await last.click();await done();assert.equal(JSON.parse(await read()).config.b,b^1);
   await click('lab-home');
-  console.log('PASS four gallery routes, firefly and sandpile probes, interventions, JSON, scan, follow camera, lattice, ECA controls');
+  console.log('PASS five gallery routes, firefly and sandpile probes, interventions, JSON, scan, follow camera, lattice, ECA controls');
 };

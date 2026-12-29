@@ -19,5 +19,5 @@ for(const [type,pattern] of [
   });
 }
 if(html.includes('<script src=')||html.includes('rel="stylesheet"'))throw Error('存在未打包资源');
-fs.writeFileSync(output,html.replace('<body>','<body data-initial="fish" data-view="3d">'),{flag:'wx'});
+fs.writeFileSync(output,html.replace('<body>','<body data-initial="lorenz">'),{flag:'wx'});
 console.log(output,commit);

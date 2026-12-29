@@ -210,3 +210,21 @@
   #lab #lab-bits button {min-height:25px}
   #lab-catalog button span {text-wrap:pretty}
 }
+/* 收窄名称时保留完整的可访问名称，四个混沌实验与原实验都能直接打开。 */
+#lab-nav .brief {display:none}
+@media(min-width:980px) and (min-height:615px){
+  body>.studio #lab-nav #lab-go-lorenz {margin-left:10px}
+  body>.studio #lab-nav #lab-go-lorenz::before {content:"";position:absolute;left:-6px;top:34%;bottom:34%;border-left:1px solid #394951}
+  body>.studio #lab-nav button,body>.studio #lab-home {padding-inline:clamp(4px,calc(1vw - 8px),12px)}
+  #lab-dialog[data-page=catalog] #lab-catalog:has(button:nth-child(16)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #lab-dialog #lab-catalog:has(button:nth-child(16)) canvas {height:clamp(83px,calc(22vh - 96px),166px)}
+  #lab-dialog #lab-catalog:has(button:nth-child(16)) span {padding-block:5px}
+}
+@media(min-width:980px) and (max-width:1399px) and (min-height:615px){
+  body>.studio #lab-nav button span:not(.brief) {display:none}
+  body>.studio #lab-nav .brief {display:inline}
+  body>.studio #lab-nav button,body>.studio #lab-home {padding-inline:clamp(4px,calc(1.4vw - 9px),10px)}
+}
+@media(min-width:980px) and (max-width:1160px) and (min-height:615px){
+  body>.studio #lab-name strong,.studio #lab-scan span {display:none}
+}
