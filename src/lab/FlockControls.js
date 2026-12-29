@@ -9,6 +9,21 @@
     constructor(lab){
       this.lab=lab;
       this.view={zoom:1,dx:0,dy:0,trails:true,id:null};
+      this.modes=new Map();
+      $('flat').onclick=()=>this.dimension(false);
+      $('volume').onclick=()=>this.dimension(true);
+      $('spin').onclick=()=>{this.view.spin=!this.view.spin;this.lastSpin=0;lab.draw();};
+      $('angle').onclick=()=>{
+        const v=this.view;
+        v.pitch=v.pitch<.32?1.43:v.pitch>1.1?.53:.18;
+        v.spin=false;lab.draw();
+      };
+      for(const {canvas} of lab.views)canvas.addEventListener('keydown',e=>{
+        if(!this.active||!this.view.spatial||e.ctrlKey||e.metaKey||e.altKey)return;
+        const delta={a:[-15,0],d:[15,0],w:[0,12],s:[0,-12]}[e.key.toLowerCase()];
+        if(!delta)return;
+        e.preventDefault();CA.orbit.orbit(this.view,...delta);lab.draw();
+      });
       this.gestures=lab.views.map(({canvas},i)=>new CA.flockScene.Gestures(canvas,this,i));
       $('fit').onclick=()=>{this.fit();lab.draw();};
       $('trails').onclick=()=>{this.view.trails=!this.view.trails;lab.draw();};
@@ -17,7 +32,10 @@
       $('detail').onclick=()=>this.select(this.view.id===null?0:null);
       $('follow').onclick=()=>{
         this.view.follow=!this.view.follow;
-        if(this.view.follow)this.view.zoom=Math.max(1.8,this.view.zoom);else this.fit();
+        if(this.view.follow){
+          this.view.zoom=Math.max(this.view.spatial?3.1:1.8,this.view.zoom);
+          this.view.dx=this.view.dy=0;
+        }else this.fit();
         lab.draw();
       };
       $('unselect').onclick=()=>this.select(null);
@@ -55,12 +73,36 @@
       if(!pull)return avoid?'关闭凝聚':'只对齐';
       return pull===1&&avoid?'完整规则':'自定义';
     }
+    dimension(on){
+      const v=this.view;
+      if(!!v.spatial===on)return;
+      const follow=v.follow;
+      v.spatial=on;this.modes.set(this.lab.study.id,on);
+      this.fit();
+      if(follow){v.follow=true;v.zoom=on?3.1:1.8;}
+      this.lab.draw();
+    }
+    smoothing(){
+      return this.active&&this.lab.app.running&&this.lab.study.t>this.playFrom&&
+        this.lab.study.config.count<=200&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+    tick(ts){
+      const v=this.view;
+      if(!this.active||!v.spatial||!v.spin||this.lab.modal||document.hidden){this.lastSpin=0;return false;}
+      const dt=this.lastSpin?ts-this.lastSpin:34;
+      if(dt<32)return false;
+      this.lastSpin=ts;v.yaw=(v.yaw+Math.min(dt,70)*.00032)%(Math.PI*2);
+      return true;
+    }
     fit(){
-      Object.assign(this.view,{zoom:1,dx:0,dy:0,follow:false});
+      const {spec}=this.lab.study;
+      Object.assign(this.view,{zoom:1,dx:0,dy:0,follow:false,spin:false,yaw:-.38,pitch:spec.fish?.61:.42});
       this.gestures.forEach(g=>g.points.clear());
     }
     setup(){
       const spec=this.lab.study.spec;
+      this.view.spatial=!!this.modes.get(this.lab.study.id);
+      el('lab').classList.toggle('perspective',this.view.spatial);
       this.disturb=false;this.view.id=null;this.fit();
       el('lab').classList.toggle('collective',!!spec.group);
       $('tools').hidden=$('variants').hidden=el('lab-extra').hidden=!spec.group;
@@ -90,7 +132,10 @@
       const {study:s}=this.lab;
       this.lab.target=null;
       if(this.disturb){
-        const [x,y]=canvas.projection.world(...point).map(Math.round);
+        const p=canvas.projection;
+        const pick=this.view.spatial?CA.orbit.pick(p,point):null;
+        const data=unpack(s.frames[side][s.t].data);
+        const [x,y]=(pick===null?p.world(...point):[data.x[pick],data.y[pick]]).map(Math.round);
         const events=s.config.events.filter(e=>e.at<s.t);
         if(x<0||x>W||y<0||y>H||s.t>=s.spec.limit||events.length>=32){
           this.lab.note=events.length>=32?'已有 32 次惊扰，请先撤回。':s.t>=s.spec.limit?'已经到终点，请先回看。':'请点在群体活动区域内。';
@@ -108,6 +153,7 @@
         }
         this.lab.draw();return;
       }
+      if(this.view.spatial){this.select(CA.orbit.pick(canvas.projection,point));return;}
       const {x,y}=unpack(s.frames[side][s.t].data);
       let best=Math.max(25,canvas.projection.scale*12),id=null;
       for(let j=0;j<x.length;j++){
@@ -120,6 +166,13 @@
     draw(s){
       const {t,spec,config:c}=s;
       const id=this.view.id;
+      const v=this.view;
+      const {app}=this.lab;
+      v.delay=this.smoothing()?Math.max(0,Math.min(1,1-app.acc*app.speed/1000)):0;
+      press('flat',!v.spatial);press('volume',v.spatial);press('spin',v.spin);
+      $('spin').hidden=$('angle').hidden=!v.spatial;
+      $('angle').textContent=v.pitch<.32?'平视':v.pitch>1.1?'俯视':'斜视';
+      el('lab').classList.toggle('perspective',v.spatial);
       $('inspector').hidden=id===null;
       press('follow',!!this.view.follow);
       if(id!==null)$('id').textContent='追踪 #'+(id+1);
@@ -131,13 +184,13 @@
       press('watch',!this.disturb);press('pulse',this.disturb);press('trails',this.view.trails);press('detail',id!==null);
       el('lab').classList.toggle('show-hint',Boolean(this.lab.note||this.disturb||this.lab.target!=null));
       if(this.lab.target==null)el('lab-hint').textContent=this.lab.note||
-        (this.disturb?'点按画面，惊扰两侧群体。':this.view.follow?'锁定选中个体 · 再点跟随退出':id!==null?'白箭头为下一步朝向。':'点选个体 · 滚轮缩放 · 拖动平移');
+        (this.disturb?'点按画面，惊扰两侧群体。':this.view.follow?'锁定选中个体 · 再点跟随退出':v.spatial?'拖动旋转 · 滚轮缩放 · Shift 拖移':id!==null?'白箭头为下一步朝向。':'点选个体 · 滚轮缩放 · 拖动平移');
       this.lab.views.forEach(({canvas,key,curve},i)=>{
         if(el('lab-side-'+key).hidden)return;
         const f=s.frames[i][t];
         const info=CA.flockScene.draw(canvas,s,i,this.view);
         el('lab-cap-'+key).textContent=spec.label+' '+s.params[i].toFixed(spec.fish?0:2);
-        el('lab-side-'+key).querySelector('small').textContent=(i?'可调':'基准')+' · '+c.count+(spec.fish?' 条':' 只');
+        el('lab-side-'+key).querySelector('small').textContent=(i?'可调':'基准')+' · '+(v.spatial?'3D · ':'')+c.count+(spec.fish?' 条':' 只');
         const stats='同向 P '+f.P.toFixed(3)+(spec.fish?'　旋转 M '+f.M.toFixed(3):'　局部 '+f.local.toFixed(3));
         el('lab-data-'+key).textContent=stats;
         const desc=el('herd-why-'+key);
@@ -148,7 +201,7 @@
             (spec.fish&&info.ns?'优先避让':((info.na?'对齐 '+info.na:'')+(info.nc&&c.pull?' 靠拢 '+info.nc:'')||'无对齐或靠拢'))+
             ' · '+(degrees>0?'右转 ':'左转 ')+Math.abs(degrees).toFixed(1)+'°';
         }
-        canvas.setAttribute('aria-label',key.toUpperCase()+' 组 · '+c.count+(spec.fish?' 条鱼':' 只鸟')+' · '+stats+(info?' '+desc.textContent:''));
+        canvas.setAttribute('aria-label',key.toUpperCase()+(v.spatial?' 组 · 3D · WASD 旋转 · ':' 组 · ')+c.count+(spec.fish?' 条鱼':' 只鸟')+' · '+stats+(info?' '+desc.textContent:''));
         spark(curve,s.frames[i],t,inks[i],[p=>p.P,spec.fish?p=>p.M:p=>p.local]);
       });
     }

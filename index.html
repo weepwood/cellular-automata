@@ -125,6 +125,12 @@
           <div class="tabs" id="field-camera"><button id="field-minus" aria-label="缩小">−</button><button id="field-fit" title="复位镜头">100%</button><button id="field-plus" aria-label="放大">+</button></div>
         </div>
       <div id="herd-tools" hidden>
+        <div class="tabs" id="herd-dimension" role="group" aria-label="群体视图">
+          <button id="herd-flat" aria-pressed="true">2D</button>
+          <button id="herd-volume" aria-pressed="false" title="透视呈现，原平面规则与指标保持不变">3D</button>
+        </div>
+        <button id="herd-spin" hidden aria-pressed="false" title="环绕镜头，拖动或复位可停止">环绕</button>
+        <button id="herd-angle" hidden title="在斜视、平视与俯视之间切换">斜视</button>
         <div class="tabs" id="herd-modes">
           <button id="herd-watch" title="点选个体，查看邻居和转向"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>观察</button>
           <button id="herd-pulse" title="在两组相同坐标施加扰动"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8 6a7 7 0 0 0 0 12m8-12a7 7 0 0 1 0 12M5 3a11 11 0 0 0 0 18M19 3a11 11 0 0 1 0 18"/></svg>惊扰</button>
@@ -433,6 +439,10 @@
   <script src="src/lab/Flocks.js"></script>
   <script src="src/lab/Landscape.js"></script>
   <script src="src/lab/Habitat.js"></script>
+  <script src="src/lab/Orbit.js"></script>
+  <script src="src/lab/Animals.js"></script>
+  <script src="src/lab/Panorama.js"></script>
+  <script src="src/lab/FlockVolume.js"></script>
   <script src="src/lab/FlockScene.js"></script>
   <script src="src/lab/Diagnostics.js"></script>
   <script src="src/lab/FlockControls.js"></script>

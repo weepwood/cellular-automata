@@ -57,11 +57,13 @@
     const box=surface(canvas);
     if(!box)return;
     const {g,w,h}=box,fish=s.spec.fish;
+    const frame=view.delay?CA.orbit.sample(s,i,view.delay):s.frames[i][s.t];
+    if(view.spatial)return CA.flockVolume(canvas,box,s,i,view,frame);
     CA.habitat.draw(canvas,g,fish,w,h);
     const follow=view.follow&&Number.isInteger(view.id);
     const proj=canvas.projection=camera(w,h,view);
     if(follow){
-      const data=unpack(s.frames[i][s.t].data),j=view.id;
+      const data=unpack(frame.data),j=view.id;
       const [cx,cy]=proj.screen(data.x[j],data.y[j]);
       const dx=w/2-cx,dy=h/2-cy;
       const oldScreen=proj.screen,oldWorld=proj.world;
@@ -70,7 +72,7 @@
       proj.centerX+=dx;proj.centerY+=dy;
     }
     const {scale,portrait,screen}=proj;
-    const {t,config}=s,series=s.frames[i],frame=series[t],{x,y,a}=unpack(frame.data);
+    const {t,config}=s,series=s.frames[i],{x,y,a}=unpack(frame.data);
     const id=view.id,selected=Number.isInteger(id)&&id<x.length;
     // 密集群体缩短普通尾迹，保留所选个体的完整历史与大小。
     const density=Math.min(1,Math.sqrt(150/x.length));
@@ -113,7 +115,7 @@
       }
     }
     const rot=portrait?Math.PI/2:0;
-    const animate=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:t;
+    const animate=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:t-(view.delay||0);
     for(let j=0;j<x.length;j++){
       const [px,py]=screen(x[j],y[j]);
       if(px< -60||py< -60||px>w+60||py>h+60)continue;
@@ -144,6 +146,9 @@
       };
       const zoom=(from,to,factor)=>{
         const c=canvas.projection,v=controller.view;
+        if(v.spatial){
+          v.zoom=clamp(v.zoom*factor,.48,8);controller.lab.draw();return;
+        }
         const z=clamp(v.zoom*factor,1,5),ratio=z/v.zoom;
         if(v.follow){v.zoom=z;controller.lab.draw();return;}
         v.dx+=(to[0]-from[0]+(from[0]-c.centerX)*(1-ratio))/c.base;
@@ -176,7 +181,15 @@
         this.drag=true;
         const other=[...this.points].find(([id])=>id!==key)?.[1];
         this.points.set(key,p);
-        if(!other)zoom(old,p,1);
+        if(!other&&controller.view.spatial){
+          const v=controller.view;
+          if(e.shiftKey&&!v.follow){
+            const {base}=canvas.projection;
+            v.dx=clamp(v.dx+(p[0]-old[0])/base,-240,240);
+            v.dy=clamp(v.dy+(p[1]-old[1])/base,-170,170);
+          }else CA.orbit.orbit(v,p[0]-old[0],p[1]-old[1]);
+          controller.lab.draw();
+        }else if(!other)zoom(old,p,1);
         else{
           const mid=q=>q.map((v,k)=>(v+other[k])/2);
           const dist=q=>Math.max(1,Math.hypot(q[0]-other[0],q[1]-other[1]));

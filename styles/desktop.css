@@ -123,3 +123,21 @@
   #lab-dialog[data-page=catalog] #lab-catalog:has(button:nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))}
   #lab-catalog button canvas {height:clamp(100px,calc(34vh - 100px),215px)}
 }
+#herd-dimension {display:none}
+@media(min-width:980px) and (min-height:615px){
+  #herd-dimension {display:flex}
+  #lab.collective #herd-tools {gap:4px}
+  #lab.collective #herd-tools button {padding:3px 8px;font-size:12px;min-height:26px}
+  #lab.collective.perspective .lab-scene canvas {cursor:grab}
+  #lab.collective.perspective .lab-scene canvas:active {cursor:grabbing}
+  #lab.collective.perspective #herd-spin[aria-pressed=true] {color:#91ebdc;background:#165247}
+  #lab.collective.perspective:has(#herd-inspector:not([hidden])) #lab-hint {display:none}
+  #lab.collective.perspective #herd-inspector {gap:4px}
+  #lab.collective.perspective #herd-inspector button {min-height:26px;font-size:12px;padding:4px 7px}
+}
+@media(min-width:980px) and (max-width:1370px){
+  #lab.collective.perspective #herd-legend {display:none}
+  #lab.collective.perspective #herd-tools button {padding-inline:5px}
+  #lab.collective.perspective #herd-inspector {width:auto;order:0}
+  #lab.collective.perspective #lab-question {font-size:12px}
+}

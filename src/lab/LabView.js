@@ -19,6 +19,7 @@
     start() {
       if(window.location)this.bind();
       const key=window.location?.hash.slice(1)||document.body.dataset?.initial;
+      if(key==='fish'&&!window.location.hash&&document.body.dataset.view==='3d')this.flocks.modes.set(key,true);
       if (CA.models.has(key)) this.open(key);
     }
     bind() {
@@ -134,7 +135,7 @@
       }
       $('question').textContent=spec.title;
       $('label').textContent='B · '+spec.label;
-      $('help').textContent=spec.help;
+      $('help').textContent=spec.help+(spec.group?' 3D 使用同一平面轨迹，另按编号、种子和步数生成高度。纵深仅供观察，不影响邻域与指标。拖动旋转，Shift 拖移，滚轮缩放，聚焦画布后用 WASD 旋转。点个体可追踪，惊扰优先命中个体，其余位置投到中平面。':'');
       for (const [key,b] of this.selections) b.setAttribute('aria-pressed',String(key===id));
       $('bits').hidden=id!=='eca';
       this.fields.setup();
@@ -188,8 +189,9 @@
       this.target=this.study.seek(t,8)?null:t;
       this.draw();
     }
-    tick() {
-      if(this.target==null||this.modal)return false;
+    tick(ts) {
+      const moved=this.flocks.tick(ts);
+      if(this.target==null||this.modal)return moved;
       if(this.study.seek(this.target,9))this.target=null;
       return true;
     }
@@ -197,6 +199,7 @@
       this.fields.match=null;
       this.target=null;
       if(this.study.t===this.study.spec.limit)this.seek(0);
+      this.flocks.playFrom=this.study.t;
     }
     advance(action) {
       this.fields.match=null;

@@ -422,6 +422,7 @@
       $('play-label').textContent = $('focus-play').textContent = this.running ? '暂停' : '运行';
       $('status').textContent = this.running ? '运行中' : '已暂停';
       $('status').classList.toggle('running', this.running);
+      if(!this.running&&this.lab.active&&this.lab.study?.spec.group)this.lab.draw();
     }
 
     advance(action) {
@@ -441,7 +442,7 @@
     }
 
     loop(ts) {
-      let repaint = this.lab.active ? this.lab.tick() : this.spatial.tick(ts);
+      let repaint = this.lab.active ? this.lab.tick(ts) : this.spatial.tick(ts);
       if (this.running) {
         this.acc += Math.min(100, Math.max(0, ts - (this.lastTime ?? ts)));
         this.lastTime = ts;
@@ -449,7 +450,7 @@
         const steps = Math.floor(this.acc / interval);
         this.acc -= steps * interval;
         for (let i = 0; i < steps && this.running; i++) this.advance();
-        if (steps) repaint=true;
+        if (steps||this.lab.active&&this.lab.flocks.smoothing()) repaint=true;
       }
       if (repaint) this.render();
       requestAnimationFrame(this.loop);

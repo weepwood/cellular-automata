@@ -38,6 +38,7 @@ async function test(page, url) {
   await require('./texture-flows')(page);
   await require('./plane-flows')(page);
   await require('./nature-flows')(page);
+  await require('./orbit-flows')(page);
 }
 
 async function main() {
