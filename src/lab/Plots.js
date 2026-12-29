@@ -36,11 +36,42 @@
     });
   }
 
-  function draw(canvas,study,i,pick) {
+  function cobweb(box,s,i){
+    const {g,w,h}=box,f=s.frames[i],t=s.t,color=inks[i];
+    const extent=Math.min(w-52,h-58),left=(w-extent)/2,top=(h-extent)/2;
+    const px=x=>left+x*extent,py=y=>top+(1-y)*extent;
+    const circle=(x,y,r,tone)=>{
+      g.beginPath();g.fillStyle=tone;g.arc(px(x),py(y),r,0,Math.PI*2);g.fill();
+    };
+    g.fillStyle='#92b6c6';g.textAlign='center';
+    for(let n=0;n<=5;n++){
+      const v=n/5;
+      line(g,'#244151',[[px(v),py(0)],[px(v),py(1)]],.8);
+      line(g,'#244151',[[px(0),py(v)],[px(1),py(v)]],.8);
+      g.fillText(String(v),px(v),py(0)+18);
+      g.fillText(String(v),px(0)-16,py(v)+4);
+    }
+    g.setLineDash([4,5]);line(g,'#a3bbca',[[px(0),py(0)],[px(1),py(1)]]);g.setLineDash([]);
+    line(g,color,Array.from({length:257},(_,j)=>{
+      const q=j/256;return [px(q),py(s.params[i]*q*(1-q))];
+    }),2.7);
+    for(let j=Math.max(1,t-47);j<=t;j++){
+      const x=f[j-1].x,y=f[j].x;
+      g.globalAlpha=.14+.86*((48-t+j)/48)**3;
+      line(g,j===t?'#fffcdf':color,[[px(x),py(x)],[px(x),py(y)],[px(y),py(y)]],j===t?2.3:1.05);
+      circle(x,y,j===t?4:2.3,'#fff5d9');
+    }
+    g.globalAlpha=1;
+    circle(f[t].x,f[t].x,8,color+'61');circle(f[t].x,f[t].x,4,'white');
+    return '第 '+t+' 步　x = '+f[t].x.toFixed(6)+'　r = '+s.params[i].toFixed(2);
+  }
+  const sources=['#7cc4f4','#93e9cf','#fdcb6d','#ff9567','#dd92c7','#ad9bfd','#c8e88b','#e2faff'];
+  function draw(canvas,study,i,pick,alternate=false) {
     const box=surface(canvas);
     if (!box) return;
     const {g,w,h}=box, {frames,t,id,spec}=study;
     const f=frames[i],color=inks[i];
+    if(id==='map'&&alternate)return cobweb(box,study,i);
     g.fillStyle=color;
     if(id==='eca') {
       const rows=Math.max(12,t+1);
@@ -52,6 +83,7 @@
       for(let n=0;n<=t;n++) {
         const row=f[n].cells;
         for(let k=0;k<row.length;k++)if(row[k]){
+          if(alternate)g.fillStyle=n?sources[spec.key(f[n-1].cells,k)]:color;
           g.fillRect(x0+k*dx,y0+n*dx,dx>.5?Math.max(1,dx-.18):dx,dx);
         }
       }
@@ -60,6 +92,10 @@
         g.lineWidth=2;g.strokeStyle='#fff';
         g.beginPath();g.arc(x,y,Math.max(6,dx),0,Math.PI*2);g.stroke();
         const bits=pick.t ? spec.key(f[pick.t-1].cells,pick.x).toString(2).padStart(3,'0'):'初态';
+        if(pick.t){
+          g.strokeStyle='#ffe9a4';g.lineWidth=1.4;
+          g.strokeRect(x-1.5*dx,y-1.5*dx,3*dx,dx);
+        }
         return '第 '+pick.t+' 步 · 第 '+(pick.x+1)+' 列　'+bits+' → '+f[pick.t].cells[pick.x];
       }
       return '末行 '+f[t].count+'　累计 '+f[t].total;
@@ -85,5 +121,5 @@
     if(first!==null)line(g,'#fff9',[[x(first),10],[x(first),h-22]],1);
     return '距离 '+(distance?distance.toExponential(1):'0')+'　λ '+(lambda===null?'—':lambda.toFixed(3))+'　分离 '+(first??'—');
   }
-  CA.plots={inks,surface,line,spark,draw};
+  CA.plots={inks,surface,line,spark,draw,sources};
 })(window.CA=window.CA||{});

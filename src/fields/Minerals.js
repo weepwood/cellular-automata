@@ -136,5 +136,19 @@
     }
     g.restore();
   }
-  CA.minerals={backdrop,crystal,coral};
+  // 同一冻结或沉积时间戳对应同一亮度。历史回看只读取当前帧的时间戳。
+  function front(box,s,f,side,v,p,t){
+    const {g,w,h}=box,n=s.spec.size,z=p.z;
+    const colors=side?['#492d47','#be5b71','#f07c55','#ffb771','#fff4c2']:
+      ['#174558','#168681','#20c698','#5dedd9','#efffc0'];
+    for(const i of f.ids||s.spec.cells){
+      if(!f.age[i])continue;
+      const [x,y]=p.screen(i%n,i/n|0);
+      if(x< -z||y< -z||x>w+z||y>h+z)continue;
+      const age=t+1-f.age[i],level=age<2?4:age<5?3:age<8?2:age<12?1:0;
+      disk(g,x,y,z*(level?.61:.53),colors[level]);
+      if(level===4)glow(g,x,y,2.3*z,colors[3]+'85');
+    }
+  }
+  CA.minerals={backdrop,crystal,coral,front};
 })(window.CA=window.CA||{});

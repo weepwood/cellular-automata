@@ -120,12 +120,33 @@
     else {
       if(s.id==='snow'||s.id==='dla')CA.minerals.backdrop(canvas,box,side,s.id==='snow');
       else if(s.id==='sand')stage(canvas,box,side);
-      if(CA.pulses[s.id])CA.pulses[s.id](canvas,box,s,f,side,view,p);
+      if(CA.kinetic[s.id])CA.kinetic[s.id](canvas,box,s,f,side,view,p);
+      else if(CA.pulses[s.id])CA.pulses[s.id](canvas,box,s,f,side,view,p);
+      else if(spec.layers[view.layer]==='生长前沿')CA.minerals.front(box,s,f,side,view,p,t);
       else if(view.layer===0)(s.id==='snow'?CA.minerals.crystal:CA.minerals.coral)(box,s,f,side,view,p,t);
       else (s.id==='snow'?snowflake:cluster)(box,s,f,side,view,p,t);
     }
-    if(view.pick&&!(s.id==='snow'&&view.layer===3)){
-      const [x,y]=p.screen(...view.pick);
+    if(['sand','fire','particles'].includes(s.id)){
+      const r=s.id==='fire'?33:s.id==='particles'?42:1;
+      for(const e of s.config.events){
+        const since=t-e.at;
+        if(since<=0||since>10)continue;
+        const [x,y]=p.screen(e.x,e.y);
+        g.save();g.globalAlpha=1-since/11;
+        g.strokeStyle='#ffedbe';g.lineWidth=1.5;
+        g.beginPath();g.arc(x,y,Math.max(6,r*p.z),0,tau);g.stroke();
+        g.fillStyle='#fff6dd';g.beginPath();g.arc(x,y,2,0,tau);g.fill();g.restore();
+      }
+    }
+    if(view.pick&&s.id!=='traffic'&&!(s.id==='snow'&&view.layer===3)){
+      let focus=view.pick;
+      if(s.id==='particles'){
+        const j=spec.nearest(f.pos,...focus)*2;
+        focus=[f.pos[j],f.pos[j+1]];
+      }else if(s.id==='fire'){
+        const q=f.site[spec.nearest(f,...focus)];focus=[q.x,q.y];
+      }
+      const [x,y]=p.screen(...focus);
       g.beginPath();
       const period=p.z*spec.size,r=Math.max(8,p.z*.76);
       if(s.id==='rd'){

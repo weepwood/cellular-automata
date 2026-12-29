@@ -65,7 +65,7 @@
       integrate(u,v,scratchU,scratchV,F,k,bias);
       integrate(scratchU,scratchV,u,v,F,k,bias);
     }
-    return describe(u,v);
+    return {...describe(u,v),previous:f.v};
   }
   const feed=n=>Number.isFinite(n)&&n>=.01&&n<=.09&&Math.abs(n*10000-Math.round(n*10000))<1e-6;
   const style=n=>presets.some(row=>row[3]===n);
@@ -84,7 +84,7 @@
     defaults:{...patch('斑马纹',true),...patch('豹纹'),start:'scatter',brush:4,seed:42,events:[]},
     validate:c=>CA.checkLab(feed(c.feed)&&feed(c.feedA)&&style(c.style)&&style(c.styleA)&&bias(c.bias)&&bias(c.biasA)&&
       ['scatter','center','empty'].includes(c.start)&&CA.labInteger(c.brush,1,5)),
-    presets:[],layers:['自然纹理','U 浓度','V 浓度','浮雕'],metric:'覆盖率',
+    presets:[],layers:['自然纹理','U 浓度','V 浓度','浮雕','变化'],metric:'覆盖率',
     measure:f=>({value:f.coverage,mean:f.mean,spacing:f.spacing}),
     probe:(f,i)=>'U '+f.u[i].toFixed(4)+'　V '+f.v[i].toFixed(4),
     help:'Gray–Scott 双场。U 持续补入，V 以 F + K 流失，两者按 U×V² 相互转化。周期边界，1 步含 8 次积分，Δt = 0.75。覆盖率指 V ≥ 0.18 的比例。间距估计为横纵扫描的平均过阈间隔，单位为格。V 层色阶上限 0.5，U 层上限 1。纹理预设会一起调整补给、移除、方向性与着色。斑马纹沿纵向扩散更快，豹纹以 V 的等值带显色。先点「B 设为基准」再单独调一项可做控制实验。'

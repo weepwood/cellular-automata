@@ -184,14 +184,15 @@
       $('fit').textContent=Math.round(100*v.zoom)+'%';
       $('brush').textContent='半径 '+(c.brush||1)+' ↻';
       $('random').hidden=s.id==='snow'||(s.id==='sand'&&c.start!=='rough');
-      $('origin').textContent={flat:'平底',rough:'随机底',apart:'随机相位',together:'同相起点',scatter:'散布',center:'中心',single:'单核',pair:'双核',bar:'线核',empty:'空场'}[c.start]+' ↻';
+      $('origin').textContent=(s.spec.labels?.[c.start]||{flat:'平底',rough:'随机底',apart:'随机相位',together:'同相起点',scatter:'散布',center:'中心',single:'单核',pair:'双核',bar:'线核',empty:'空场'}[c.start])+' ↻';
       $('stage').textContent=({'':'恒定供给',rich:'60 步后增供',poor:'60 步后减供'}[c.stage]||'')+' ↻';
       $('random').textContent='种子 '+c.seed+' ↻';
       $('match').textContent=this.match?'同步时间':'近等面积';
       $('undo').hidden=!c.events.length;
       const hint=el('lab-hint');
+      const legend={'变化':'V 比上一步增加为青，减少为红','生长前沿':'近 12 步新增 · 越亮越新','时空环':'外新内旧 · 近 90 步 · 红慢青快','邻域':s.id==='particles'?'点选粒子 · 青线吸引，红线排斥':'点选时钟观察邻域'}[s.spec.layers[v.layer]];
       hint.textContent=lab.target!=null?'正在重算至第 '+lab.target+' 步…':lab.note||(this.match?'按最近冻结面积比较 · 拨动时间轴恢复同步':
-        v.seed?s.spec.hint||(s.id==='rd'?'点击或拖绘 · A/B 同步播种':'两侧同步播种 · 下一步生效'):s.id==='snow'&&v.layer===3?'高度代表冻结时刻 · 越晚越高':'点选取样 · 滚轮缩放 · 拖动平移');
+        v.seed?s.spec.hint||(s.id==='rd'?'点击或拖绘 · A/B 同步播种':'两侧同步播种 · 下一步生效'):s.id==='snow'&&v.layer===3?'高度代表冻结时刻 · 越晚越高':legend||'点选取样 · 滚轮缩放 · 拖动平移');
       lab.views.forEach(({key,canvas,curve},i)=>{
         const card=el('lab-side-'+key);if(card.hidden)return;
         const study=this.side(i),{t,spec}=study,f=study.history.current[i];

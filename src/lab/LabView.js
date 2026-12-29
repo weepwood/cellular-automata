@@ -24,6 +24,7 @@
     }
     bind() {
       this.recipes=new CA.Recipes(this);
+      this.interval=new CA.Playback(this);
       this.selections=new Map();
       for(const id of CA.studio.order) {
         const spec=CA.models.get(id);
@@ -49,7 +50,7 @@
       $('value').oninput=()=>this.update({b:Number($('value').value)});
       $('clock').oninput=()=>this.seek(Number($('clock').value));
       $('120').onclick=()=>this.seek(120);
-      $('restore').onclick=()=>{this.seek(0);this.app.togglePlay();};
+      $('restore').onclick=()=>{this.seek(this.interval.active?this.interval.start:0);this.app.togglePlay();};
       $('find').onclick=()=>this.locate();
       for(const key of ['a','b','both'])$(key).onclick=()=>this.layout(key);
       this.observer=new ResizeObserver(()=>{if(this.active)this.draw();});
@@ -63,6 +64,8 @@
       for(let bit=7;bit>=0;bit--){
         button($('bits'),'',()=>this.update({b:this.study.config.b^(1<<bit)}));
       }
+      $('normal').onclick=()=>{this.alternate=false;this.draw();};
+      $('alternate').onclick=()=>{this.alternate=true;this.draw();};
       this.flocks=new CA.FlockControls(this);
       this.fields=new CA.FieldView(this);
       this.scan=new CA.ScanPanel(this);
@@ -116,6 +119,7 @@
       this.app.pause();
       this.target=null;
       this.study=s;
+      this.interval.clear();
       this.sessions.set(s.id,s);
       this.pick=null;
       this.note='';
@@ -137,6 +141,10 @@
       $('label').textContent='B · '+spec.label;
       $('help').textContent=spec.help+(spec.group?' 3D 使用同一平面轨迹，另按编号、种子和步数生成高度。纵深仅供观察，不影响邻域与指标。拖动旋转，Shift 拖移，滚轮缩放，聚焦画布后用 WASD 旋转。点个体可追踪，惊扰优先命中个体，其余位置投到中平面。':'');
       for (const [key,b] of this.selections) b.setAttribute('aria-pressed',String(key===id));
+      this.alternate=false;
+      $('plot').hidden=id!=='eca'&&id!=='map';
+      $('normal').textContent=id==='eca'?'活格':'时间序列';
+      $('alternate').textContent=id==='eca'?'来源着色':'蛛网图';
       $('bits').hidden=id!=='eca';
       this.fields.setup();
       $('presets').replaceChildren();
@@ -198,16 +206,18 @@
     prepare() {
       this.fields.match=null;
       this.target=null;
-      if(this.study.t===this.study.spec.limit)this.seek(0);
+      const from=this.interval.play(this.study.t,this.study.spec.limit);
+      if(from!==this.study.t)this.seek(from);
       this.flocks.playFrom=this.study.t;
     }
     advance(action) {
       this.fields.match=null;
       const s=this.study;
       this.target=null;
-      const t=action==='restart'?0:action==='back'?Math.max(0,s.t-1):Math.min(s.spec.limit,s.t+1);
+      const t=action==='restart'?0:action==='back'?Math.max(0,s.t-1):this.interval.next(s.t,s.spec.limit,this.app.running);
+      if(t<s.t)this.flocks.playFrom=t;
       s.seek(t);
-      if(t===s.spec.limit)this.app.pause();
+      if(t===s.spec.limit&&!this.interval.active)this.app.pause();
     }
     locate() {
       const s=this.study,old=s.t;
@@ -229,6 +239,7 @@
       const s=this.study;
       if(!this.active||!s)return;
       const {id,spec,t}=s;
+      this.interval.draw(s);
       $('step').textContent='第 '+t+' 步';
       $('clock').value=this.target??t;
       el('back').disabled=t===0;
@@ -239,10 +250,16 @@
         this.note||(id==='eca'&&s.diff&&s.diff.t<=t?'第 '+s.diff.t+' 步首次不同，点格子查看上一行。':
         id==='map'?'实线与白色虚线只差千万分之一。距离超过 0.01 时标记分离。':spec.guide);
       if(spec.group)return this.flocks.draw(s);
+      $('normal').setAttribute('aria-pressed',String(!this.alternate));
+      $('alternate').setAttribute('aria-pressed',String(this.alternate));
+      if(id==='eca')for(const [j,button] of [...$('bits').children].entries()){
+        button.style.color=this.alternate&&button.getAttribute('aria-pressed')==='true'?CA.plots.sources[7-j]:'';
+      }
+      if(this.alternate&&!this.note)$('hint').textContent=id==='eca'?'按上一行的三格组合着色 · 点格查来源':'向上或向下到曲线，再水平回到对角线 · 近 48 步';
       this.views.forEach(({key,canvas,curve},i)=>{
         if($('side-'+key).hidden)return;
         $('cap-'+key).textContent=spec.label+' '+fmt(s.params[i],spec);
-        const data=CA.plots.draw(canvas,s,i,this.pick);
+        const data=CA.plots.draw(canvas,s,i,this.pick,this.alternate);
         $('data-'+key).textContent=data;
         canvas.setAttribute('aria-label',key.toUpperCase()+' 组 '+data);
         CA.plots.spark(curve,s.frames[i],t,CA.plots.inks[i],[f=>id==='eca'?f.count/257:f.distance]);

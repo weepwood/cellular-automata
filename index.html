@@ -119,6 +119,9 @@
       </div>
       <div class="lab-line">
         <h2 id="lab-question"></h2>
+        <div class="tabs" id="lab-plot" aria-label="图形模式" hidden>
+          <button id="lab-normal" aria-pressed="true"></button><button id="lab-alternate" aria-pressed="false"></button>
+        </div>
         <div id="field-tools" hidden>
           <div class="tabs" id="field-modes"><button id="field-probe">探针</button><button id="field-seed">播种</button></div>
           <div class="tabs" id="field-layers"></div>
@@ -202,7 +205,11 @@
       </div>
     </div>
     <footer class="transport">
-      <label id="lab-time" hidden><output id="lab-step" for="lab-clock"></output><input type="range" id="lab-clock" aria-label="同步回看" min="0" max="128"></label>
+      <div id="lab-time" hidden>
+        <output id="lab-step" for="lab-clock"></output>
+        <div id="lab-rail"><input type="range" id="lab-clock" aria-label="同步回看" min="0" max="128"><span aria-hidden="true"></span></div>
+        <div class="interval"><button id="lab-loop">区间循环</button><button id="lab-loop-clear" aria-label="取消标记" hidden>×</button></div>
+      </div>
       <div class="stats">
         <span id="status">已暂停</span><span>代数 <b id="stat-gen">0</b></span><span id="population">着色 <b id="stat-pop">0</b></span>
         <span id="rule-name"></span><span id="dims-label"></span>
@@ -453,6 +460,9 @@
   <script src="src/fields/Texture.js"></script>
   <script src="src/fields/Sand.js"></script>
   <script src="src/fields/Fireflies.js"></script>
+  <script src="src/fields/Particles.js"></script>
+  <script src="src/fields/Traffic.js"></script>
+  <script src="src/fields/Kinetic.js"></script>
   <script src="src/fields/Pulses.js"></script>
   <script src="src/fields/Minerals.js"></script>
   <script src="src/fields/Surfaces.js"></script>
@@ -460,6 +470,7 @@
   <script src="src/lab/Scan.js"></script>
   <script src="src/lab/ScanPanel.js"></script>
   <script src="src/fields/Studio.js"></script>
+  <script src="src/lab/Playback.js"></script>
   <script src="src/lab/LabView.js"></script>
   <script src="src/core/Plane.js"></script>
   <script src="src/ui/PlaneView.js"></script>

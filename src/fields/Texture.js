@@ -7,6 +7,7 @@
     coral:[[0,0x071b29],[.11,0x102b3f],[.18,0x8a3952],[.28,0xf4705f],[.4,0xffdd9b]],
     maze:[[0,0x061722],[.1,0x0d3449],[.18,0x1c797f],[.24,0x51d5b1],[.31,0xd1f8c5]],
     cells:[[0,0x12172e],[.08,0x2a2851],[.15,0x9556ba],[.235,0xf399bc],[.32,0xffdcaf],[.38,0xfff6ed]],
+    change:[[0,0xff7845],[.39,0xbb4650],[.5,0x09132b],[.64,0x189699],[1,0x8dffdc]],
     concentration:[[0,0x071627],[.2,0x243d70],[.4,0x1e788f],[.6,0x34bba2],[.8,0xb1df86],[1,0xffefb5]],
     relief:[[0,0x101b27],[.095,0x23405a],[.21,0x607689],[.31,0x76aaa9],[.46,0xf5f4d4]]
   };
@@ -57,7 +58,7 @@
   }
   function draw(canvas,box,s,f,side,v,p){
     const {g,w,h}=box,n=s.spec.size,layer=v.layer;
-    const key=layer===0?(side?s.config.style:s.config.styleA):layer===3?'relief':'concentration';
+    const key=layer===0?(side?s.config.style:s.config.styleA):layer===4?'change':layer===3?'relief':'concentration';
     const scale=w<260?1:4,dim=n*scale;
     let tile=canvas.rdTile;
     if(tile?.width!==dim){
@@ -78,6 +79,11 @@
           const u=a+(c-a)*dx,lo=d+(e-d)*dx;
           let value=(u+(lo-u)*dy)*amp;
           let shade=layer===3?Math.max(-70,Math.min(100,(c+d-2*a)*650)):0;
+          if(layer===4){
+            const old=f.previous||data;
+            const a0=old[row+i]*(1-dx)+old[row+k]*dx,b0=old[below+i]*(1-dx)+old[below+k]*dx;
+            value=.5+19*(value-(a0*(1-dy)+b0*dy));
+          }
           if(fur){
             const pos=(y*dim+x)*3,fiber=fur[pos+1],pigment=fur[pos];
             if(key==='leopard'){

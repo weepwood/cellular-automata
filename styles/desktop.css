@@ -141,3 +141,72 @@
   #lab.collective.perspective #herd-inspector {width:auto;order:0}
   #lab.collective.perspective #lab-question {font-size:12px}
 }
+#lab-rail {position:relative;display:flex;align-items:center;min-width:0;flex:1}
+#lab-rail #lab-clock {min-width:0}
+#lab-rail span,.interval {display:none}
+/* 在同一行内以分隔线区分规则、生长、群体与运动，所有入口始终可点。 */
+@media(min-width:980px) and (min-height:615px){
+  body>.studio #lab-nav {gap:1px}
+  body>.studio #lab-nav button,body>.studio #lab-home {padding-inline:clamp(4px,.62vw,13px);font-size:13px}
+  body>.studio #lab-nav :is(#lab-go-snow,#lab-go-fish,#lab-go-traffic) {margin-left:10px}
+  body>.studio #lab-nav :is(#lab-go-snow,#lab-go-fish,#lab-go-traffic)::before {
+    content:"";position:absolute;left:-6px;top:34%;bottom:34%;border-left:1px solid #394951
+  }
+  .studio .lab-tools {gap:3px}
+  .studio #lab-list {margin:0}
+  body>.studio #lab-nav button[aria-pressed=true] {color:#8ff5da;background:linear-gradient(transparent,#5ddab11c)}
+  #lab .lab-view .lab-cap,#lab .lab-view .lab-data {font-variant-numeric:tabular-nums}
+  #lab-rail #lab-clock::-webkit-slider-runnable-track {background:linear-gradient(to right,#55ad9b var(--played),#354651 var(--played))}
+  #lab-rail #lab-clock::-moz-range-track {background:linear-gradient(to right,#55ad9b var(--played),#354651 var(--played))}
+  #lab-rail.marked span {display:block;pointer-events:none;position:absolute;inset:5px 7px auto;height:3px}
+  #lab-rail.marked span::after {content:"";position:absolute;inset:0 calc(100% - var(--right)) 0 var(--left);min-width:3px;border-radius:2px;background:#f9c181}
+  .interval {display:flex;gap:2px;flex-shrink:0;align-items:center}
+  .interval button {padding:4px 8px;min-height:26px;color:#b3c8d6;font-size:12px;background:#172530;border:1px solid #344450;border-radius:6px}
+  .interval button[aria-pressed=true],.interval:has(#lab-loop-clear:not([hidden])) button {color:#ffcd93;background:#392f28;border-color:#725534}
+  .interval button:hover {border-color:var(--sea)}
+  #lab-step {min-width:66px;text-align:center;font-variant-numeric:tabular-nums}
+  body:has(>.studio).in-lab:not(.focus-mode) .transport {height:44px;padding:3px 14px;gap:12px}
+  #lab .lab-control-row {max-width:none}
+  #lab .lab-param {max-width:none}
+  #lab .lab-control-row input,#lab-clock {height:30px}
+  #lab #lab-context button,#lab .lab-control-row button,#herd-tools button,#lab-views button {font-size:12px}
+  #lab:not(.collective) .lab-line {gap:8px}
+  #lab .lab-line button,#lab-context button,#lab-controls button,.studio button,.interval button {transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease}
+  #lab #lab-hint {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #lab .lab-line #lab-question {flex-shrink:0}
+  #lab-dialog[data-page=catalog] {width:min(1390px,97vw)}
+  #lab-dialog[data-page=catalog] #lab-catalog {grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  #lab-dialog[data-page=catalog] #lab-catalog:has(button:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+  #lab-dialog[data-page=catalog] #lab-catalog:has(button:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+  #lab-catalog button span {padding:10px}
+  #lab-catalog button span strong {font-weight:550}
+  #lab-dialog #lab-catalog button:is(:focus-visible,:hover) {outline:1px solid var(--sea);outline-offset:1px}
+}
+@media(min-width:980px) and (max-width:1240px) and (min-height:615px){
+  body>.studio #lab-nav button,body>.studio #lab-home {font-size:12px;padding-inline:clamp(3px,.4vw,5px)}
+  body>.studio #lab-nav :is(#lab-go-snow,#lab-go-fish,#lab-go-traffic) {margin-left:7px}
+  body>.studio #lab-nav :is(#lab-go-snow,#lab-go-fish,#lab-go-traffic)::before {left:-4px}
+  .studio .lab-tools button {padding-inline:7px}
+  body>.studio #lab-name {font-size:14px;gap:4px}
+  #lab #field-tools .tabs button {padding-inline:7px}
+  #lab #field-tools {gap:4px}
+  #lab-dialog[data-page=catalog] #lab-catalog {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #lab-catalog button canvas {height:clamp(90px,calc(24vh - 61px),152px)}
+  #lab-dialog #lab-catalog button span {padding-block:6px}
+}
+@media(min-width:980px) and (max-width:1060px){
+  body>.studio #lab-name strong {display:none}
+  #lab #lab-views button {min-width:34px;padding-inline:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  #lab .lab-line button,#lab-context button,#lab-controls button,.studio button,.interval button {transition:none}
+}
+#lab-plot {display:none}
+@media(min-width:980px) and (min-height:615px){
+  #lab-plot {display:flex}
+  #lab-plot button {color:#a9c0d0;padding:3px 12px}
+  #lab-plot button[aria-pressed=true] {color:var(--sea);background:#1d3937}
+  #lab-plot+#field-tools[hidden]~#lab-views {margin-left:0}
+  #lab #lab-bits button {min-height:25px}
+  #lab-catalog button span {text-wrap:pretty}
+}
