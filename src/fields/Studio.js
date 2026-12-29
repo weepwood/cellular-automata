@@ -10,6 +10,13 @@
       else $('lab').prepend(bar);
       bar.classList.toggle('studio',desktop.matches);
     }
+    const wide=window.matchMedia('(min-width: 1320px) and (min-height: 615px)');
+    function hint(){
+      const label=$('lab-hint');
+      if(wide.matches)$('lab-question').after(label);
+      else $('lab-context').prepend(label);
+    }
+    hint();wide.addEventListener('change',hint);
     place();
     desktop.addEventListener('change',place);
   }

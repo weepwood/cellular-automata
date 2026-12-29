@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室 v0.11</title>
+  <title>秩序与混沌 · 自然实验室 v0.12</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
+  <link rel="stylesheet" href="styles/desktop.css">
 </head>
 <body>
   <header id="header">
@@ -15,15 +16,23 @@
     <button id="open-lab" title="进入上次探索的实验">探索<span>自然规律</span></button>
     <nav class="tabs" aria-label="观察方式">
       <button id="mode-flat" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> 2D</button>
+      <button id="mode-plane" aria-pressed="false" title="按活格计算的开放平面，首次进入复制当前 2D 图案"><span aria-hidden="true">∞</span>无界</button>
       <button id="mode-space" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg> 3D</button>
       <button id="mode-compare" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h8v16H2zM14 4h8v16h-8z"/></svg> 对照</button>
     </nav>
     <div class="actions">
+      <div id="plane-tools">
+        <select aria-label="无界生命规则" id="plane-rule"><option>B3/S23</option><option>B36/S23</option><option>B2/S</option><option>B3678/S34678</option></select>
+        <button id="plane-copy">复制 2D</button><button id="plane-clear">清空</button>
+        <button id="plane-in">导入</button><input type="file" id="plane-upload" accept=".json" hidden>
+        <button id="plane-out">导出</button>
+      </div>
       <div class="editing">
         <button id="btn-random" title="随机填充" aria-label="随机填充"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3M8 8h.4M16 16h.4M8 16h.4M16 8h.4M12 12h.4"/></svg><span>随机</span></button>
         <button id="btn-clear" title="清空格子，保留代数" aria-label="清空"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 14 12-12 7 7-12 12H8l-5-5q-1-1 0-2M8 9l7 7M9 21h12"/></svg><span>清空</span></button>
       </div>
       <button id="panel-toggle" title="规则与棋盘" aria-label="规则与棋盘" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h4m5 0h11M2 17h11m5 0h4M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg><span>规则</span></button>
+      <button id="board-double" title="居中保留已有格子，行列各加倍，重建回看起点">扩盘 ×2</button>
       <button id="patterns-toggle" title="图案库" aria-label="图案库" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>图案</span></button>
       <button id="files-toggle" title="实验存档与重放" aria-label="实验存档与重放" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l3 3h7q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></svg><span>实验</span></button>
     </div>
@@ -37,6 +46,7 @@
         <button id="demo">滑翔机演示</button><button id="blank">空白棋盘</button>
         <button id="dismiss" aria-label="关闭提示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
       </div>
+      <div id="plane-info"><span id="plane-note" role="status"></span><span id="plane-scale"></span></div>
       <div id="voxel-help" hidden>
         <nav class="tabs" aria-label="三维呈现方式">
           <button id="view-relief" aria-pressed="true">浮雕</button>
@@ -328,17 +338,17 @@
         <input id="density" type="range" min="0" max="100" value="30">
         <label><input id="show-grid" type="checkbox" checked>显示网格线</label>
         <label for="resolution">新棋盘密度 <output id="proposed" for="resolution"></output></label>
-        <select id="resolution"><option value="1.6">大格绘制</option><option value="1" selected>标准</option><option value="0.65">密集观察</option></select>
+        <select id="resolution"><option value="1.6">大格绘制</option><option value="1" selected>标准</option><option value="0.65">密集观察</option><option value="0.25">超密集</option></select>
         <div class="row"><button id="btn-reset">重置为空盘</button><button id="new-size">按窗口新建</button></div>
         <details id="dimensions">
           <summary>指定行列数</summary>
           <div class="row">
-            <label>列<input type="number" id="columns" min="1" max="1048576" value="512" inputmode="numeric"></label>
-            <label>行<input type="number" id="rows" min="1" max="1048576" value="512" inputmode="numeric"></label>
+            <label>列<input type="number" id="columns" min="1" max="4194304" value="512" inputmode="numeric"></label>
+            <label>行<input type="number" id="rows" min="1" max="4194304" value="512" inputmode="numeric"></label>
             <button id="custom-size">新建</button>
           </div>
           <p id="size-error" role="alert" class="error"></p>
-          <p class="hint">最多 1,048,576 格。可用 1024 × 1024 测试大棋盘。</p>
+          <p class="hint">最多 4,194,304 格。可用 2048 × 2048 测试大棋盘。</p>
         </details>
         <p class="hint">重置会清空并归零。新建会改变行列数。</p>
       </section>
@@ -434,6 +444,8 @@
   <script src="src/lab/ScanPanel.js"></script>
   <script src="src/fields/Studio.js"></script>
   <script src="src/lab/LabView.js"></script>
+  <script src="src/core/Plane.js"></script>
+  <script src="src/ui/PlaneView.js"></script>
   <script src="src/ui/App.js"></script>
 </body>
 </html>

@@ -99,11 +99,12 @@ module.exports=async function interactions(page) {
   await click('panel-toggle');
   await page.click('#dimensions summary');
   const beforeLarge=await state();
-  await page.fill('#columns','1024');
-  await page.fill('#rows','1025');
+  await page.fill('#columns','2048');
+  await page.fill('#rows','2049');
   await click('custom-size');
-  assert.match(await page.textContent('#size-error'),/1,048,576/);
+  assert.match(await page.textContent('#size-error'),/4,194,304/);
   assert.equal(await state(),beforeLarge);
+  await page.fill('#columns','1024');
   await page.fill('#rows','1024');
   page.once('dialog',d=>d.accept());
   await click('custom-size');
@@ -122,5 +123,5 @@ module.exports=async function interactions(page) {
   assert.ok(await green()<60);
   await click('back');
   assert.equal(await page.textContent('#stat-pop'),'1048576');
-  console.log('PASS 1024² grid limit, dense bitmap pixel readback, step and restoration');
+  console.log('PASS 2048² limit, 1024² grid, dense bitmap pixel readback, step and restoration');
 };

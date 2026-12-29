@@ -118,11 +118,12 @@
           const state = grid.get(col, row);
           if (!state) continue;
           ctx.fillStyle = this.colorFor(state, palette);
-          ctx.fillRect(x + col * size, y + row * size, size, size);
+          const gap=size>=7&&this.showGrid?Math.min(1,size*.07):0;
+          ctx.fillRect(x + col * size+gap, y + row * size+gap, size-2*gap, size-2*gap);
         }
       }
       if (this.showGrid && size >= 3) {
-        ctx.strokeStyle = '#1c2b32';
+        ctx.strokeStyle = '#1b3038';
         ctx.lineWidth = size < 6 ? 0.5 : 1;
         ctx.beginPath();
         for (let col = left; col <= right; col++) {

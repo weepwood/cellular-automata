@@ -54,8 +54,8 @@
     /** 只允许扩展，已有内容和规则状态使用相同的偏移。 */
     expand(width, height) {
       if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
-          width < this.width || height < this.height || width * height > 1024 * 1024) {
-        throw new RangeError('棋盘只能扩大，最多支持 1,048,576 格。');
+          width < this.width || height < this.height || width * height > 2048 * 2048) {
+        throw new RangeError('棋盘只能扩大，最多支持 4,194,304 格。');
       }
       const dx = Math.floor((width - this.width) / 2);
       const dy = Math.floor((height - this.height) / 2);

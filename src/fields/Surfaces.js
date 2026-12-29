@@ -136,8 +136,8 @@
     }
     if(w>250&&h>125&&s.id!=='rd'){
       const len=p.z>6?5:10;
-      g.fillStyle='#d9e8f2';g.font='11px ui-monospace,monospace';g.fillText(len+' 格',16,h-19);
-      CA.plots.line(g,'#d9e8f2',[[16,h-13],[16,h-9],[16+len*p.z,h-9],[16+len*p.z,h-13]],1.3);
+      g.fillStyle='#d9e8f2';g.font='11px ui-monospace,monospace';g.fillText(len+' 格',w-90,h-23);
+      CA.plots.line(g,'#d9e8f2',[[w-90,h-17],[w-90,h-13],[w-90+len*p.z,h-13],[w-90+len*p.z,h-17]],1.3);
     }
   }
   CA.fieldSurface={draw,projection};

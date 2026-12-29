@@ -84,8 +84,11 @@ test('同模型改参数和扩展保留位置、方向、颜色、代数', () =>
   }
   assert.equal(a.generation,101);
   assert.throws(()=>a.expand(9,9),RangeError);
-  assert.throws(()=>a.expand(2048,2048),RangeError);
   assert.equal(a.width,16);
+  a.expand(2048,2048);
+  assert.equal(a.width*a.height,4194304);
+  assert.throws(()=>a.expand(2048,2049),RangeError);
+  assert.equal(a.width,2048);
 });
 
 test('连续画线跨越八方向，可沿原线擦除', () => {

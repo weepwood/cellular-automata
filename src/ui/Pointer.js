@@ -44,6 +44,13 @@
           (e.button!==0 && e.button!==1)) return;
       const orbit=a.mode==='space' && !a.panMode && !e.shiftKey && e.button===0;
       const pan=orbit || a.panMode || e.shiftKey || e.button===1;
+      if(a.mode==='plane'){
+        const [x,y]=a.plane.locate(e);
+        const on=!a.plane.world.get(x,y);
+        this.drag={id,plane:true,x,y,pan,on,cx:e.clientX,cy:e.clientY};
+        if(!pan){a.pause();a.plane.line(x,y,x,y,on);a.render();}
+        return;
+      }
       const {x,y}=a.renderer.eventToCell(e), grid=a.automaton.grid;
       if (!pan && !grid.inBounds(x,y)) return;
       const touch=e.pointerType==='touch';
@@ -75,6 +82,14 @@
       const dx=e.clientX-d.cx,dy=e.clientY-d.cy;
       if (!d.moved && (d.touch || d.orbit) && Math.hypot(dx,dy)<4) return;
       d.moved=true;
+      if(d.plane){
+        if(d.pan){a.plane.pan(dx,dy);d.cx=e.clientX;d.cy=e.clientY;}
+        else{
+          const [x,y]=a.plane.locate(e);
+          a.plane.line(d.x,d.y,x,y,d.on);d.x=x;d.y=y;
+        }
+        a.render();return;
+      }
       if (d.pan) {
         if (d.orbit) a.space.orbit(dx,dy);
         else if (a.mode==='space') a.space.pan(dx,dy);

@@ -1,0 +1,95 @@
+#mode-plane,#plane-info,#plane-tools,#board-double {display:none}
+.unbounded #start,.unbounded #rule-name,.unbounded #stat-info,.unbounded #panel-toggle,.unbounded #files-toggle,.unbounded .editing,.unbounded #tab-rules,.unbounded #tab-files {display:none}
+.unbounded #plane-tools,.unbounded #plane-info {display:flex;align-items:center;gap:6px}
+.unbounded #plane-info {position:absolute;bottom:12px;left:14px;color:#bad1dc;font:12px/1.6 ui-monospace,monospace;pointer-events:none;flex-direction:column;align-items:start}
+#plane-note:not(:empty),#plane-scale {padding:3px 9px;border-radius:5px;background:#0c1822df}
+#plane-note {color:#ffbf89}
+#plane-tools select {width:108px;height:30px;min-height:30px;font-size:12px;padding:3px 6px}
+#mode-plane span {font:21px/1 system-ui}
+@media(min-width:980px) and (min-height:615px){
+  #mode-plane,body:not(.spatial,.comparing,.unbounded) #board-double {display:inline-flex}
+  #header #board-double {color:var(--sea)}
+  #zoom-label {width:72px}
+  #header .actions,.unbounded #plane-tools {gap:2px}
+}
+/* 桌面画布独占两条工具栏之间的可用空间。读数留在画面角落，点击穿透到画布。 */
+@media(min-width:980px) and (min-height:615px){
+  :root {--base:#081019;--line:#24323e;--sea:#85ecd1;--mint:#82e8cc;--ink:#ebf4fa}
+  body>.lab-top {height:45px;padding:0 15px;background:#0e1721}
+  body>.lab-top #lab-name {gap:9px;margin-right:10px;font-size:15px;letter-spacing:.045em}
+  #lab-name small {font-size:8px;letter-spacing:.15em}
+  #lab-name svg {width:26px}
+  .studio #lab-nav {gap:1px}
+  .studio #lab-home,.studio #lab-nav button {padding-inline:clamp(7px,.85vw,18px);font-size:13px;font-weight:500}
+  .studio .lab-tools button {min-height:30px;font-size:12px}
+  .studio .lab-tools #lab-list {padding-inline:9px}
+  #header,.lab-line {background:#111e29}
+  body:has(>.studio) #header {height:40px}
+  #header button,#header .actions button {min-height:28px;font-size:13px}
+  .tabs {border-radius:7px;padding:2px;background:#0b151f}
+  .tabs button,#field-tools .tabs button,#lab-views button {min-height:25px;font-size:12px;border-radius:5px;font-weight:500}
+  body:has(>.studio) #lab .lab-line {padding:4px 12px;gap:8px;min-height:40px}
+  body:has(>.studio) #lab-question {font-size:14px;font-weight:500;color:#dde9f0;line-height:1.3}
+  #lab-boards {padding:0;gap:1px;background:#394754}
+  body:has(>.studio) #lab .lab-view {position:relative;border:0;border-radius:0}
+  #lab:is(.collective,.in-field) .lab-view :is(.lab-cap,.lab-data,.herd-why) {
+    position:absolute;left:12px;max-width:calc(100% - 24px);z-index:1;
+    background:rgba(7,17,27,.82);color:#e6eef3;border:1px solid #cbebff23;
+    border-radius:7px;pointer-events:none;box-shadow:0 1px 7px #0001;
+    padding:4px 9px;font-size:12px;font-weight:500;line-height:1.5;gap:9px
+  }
+  #lab:is(.collective,.in-field) .lab-view .lab-cap {top:10px;padding-left:5px}
+  #lab .lab-cap b {width:21px;height:21px;line-height:21px;border-radius:4px}
+  #lab .lab-cap small {font-size:11px;color:#b4c8d2}
+  #lab:is(.collective,.in-field) .lab-view .lab-data {bottom:10px;color:var(--ink);min-height:29px;gap:11px}
+  #lab:is(.collective,.in-field) .lab-view .lab-data canvas {width:clamp(60px,7vw,140px);height:20px}
+  #lab .lab-view .plot-open {pointer-events:auto;min-height:21px;height:21px;width:23px}
+  #lab .lab-view .herd-why {bottom:49px}
+  body:has(>.studio) #lab #lab-controls {padding:4px 14px 5px;background:#101b25}
+  body:has(>.studio) #lab #lab-context {gap:9px;margin-top:3px;border-top:1px solid #24323d;padding-top:4px;font-size:12px}
+  #lab #lab-controls button,#lab #lab-context button,#lab #lab-context #field-actions button {min-height:26px;font-weight:500;padding-block:3px;font-size:12px}
+  #lab #lab-context button {background:#172531;border:1px solid #344450;border-radius:6px}
+  #lab #lab-context button:hover {color:var(--sea);border-color:var(--sea)}
+  #lab-controls #lab-hint {color:#a9bcca}
+  #lab-controls .lab-control-row {font-size:13px}
+  body:has(>.studio) .transport {height:43px;padding:3px 14px;background:#0d1721}
+  .transport button,.transport #btn-play {min-height:30px;font-size:13px}
+  #herd-tools button {min-height:27px}
+  #lab .lab-scene:has(canvas:focus-visible) {outline:1px solid var(--sea);outline-offset:-2px}
+  #lab .lab-scene canvas:focus-visible {outline-offset:-2px}
+  .in-lab.focus-mode #lab .lab-view .lab-cap {top:9px;padding-right:10px}
+  .in-lab.focus-mode #lab #lab-side-b .lab-cap {max-width:calc(100% - 134px)}
+  #lab:not(.in-field,.collective) .lab-cap {padding:4px 12px}
+  #lab:not(.in-field,.collective) .lab-data {min-height:28px;padding:2px 12px}
+  #lab:not(.in-field,.collective) .lab-data canvas {height:22px}
+  #lab:not(.in-field,.collective) .lab-scene {background:radial-gradient(ellipse at center,#152b38,#0a1520 76%)}
+  #lab #lab-boards .lab-view .lab-cap small {margin-left:4px}
+  #lab .lab-data span {font-variant-numeric:tabular-nums}
+  #lab-dialog .sheet-title {background:inherit}
+  #lab-dialog[data-page=catalog] {background:#101b25}
+}
+@media(min-width:980px) and (max-width:1240px) and (min-height:615px){
+  body>.lab-top {padding-inline:9px}
+  body>.lab-top #lab-name {margin-right:6px}
+  .studio #lab-home,.studio #lab-nav button {padding-inline:6px;font-size:12px}
+  .studio #lab-scan span,.studio #lab-files span {display:none}
+  #header .actions button,#header .tabs button {padding-inline:7px}
+  #lab .lab-control-row,#lab #lab-context {gap:6px}
+  #lab .lab-view .lab-cap small {display:none}
+  #lab:is(.in-field,.collective) #lab-question {font-size:13px;letter-spacing:0}
+  .transport .bar {gap:0}
+  .transport .bar button {padding-inline:6px}
+}
+@media(min-width:1320px) and (min-height:615px){
+  body:has(>.studio) #lab #lab-question {margin-right:5px;white-space:nowrap}
+  body:has(>.studio) #lab .lab-line #lab-hint {margin-right:auto;border-left:1px solid #354653;padding-left:12px;font-size:12px;color:#a1b9c7;min-width:60px}
+  body:has(>.studio) #lab:not(:has(#lab-bits:not([hidden]))) #lab-controls {display:flex;align-items:center;gap:14px}
+  body:has(>.studio) #lab .lab-control-row {flex:1}
+  body:has(>.studio) #lab #lab-context {padding:0;margin:0;border:0;gap:6px}
+  #lab #lab-context button {min-height:28px}
+  #lab.chemistry .lab-control-row {gap:6px}
+  #lab.chemistry #lab-presets button {padding:3px 6px}
+  #lab.chemistry #field-reaction {padding-left:10px}
+  #lab:has(#lab-bits:not([hidden])) #lab-context {position:absolute;right:12px;bottom:48px}
+  #lab:has(#lab-bits:not([hidden])) #lab-bits {margin-right:210px}
+}

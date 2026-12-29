@@ -1,7 +1,7 @@
 /** 只在验证完整后安装状态。快照保留每个格值，包括随机起点和蚂蚁私有状态。 */
 (function (CA) {
   'use strict';
-  const MAX_CELLS = 1024 * 1024;
+  const MAX_CELLS = 2048 * 2048;
   const MAX_BYTES = 12 * 1024 * 1024;
   const supported = ['life', 'seeds', 'highlife', 'daynight', 'langton-ant'];
   const integer = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
@@ -9,7 +9,7 @@
 
   function dimensions(w, h) {
     check(integer(w, 1, MAX_CELLS) && integer(h, 1, MAX_CELLS) && w * h <= MAX_CELLS,
-      '尺寸无效，棋盘最多支持 1,048,576 格。');
+      '尺寸无效，棋盘最多支持 4,194,304 格。');
   }
 
   function snapshot(auto, storedCells) {
@@ -47,7 +47,27 @@
     return result;
   }
 
+  // 新增的大盘用逐字节编码，原有的小盘仍能交给旧版本读取。
+  function compact(data){
+    const chunks=[];
+    for(let i=0;i<data.length;i+=8192)chunks.push(String.fromCharCode(...data.slice(i,i+8192)));
+    return btoa(chunks.join(''));
+  }
+  function expand(frame){
+    check(typeof frame?.cells==='string'&&frame.cells.length<=Math.ceil(MAX_CELLS/3)*4,'大盘数据无效。');
+    let bytes;
+    try{bytes=atob(frame.cells);}catch{throw Error('无法读取大盘格值。');}
+    frame.cells=new Uint8Array(bytes.length);
+    for(let i=0;i<bytes.length;i++)frame.cells[i]=bytes.charCodeAt(i);
+  }
   function pack(name, initial, current) {
+    if(current.grid.data.length>1048576){
+      const now=snapshot(current,current.grid.data);
+      const json=JSON.stringify({format:'ca-experiment',version:2,encoding:'u8-base64',name,
+        initial:{...initial,cells:compact(initial.cells)},current:{...now,cells:compact(now.cells)}});
+      check(json.length<=MAX_BYTES,'实验过大，无法导出。');
+      return json;
+    }
     const json = JSON.stringify({format:'ca-experiment', version:1, name,
       initial:{...initial,cells:Array.from(initial.cells)}, current:snapshot(current)});
     check(json.length <= MAX_BYTES, '实验过大，无法导出。');
@@ -58,15 +78,17 @@
     check(text.length <= MAX_BYTES, '文件过大。');
     let file;
     try { file = JSON.parse(text); } catch { throw new Error('JSON 文件不完整或格式错误。'); }
-    check(file?.format === 'ca-experiment' && file.version === 1, '不支持的实验格式或版本。');
+    const packed=file?.version===2&&file.encoding==='u8-base64';
+    check(file?.format === 'ca-experiment' && (packed||file.version===1), '不支持的实验格式或版本。');
     check(typeof file.name === 'string' && file.name.length <= 100, '实验名称无效。');
+    if(packed){expand(file.initial);expand(file.current);}
     const initial = fromSnapshot(file.initial);
     const current = fromSnapshot(file.current);
     check(initial.width === current.width && initial.height === current.height && initial.depth===current.depth &&
       initial.rule.constructor === current.rule.constructor &&
       JSON.stringify(initial.rule.config) === JSON.stringify(current.rule.config) &&
       initial.generation <= current.generation, '起点与进度的尺寸、规则或代数不一致。');
-    return {name:file.name, initial:snapshot(initial), current};
+    return {name:file.name, initial:snapshot(initial,packed?initial.grid.data:undefined), current};
   }
 
   // 历史窗口只复制数据和私有状态。手工编辑、换规则或改边界时重设独立起点。
@@ -129,6 +151,6 @@
     export(name) { return pack(name, this.initial, this.auto); }
   }
 
-  CA.Experiment = {snapshot, fromSnapshot, pack, unpack, check, dimensions, MAX_BYTES};
+  CA.Experiment = {snapshot, fromSnapshot, pack, unpack, check, dimensions, MAX_BYTES, MAX_CELLS};
   CA.Timeline = Timeline;
 })(window.CA = window.CA || {});

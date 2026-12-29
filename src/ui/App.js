@@ -22,6 +22,7 @@
       this.compare = new CA.CompareView(this);
       this.bindPanel();
       this.bindControls();
+      this.plane=new CA.PlaneView(this);
       this.input = new CA.Pointer(this);
       this.lab=new CA.LabView(this);
       this.resize();
@@ -40,7 +41,8 @@
     boardSize() {
       const {width,height} = $('stage').getBoundingClientRect();
       const factor = Number($('resolution').value) || 1;
-      const size = Math.max(5.5,Math.min(13,Math.sqrt(width*height/4400)))*factor;
+      const dense=width>=980&&height>=480;
+      const size = Math.max(5.5,Math.min(dense?9:13,Math.sqrt(width*height/(dense?9200:4400))))*factor;
       // 在相近的行列数中选择最接近窗口比例的组合，避免适应窗口时留白。
       const ideal = Math.max(1,Math.round(width/size));
       let best = [ideal,Math.max(1,Math.round(height/size))], score = Infinity;
@@ -49,7 +51,7 @@
         const error = Math.abs(1-width*rows/(height*cols)) + .001*Math.abs(cols-ideal);
         if (error<score) { best = [cols,rows]; score = error; }
       }
-      return best[0]*best[1]>1048576 ? [160,100] : best;
+      return best[0]*best[1]>CA.Experiment.MAX_CELLS ? [160,100] : best;
     }
 
     sample() {
@@ -82,6 +84,7 @@
       const show = tab=>{
         this.files.cancel();
         this.activeTab = tab;
+        if(window.location)$('lab-name').parentElement.inert=!!tab;
         panel.classList.toggle('gallery',tab==='patterns');
         panel.hidden = $('shade').hidden = !tab;
         $('main').inert = $('header').inert = !!tab;
@@ -116,17 +119,20 @@
 
     changeMode(mode) {
       if (mode===this.mode) return;
+      if(mode==='plane'||this.mode==='plane')this.pause();
       this.input.cancel();
       this.spatial.keepName();
       if (mode==='compare' || this.mode==='compare' || this.isVolume || this.spatial.kind==='volume') this.pause();
       this.spatial.rotate(false);
       this.mode = mode;
+      document.body.classList.toggle('unbounded',mode==='plane');
+      if(mode==='plane')this.plane.enter();
       document.body.classList.toggle('spatial',mode==='space');
       document.body.classList.toggle('comparing',mode==='compare');
       $('stage').hidden = mode==='compare';
       $('compare').hidden = mode!=='compare';
       this.spatial.sync();
-      for (const id of ['flat','space','compare']) {
+      for (const id of ['flat','plane','space','compare']) {
         $('mode-'+id).setAttribute('aria-pressed',String(mode===id));
       }
       if (mode==='compare') this.compare.enter();
@@ -169,6 +175,13 @@
       $('btn-reset').onclick = () => {
         this.closeSheet(); this.pause(); this.edit(); auto.reset(); this.changed();
       };
+      $('board-double').onclick=()=>{
+        const {width:w,height:h}=auto;
+        if(w*h*4>CA.Experiment.MAX_CELLS)return window.alert('扩盘后超过 4,194,304 格。稀疏图案可以切到无界。');
+        if(!confirm('居中扩展至 '+w*2+' × '+h*2+'？保留格子和代数，从当前帧重新记录历史。'))return;
+        this.pause();this.edit();auto.expand(w*2,h*2);this.time.reset();
+        this.renderer.autoFit=true;this.spatial.cameras.relief.fit();this.spatial.cameras.trail.fit();this.resize();
+      };
       $('resolution').onchange = ()=>$('proposed').textContent = this.boardSize().join(' × ');
       $('new-size').onclick = ()=>createBoard(...this.boardSize());
       $('custom-size').onclick = ()=>createBoard(Number($('columns').value),Number($('rows').value));
@@ -203,13 +216,16 @@
         $('speed-label').textContent = this.speed + ' 步/秒';
       };
       $('apply-size').onclick = () => this.fitToViewport();
-      $('zoom').oninput = e => this.zoom(Number(e.target.value));
+      $('zoom').oninput=e=>{
+        const value=Number(e.target.value);
+        this.zoom(this.mode==='space'?value:40*2**((value-40)/8));
+      };
       $('minus').onclick = ()=>this.zoom(this.zoomValue()/1.25);
       $('plus').onclick = ()=>this.zoom(this.zoomValue()*1.25);
       $('ca-canvas').onwheel = e=>{
         if (e.ctrlKey || e.metaKey) return;
         e.preventDefault();
-        this.zoom(this.zoomValue() * (e.deltaY>0 ? .9 : 1/.9), e);
+        this.zoom(this.zoomValue() * Math.exp(-Math.sign(e.deltaY)*Math.min(.35,Math.abs(e.deltaY)*(e.deltaMode?.045:.002))), e);
       };
       $('show-grid').onchange = e => { this.renderer.showGrid = e.target.checked; this.render(); };
       $('pan').onclick = () => {
@@ -266,7 +282,7 @@
         this.changeMode('space');
         return;
       }
-      if (this.isVolume) this.changeMode('flat');
+      if (this.isVolume||this.mode==='plane') this.changeMode('flat');
       this.edit();
       Object.assign(this.automaton,data.current);
       this.time.reset(data.initial);
@@ -290,11 +306,12 @@
       if (this.mode==='space') {
         this.spatial.rotate(false);
         this.space.fit();
-      } else this.renderer.fit();
+      } else if(this.mode==='plane')this.plane.fit();
+      else this.renderer.fit();
       this.viewChanged();
     }
 
-    zoomValue() { return this.mode==='space' ? this.space.scale*100 : this.renderer.cellSize; }
+    zoomValue() { return this.mode==='space' ? this.space.scale*100 : this.mode==='plane'?this.plane.scale:this.renderer.cellSize; }
 
     zoom(size,event,next=event) {
       const r = this.renderer;
@@ -309,20 +326,30 @@
             dy+ratio*(event.clientY-rect.top-r.height*(.5+this.space.dy)));
         }
       } else {
-        r.zoom(Math.max(Number($('zoom').min),Math.min(Number($('zoom').max),size)), event);
-        r.pan(dx,dy);
+        const view=this.mode==='plane'?this.plane:r;
+        const [low,high]=this.limits();
+        view.zoom(Math.max(low,Math.min(high,size)),event);
+        view.pan(dx,dy);
       }
       this.viewChanged();
     }
 
+    limits(){
+      if(this.mode==='plane')return [1/262144,2048];
+      const r=this.renderer,fit=Math.min(r.width/r.cols,r.height/r.rows);
+      return [Math.min(1/64,fit),Math.max(2048,fit*2)];
+    }
+
     viewChanged() {
       const spatial = this.mode==='space', r = this.renderer;
-      const fit = Math.min(r.width/r.cols,r.height/r.rows);
-      $('zoom').min = spatial ? 40 : Math.min(1,fit);
-      $('zoom').max = spatial ? 600 : Math.max(40,fit*2);
-      const size = this.zoomValue();
-      $('zoom').value = size;
-      $('zoom-label').textContent = spatial ? Math.round(size)+'%' : Number(size.toFixed(1))+' px';
+      const [low,high]=this.limits(),slider=n=>40+8*Math.log2(n/40);
+      $('zoom').min=spatial?40:slider(low);
+      $('zoom').max=spatial?600:slider(high);
+      const size=this.zoomValue();
+      $('zoom').value=spatial?size:slider(size);
+      const label=spatial?Math.round(size)+'%':size<.1?'1/'+Math.round(1/size)+' px':Number(size.toFixed(size<1?2:1))+' px';
+      $('zoom-label').textContent=label;
+      $('zoom').setAttribute('aria-valuetext',label);
       const auto=this.session.auto;
       $('dims-label').textContent = auto.width+' × '+auto.height+(auto.depth?' × '+auto.depth:'');
       this.render();
@@ -330,6 +357,7 @@
 
     placeCells(cells,replace=false) {
       if (!cells.length) return false;
+      if(this.mode==='plane')return this.plane.place(cells,replace);
       const auto = this.automaton;
       const b = CA.patternBounds(cells);
       if (b.max >= auto.grid.states) {
@@ -338,7 +366,7 @@
       }
       const w = Math.max(b.width, auto.width), h = Math.max(b.height, auto.height);
       if (w !== auto.width || h !== auto.height) {
-        if (w * h > 1024 * 1024) {
+        if (w * h > CA.Experiment.MAX_CELLS) {
           this.patterns.note('图案超出棋盘容量，未放置或裁切。');
           return false;
         }
@@ -369,6 +397,7 @@
         this.compare.draw();
         return;
       }
+      if(this.mode==='plane')return this.plane.draw();
       const auto = this.session.auto;
       if (this.mode==='space') this.spatial.draw();
       else this.renderer.draw(auto.grid,auto.rule.palette());
@@ -384,7 +413,7 @@
       if (!this.running && this.lab.active) this.lab.prepare();
       this.running = !this.running;
       if (this.running) {
-        if (!this.lab.active && this.mode!=='compare' && !this.isVolume) this.edit();
+        if (!this.lab.active && this.mode!=='compare' && this.mode!=='plane' && !this.isVolume) this.edit();
         this.acc = 0;
         this.lastTime = null;
       }
@@ -397,6 +426,7 @@
 
     advance(action) {
       if (this.lab.active) return this.lab.advance(action);
+      if(this.mode==='plane')return this.plane.advance(action);
       if (this.mode==='compare') this.compare.model.advance(action);
       else if (action==='restart') this.session.restart();
       else if (action==='back') this.session.seek(this.session.index-1);
@@ -405,7 +435,7 @@
 
     stepOnce(action) {
       this.pause();
-      if (!this.lab.active && this.mode!=='compare' && !this.isVolume) this.edit();
+      if (!this.lab.active && this.mode!=='compare' && this.mode!=='plane' && !this.isVolume) this.edit();
       this.advance(action);
       this.render();
     }

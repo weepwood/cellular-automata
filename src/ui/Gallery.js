@@ -36,7 +36,8 @@
 
     preview() {
       const volume = this.app.isVolume;
-      $('pattern-save').hidden = !!volume;
+      const plane=this.app.mode==='plane';
+      $('pattern-save').hidden = !!volume||plane;
       this.items = volume ? CA.VolumeSeeds :
         [...this.store.all().map(t=>({...t,custom:true,category:'自定义'})),
           ...CA.Templates.slice().sort((a,b)=>rank(a)-rank(b))];
@@ -52,8 +53,8 @@
         $('pattern-categories').append(btn);
       }
       $('pattern-usage').textContent = volume ? '点选载入新的三维起点' :
-        this.app.isSample ? '点选替换启动示例' : '点选居中放置';
-      $('replace-label').hidden = !!volume || this.app.isSample;
+        plane?'点选放置到当前视野中心':this.app.isSample ? '点选替换启动示例' : '点选居中放置';
+      $('replace-label').hidden = !!volume || (!plane&&this.app.isSample);
       this.note('');
       this.paint();
     }
