@@ -62,7 +62,10 @@ module.exports = function patternTests(CA) {
   const specs = [
     ['block',1,0,0],['beehive',1,0,0],['loaf',1,0,0],['boat',1,0,0],['tub',1,0,0],
     ['blinker',2,0,0],['toad',2,0,0],['beacon',2,0,0],['pulsar',3,0,0],
-    ['glider',4,1,1],['lwss',4,2,0]
+    ['glider',4,1,1],['lwss',4,2,0],
+    ['ship',1,0,0],['snake',1,0,0],['barge',1,0,0],['longboat',1,0,0],
+    ['clock',2,0,0],['pentadecathlon',15,0,0],['quartet',2,0,0],
+    ['mwss',4,2,0],['hwss',4,2,0],['twins',3,0,0]
   ]
   const tests = specs.map(args=>[args[0],()=>periodic(...args)])
   tests.push(['gosper',checkGun])

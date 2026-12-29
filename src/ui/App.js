@@ -21,7 +21,7 @@
       this.compare = new CA.CompareView(this);
       this.bindPanel();
       this.bindControls();
-      this.bindPointer();
+      this.input = new CA.Pointer(this);
       this.resize();
       this.observer = new ResizeObserver(() => this.resize());
       this.observer.observe($('stage'));
@@ -77,6 +77,7 @@
       const show = tab=>{
         this.files.cancel();
         this.activeTab = tab;
+        panel.classList.toggle('gallery',tab==='patterns');
         panel.hidden = $('shade').hidden = !tab;
         $('main').inert = $('header').inert = !!tab;
         for (const [id,toggle] of Object.entries(tabs)) {
@@ -87,7 +88,7 @@
         if (!tab) return;
         this.pause();
         panel.scrollTop = 0;
-        if (tab==='patterns') this.patterns.preview();
+        if (tab==='patterns') this.patterns.open();
         if (tab==='files') this.files.tryAction(()=>this.files.refresh());
         $('tab-'+tab).focus();
       };
@@ -110,7 +111,7 @@
       if (mode===this.mode) return;
       if (mode==='compare' || this.mode==='compare') this.pause();
       this.mode = mode;
-      this.drag = null;
+      this.input.cancel();
       document.body.classList.toggle('spatial',mode==='space');
       document.body.classList.toggle('comparing',mode==='compare');
       $('stage').hidden = mode==='compare';
@@ -212,71 +213,6 @@
       });
     }
 
-    bindPointer() {
-      const canvas = this.renderer.canvas;
-      const begin = (e, id) => {
-        if (this.drag || (e.button !== 0 && e.button !== 1)) return;
-        const orbit = this.mode==='space' && !this.panMode && !e.shiftKey && e.button===0;
-        const pan = orbit || this.panMode || e.shiftKey || e.button === 1;
-        const { x, y } = this.renderer.eventToCell(e);
-        const grid = this.automaton.grid;
-        if (!pan && !grid.inBounds(x, y)) return;
-        this.drag = { id, pan, orbit, cx: e.clientX, cy: e.clientY, x, y, value: grid.get(x, y) ? 0 : 1 };
-        if (e.pointerType === 'touch' || e.pointerType === 'pen') {
-          // 避免触控结束后合成的 mousedown 再次翻转同一格。
-          e.preventDefault();
-          canvas.setPointerCapture(id);
-        }
-        if (!pan) {
-          this.pause();
-          this.edit();
-          grid.set(x, y, this.drag.value);
-          this.changed();
-        }
-      };
-      const move = (e, id) => {
-        const d = this.drag;
-        if (!d || d.id !== id) return;
-        if ((id === 'mouse' || e.pointerType === 'mouse') && !e.buttons) {
-          this.drag = null;
-          return;
-        }
-        if (d.pan) {
-          if (d.orbit) this.space.orbit(e.clientX-d.cx,e.clientY-d.cy);
-          else if (this.mode==='space') this.space.pan(e.clientX-d.cx,e.clientY-d.cy);
-          else this.renderer.pan(e.clientX - d.cx, e.clientY - d.cy);
-          d.cx = e.clientX;
-          d.cy = e.clientY;
-        } else {
-          const { x, y } = this.renderer.eventToCell(e);
-          const grid = this.automaton.grid;
-          if (!grid.inBounds(x, y)) return;
-          grid.paintLine(d.x, d.y, x, y, d.value);
-          d.x = x;
-          d.y = y;
-          this.time.reset();
-        }
-        this.render();
-      };
-      const end = id => { if (this.drag?.id === id) this.drag = null; };
-
-      canvas.onpointerdown = e => { if (e.isPrimary) begin(e, e.pointerId); };
-      window.addEventListener('pointermove', e => move(e, e.pointerId));
-      window.addEventListener('pointerup', e => end(e.pointerId), true);
-      window.addEventListener('pointercancel', e => end(e.pointerId), true);
-      canvas.onlostpointercapture = e => end(e.pointerId);
-      // 部分触控环境仍发送鼠标事件，但不发送对应的 pointerdown。
-      // 已经由指针开始的笔画会拒绝第二次 begin，移动和松开也按来源匹配。
-      // WebKit 还会在 touchend 后派发兼容鼠标事件，只在已接管触控时抑制。
-      canvas.ontouchstart = e => {
-        if (this.drag && this.drag.id !== 'mouse' && e.cancelable) e.preventDefault();
-      };
-      canvas.onmousedown = e => { if (!e.sourceCapabilities?.firesTouchEvents) begin(e, 'mouse'); };
-      window.addEventListener('mousemove', e => move(e, 'mouse'));
-      window.addEventListener('mouseup', () => end('mouse'), true);
-      window.addEventListener('blur', () => { this.drag = null; });
-    }
-
     dismissStart() { $('start').hidden = true; }
     edit() {
       this.isSample = false;
@@ -301,7 +237,7 @@
     }
 
     resize() {
-      this.drag = null;
+      this.input.cancel();
       if (this.mode==='compare') return this.compare.resize();
       this.renderer.resize(this.automaton.width, this.automaton.height);
       $('resolution').onchange();
@@ -316,9 +252,22 @@
 
     zoomValue() { return this.mode==='space' ? this.space.scale*100 : this.renderer.cellSize; }
 
-    zoom(size,event) {
-      if (this.mode==='space') this.space.zoom(size/100);
-      else this.renderer.zoom(Math.max(Number($('zoom').min),Math.min(Number($('zoom').max),size)), event);
+    zoom(size,event,next=event) {
+      const r = this.renderer;
+      const dx = event ? next.clientX-event.clientX : 0;
+      const dy = event ? next.clientY-event.clientY : 0;
+      if (this.mode==='space') {
+        const old=this.space.scale;
+        this.space.zoom(size/100);
+        if (event) {
+          const rect=r.canvas.getBoundingClientRect(), ratio=1-this.space.scale/old;
+          this.space.pan(dx+ratio*(event.clientX-rect.left-r.width*(.5+this.space.dx)),
+            dy+ratio*(event.clientY-rect.top-r.height*(.5+this.space.dy)));
+        }
+      } else {
+        r.zoom(Math.max(Number($('zoom').min),Math.min(Number($('zoom').max),size)), event);
+        r.pan(dx,dy);
+      }
       this.viewChanged();
     }
 
@@ -334,7 +283,7 @@
       this.render();
     }
 
-    placeCells(cells) {
+    placeCells(cells,replace=false) {
       if (!cells.length) return false;
       const auto = this.automaton;
       const b = CA.patternBounds(cells);
@@ -352,7 +301,7 @@
         auto.expand(w, h);
       }
       this.pause();
-      if (this.isSample) auto.reset();
+      if (this.isSample || replace) auto.reset();
       this.edit();
       const ox = Math.floor((w - b.width) / 2) - b.left;
       const oy = Math.floor((h - b.height) / 2) - b.top;

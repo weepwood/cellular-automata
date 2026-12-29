@@ -10,12 +10,15 @@ module.exports = async function flows(page) {
   const close = async ()=>{ if(await page.isVisible('#panel')) await page.click('#close-panel'); };
   const click = async id => {
     if (['show-grid','apply-rule','cancel-rule','undo-rule','btn-reset'].includes(id)) await tab('rules');
-    else if (['btn-place','btn-save','btn-delete','export-patterns'].includes(id)) await tab('patterns');
+    else if (['btn-save','export-patterns'].includes(id)) await tab('patterns');
     else await close();
     await page.click('#' + id);
   };
   const rule = async id => { await tab('rules'); await page.selectOption('#rule-select', id); };
-  const choose = async id => { await tab('patterns'); await page.selectOption('#template-select', 'b:' + id); };
+  const place = async (value='b:glider') => {
+    await tab('patterns');
+    await page.click('[data-pattern="'+value+'"]');
+  };
   const text = '#rule-config input[type=text]';
   const fill = async v => { await tab('rules'); await page.fill(text, v); };
   const read = () => page.evaluate(() => {
@@ -65,8 +68,7 @@ module.exports = async function flows(page) {
   ok('demo, keyboard shortcuts, input isolation, step pauses playback');
 
   await click('btn-reset');
-  await choose('glider');
-  await click('btn-place');
+  await place('b:glider');
   for (let i=0;i<4;i++) await click('btn-step');
   const glider=await read();
   assert.equal(glider.gen,4);
@@ -133,8 +135,7 @@ module.exports = async function flows(page) {
   assert.equal(await page.evaluate(()=>app.speed),60);
   ok('continuous draw and erase, density endpoints and speed');
 
-  await choose('block');
-  await click('btn-place');
+  await place('b:block');
   await fill('foo');
   assert.equal(await page.isDisabled('#apply-rule'),true);
   assert.equal(await page.isVisible('#rule-error'),true);
@@ -187,37 +188,38 @@ module.exports = async function flows(page) {
   await tab('patterns');
   await page.fill('#tmpl-name','四种状态');
   await click('btn-save');
-  const selected=await page.inputValue('#template-select');
+  const selected=await page.getAttribute('[data-pattern]','data-pattern');
   assert.match(selected,/^c:/);
   await page.reload();
   await click('blank');
   await tab('patterns');
-  await page.selectOption('#template-select',selected);
-  await click('btn-place');
+  await place(selected);
   assert.equal((await read()).pop,0);
   assert.match(await page.textContent('#pattern-note'),/4 种状态/);
   await rule('langton-ant');
   await fill('LLRR');
   await click('apply-rule');
-  await click('btn-place');
+  await place(selected);
   const colors=await read();
   assert.deepEqual([1,2,3].map(v=>colors.data.filter(n=>n===v).length),[14,5,3]);
   page.once('dialog',d=>d.accept());
-  await click('btn-delete');
+  await tab('patterns');
+  await page.click('.remove-pattern');
   await page.reload();
-  assert.equal(await page.locator('#template-select option').count(),12);
+  await tab('patterns');
+  assert.equal(await page.locator('[data-pattern]').count(),36);
   ok('multicolor template save, incompatible rejection, restore and delete');
 
   await page.evaluate(()=>localStorage.setItem('ca_templates_v2','null'));
   await page.reload();
   await tab('patterns');
   assert.ok(await page.isVisible('#storage-warning'));
-  await click('btn-place');
+  await place();
   await click('btn-save');
   assert.equal(await page.evaluate(()=>localStorage.getItem('ca_templates_v2')),'null');
   await reset();
   await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Quota','QuotaExceededError');};});
-  await click('btn-place');
+  await place();
   await click('btn-save');
   assert.ok(await page.isVisible('#storage-warning'));
   const [download]=await Promise.all([page.waitForEvent('download'),click('export-patterns')]);
@@ -233,12 +235,12 @@ module.exports = async function flows(page) {
   await page.reload();
   await click('blank');
   await tab('patterns');
-  await page.selectOption('#template-select','c:large');
+
   page.once('dialog',d=>d.dismiss());
-  await click('btn-place');
+  await place('c:large');
   assert.equal((await read()).pop,0);
   page.once('dialog',d=>d.accept());
-  await click('btn-place');
+  await place('c:large');
   assert.equal((await read()).width,201);
   assert.equal((await read()).pop,2);
   ok('legacy template, oversize cancellation and lossless expansion');
@@ -256,8 +258,7 @@ module.exports = async function flows(page) {
       assert.ok(await page.isHidden('#panel'));
       await click('panel-toggle');
     }
-    await choose('gosper');
-    await click('btn-place');
+    await place('b:gosper');
     assert.equal((await read()).pop,36);
     assert.equal(await page.isHidden('#panel'),true);
     const fits=await page.evaluate(()=>{

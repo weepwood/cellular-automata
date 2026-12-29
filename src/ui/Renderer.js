@@ -74,6 +74,28 @@
       return colors[state] || 'hsl(' + (state * 137.5 % 360) + ', 75%, 68%)';
     }
 
+    // 全盘密集视图一次提交像素图，放大后仍只画可见格。
+    drawBitmap(grid,color) {
+      const {ctx,x,y,cellSize} = this;
+      const {width:w,height:h,data} = grid;
+      if (!this.bitmap || this.bitmap.width!==w || this.bitmap.height!==h) {
+        this.bitmap = document.createElement('canvas');
+        this.bitmap.width = w;
+        this.bitmap.height = h;
+        this.image = this.bitmap.getContext('2d').createImageData(w,h);
+        this.words = new Uint32Array(this.image.data.buffer);
+      }
+      const rgba = hex=>new Uint32Array(new Uint8Array([1,3,5].map(k=>
+        parseInt(hex.slice(k,k+2),16)).concat(255)).buffer)[0];
+      const on = rgba(color), off = rgba(colors[0]);
+      const words = this.words;
+      for (let i=0;i<data.length;i++) words[i] = data[i] ? on : off;
+      this.bitmap.getContext('2d').putImageData(this.image,0,0);
+      ctx.imageSmoothingEnabled = cellSize*(window.devicePixelRatio || 1)<1;
+      ctx.drawImage(this.bitmap,x,y,w*cellSize,h*cellSize);
+      ctx.imageSmoothingEnabled = true;
+    }
+
     draw(grid, palette) {
       const { ctx, cellSize: size, x, y } = this;
       const w = grid.width * size, h = grid.height * size;
@@ -81,6 +103,12 @@
       ctx.fillRect(0, 0, this.width, this.height);
       ctx.fillStyle = colors[0];
       ctx.fillRect(x, y, w, h);
+      const live = this.colorFor(1,palette);
+      if (size<3 && grid.states===2 && grid.data.length>=20000 &&
+          Math.max(grid.width,grid.height)<=4096 && /^#[0-9a-f]{6}$/i.test(live)) {
+        this.drawBitmap(grid,live);
+        return;
+      }
       const left = Math.max(0, Math.floor(-x / size));
       const top = Math.max(0, Math.floor(-y / size));
       const right = Math.min(grid.width, Math.ceil((this.width - x) / size));

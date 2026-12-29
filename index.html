@@ -125,26 +125,23 @@
       <p class="hint">2D 拖动绘制或擦除，3D 拖动旋转。滚轮缩放，按住 Shift 拖动可平移。</p>
     </div>
     <div id="patterns" hidden>
-      <section>
-        <h2>图案库</h2>
-        <select id="template-select" aria-label="选择模板"></select>
-        <canvas id="pattern-image" aria-label="所选图案预览"></canvas>
+      <div class="row gallery-search">
+        <input type="search" id="pattern-query" aria-label="搜索图案" placeholder="搜索图案、分类或英文名">
+        <span id="pattern-count" role="status"></span>
+      </div>
+      <nav aria-label="图案分类" id="pattern-categories"></nav>
+      <div class="row usage"><span id="pattern-usage"></span><label id="replace-label"><input id="replace-pattern" type="checkbox">先清空</label></div>
+      <div id="pattern-list" tabindex="0" role="region" aria-label="滚动浏览，点击图案使用"></div>
+      <p id="pattern-note" role="status" hidden></p>
+      <div id="pattern-save">
         <div class="row">
-          <button id="btn-place" class="tint">放到中心</button>
-          <button id="btn-delete">删除</button>
-        </div>
-        <div class="row">
-          <input id="tmpl-name" type="text" placeholder="图案名称" aria-label="图案名称" maxlength="80">
+          <input id="tmpl-name" type="text" placeholder="当前图案名称" aria-label="图案名称" maxlength="80">
           <button id="btn-save">保存图案</button>
+          <button id="export-patterns" title="导出所有自定义图案的备份">备份</button>
+          <button id="retry-storage" hidden>重试</button>
         </div>
-        <p class="hint">首次放置替换未编辑的启动示例，之后居中叠加。仅保存图案和颜色，不含代数与蚂蚁位置。</p>
         <p id="storage-warning" role="alert" class="error" hidden></p>
-        <div class="row minor">
-          <button id="export-patterns">导出图案备份</button>
-          <button id="retry-storage" hidden>重试保存</button>
-        </div>
-        <p id="pattern-note" role="status" hidden></p>
-      </section>
+      </div>
     </div>
     <div id="files" hidden>
       <section>
@@ -189,7 +186,9 @@
   <script src="src/ui/VoxelRenderer.js"></script>
   <script src="src/ui/CompareView.js"></script>
   <script src="src/ui/Files.js"></script>
+  <script src="src/ui/Gallery.js"></script>
   <script src="src/ui/Controls.js"></script>
+  <script src="src/ui/Pointer.js"></script>
   <script src="src/ui/App.js"></script>
 </body>
 </html>

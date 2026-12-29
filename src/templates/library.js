@@ -97,6 +97,49 @@
     { id: 'gosper', name: '高斯帕滑翔机枪 (Gosper Gun)', category: '发射机', cells: fromCoords(gosperCoords) },
   ];
 
+  // 用离散几何构造种子，每个格子只写一次。组合沿用已有图案的精确坐标。
+  function add(id,name,category,shape) {
+    const cells = typeof shape==='string' ? fromAscii(shape) : fromCoords(shape);
+    Templates.push({id,name,category,cells});
+  }
+  function field(radius,inside) {
+    const cells=[];
+    for(let y=-radius;y<=radius;y++) for(let x=-radius;x<=radius;x++) {
+      if (inside(Math.abs(x),Math.abs(y))) cells.push([x,y]);
+    }
+    return cells;
+  }
+  function group(id,origins) {
+    const cells=Templates.find(t=>t.id===id).cells;
+    return origins.flatMap(([a,b,sx=1,sy=1])=>cells.map(([x,y])=>[a+sx*x,b+sy*y]));
+  }
+  const corners = (distance,sign=1)=>[-1,1].flatMap(x=>[-1,1].map(y=>
+    [distance*x,distance*y,sign*x,sign*y]));
+  add('ship','小船 (Ship)','静物','OO.\nO.O\n.OO');
+  add('snake','蛇形 (Snake)','静物','OO.O\nO.OO');
+  add('barge','驳船 (Barge)','静物','.O..\nO.O.\n.O.O\n..O.');
+  add('longboat','长舟 (Long boat)','静物','OO..\nO.O.\n.O.O\n..O.');
+  add('clock','时钟 (Clock)','振荡器','..O.\nO.O.\n.O.O\n.O..');
+  add('pentadecathlon','十五拍 (Pentadecathlon)','振荡器','..O....O..\nOO.OOOO.OO\n..O....O..');
+  add('quartet','四重奏','振荡器',group('blinker',corners(4)));
+  add('mwss','中型飞船 (MWSS)','飞船','..O...\nO...O.\n.....O\nO....O\n.OOOOO');
+  add('hwss','重型飞船 (HWSS)','飞船','..OO...\nO....O.\n......O\nO.....O\n.OOOOOO');
+  add('rpentomino','R 五连格 (R-pentomino)','种子','.OO\nOO.\n.O.');
+  add('acorn','橡果 (Acorn)','种子','.O.....\n...O...\nOO..OOO');
+  add('diehard','顽石 (Diehard)','种子','......O.\nOO......\n.O...OOO');
+  add('bunnies','双兔 (Bunnies)','种子','O.....O.\n..O...O.\n..O..O.O\n.O.O....');
+  add('ribbon','长弦','几何',field(14,(x,y)=>y===0));
+  add('diamond','菱形双环','几何',field(10,(x,y)=>x+y===10 || x+y===5));
+  add('orbit','同心圆','几何',field(12,(x,y)=>[4,8,12].includes(Math.round(Math.hypot(x,y)))));
+  add('star','八角星','几何',field(10,(x,y)=>!x || !y || x===y));
+  add('lattice','交错棋格','几何',field(9,(x,y)=>(x+y)%2===0));
+  add('petal','四叶花','几何',field(12,(x,y)=>Math.round(Math.hypot(x-6,y-6))===5));
+  add('inward','四向碰撞','组合',group('glider',corners(9,-1)));
+  add('outward','向外扩散','组合',group('glider',corners(3)));
+  add('fleet','滑翔机编队','组合',group('glider',[[0,0],[6,0],[12,0],[0,6],[0,12]]));
+  add('duel','飞船相遇','组合',group('lwss',[[0,0],[26,1,-1,1]]));
+  add('twins','双脉冲星','组合',group('pulsar',[[0,0],[17,0]]));
+
   CA.Templates = Templates;
   CA.templateFromAscii = fromAscii;
   CA.templateFromCoords = fromCoords;

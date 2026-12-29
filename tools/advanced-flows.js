@@ -120,8 +120,7 @@ module.exports = async function advanced(page) {
 
   await fresh();
   await click('patterns-toggle');
-  await page.selectOption('#template-select','b:gosper');
-  await click('btn-place');
+  await page.click('[data-pattern="b:gosper"]');
   const gun = await snapshot();
   await click('files-toggle');
   const rle = await output('export-rle');
@@ -141,7 +140,7 @@ module.exports = async function advanced(page) {
     await upload(backup);
     await page.waitForSelector('#preview');
     await click('accept-open');
-    assert.equal(await page.locator('#template-select option').count(),13);
+    assert.equal(await page.evaluate(()=>app.patterns.store.all().length+CA.Templates.length),37);
   }
   assert.deepEqual(await snapshot(),gun);
   await click('close-panel');

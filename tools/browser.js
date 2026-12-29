@@ -20,16 +20,17 @@ async function test(page, url) {
     if (process.env.GITHUB_SHA) assert.equal(commit, process.env.GITHUB_SHA);
   }
   assert.equal(await page.locator('#rule-select option').count(), 5);
-  assert.equal(await page.locator('#template-select option').count(), 12);
+  assert.equal(await page.locator('#template-select').count(),0);
   await page.click('#patterns-toggle');
-  await page.selectOption('#template-select', 'b:glider');
-  await page.click('#btn-place');
+  assert.equal(await page.locator('[data-pattern]').count(),36);
+  await page.click('[data-pattern="b:glider"]');
   await page.click('#btn-step');
   assert.equal(await page.textContent('#stat-pop'), '5');
   assert.equal(await page.textContent('#stat-gen'), '1');
   console.log('PASS file + HTTP, glider placement and single step');
   await require('./flows')(page);
   await require('./advanced-flows')(page);
+  await require('./interaction-flows')(page);
 }
 
 async function main() {

@@ -51,24 +51,12 @@
       const survival = full ? full[2] : short[1];
       this.birth = new Set(Array.from(birth, Number));
       this.survival = new Set(Array.from(survival, Number));
+      this.kernel = new CA.BinaryKernel(this.birth,this.survival);
       this.config.rule = 'B' + birth + '/S' + survival;
     }
 
-    step(grid, state, opts) {
-      const wrap = opts.wrap !== undefined ? opts.wrap : this.config.wrap;
-      const w = grid.width, h = grid.height;
-      const next = new Uint8Array(w * h);
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const n = grid.countLiveNeighbors(x, y, wrap);
-          const alive = grid.get(x, y) !== 0;
-          let v = 0;
-          if (alive) v = this.survival.has(n) ? 1 : 0;
-          else v = this.birth.has(n) ? 1 : 0;
-          next[y * w + x] = v;
-        }
-      }
-      grid.setAll(next);
+    step(grid, state, opts={}) {
+      this.kernel.step(grid, opts.wrap ?? this.config.wrap);
     }
   }
 

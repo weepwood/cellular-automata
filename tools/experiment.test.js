@@ -56,7 +56,7 @@ test('拒绝坏版本、规则、数据和越界状态，保留当前实验',()=
     assert.deepEqual(E.snapshot(a),before);
   }
 });
-test('12 个内置图案 × 4 条生命类规则 RLE 往返',()=>{
+test('36 个内置图案 × 4 条生命类规则 RLE 往返',()=>{
   for(const id of ['life','highlife','seeds','daynight']) for(const t of CA.Templates){
     const a=make(id,{},64,36);
     t.cells.forEach(([x,y])=>a.grid.set(1+x,2+y,1));

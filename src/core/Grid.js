@@ -99,6 +99,60 @@
     }
   }
 
+  // 二值 Moore 邻域可分为 X、Y（以及 Z）三个方向的连续三项求和。
+  // 只在行/层交界处处理边界，微型环绕棋盘依旧按方向重复计数。
+  class BinaryKernel {
+    constructor(birth,survival,volume=false) {
+      this.span = volume ? 27 : 9;
+      const table = this.table = new Uint8Array(2*this.span+1);
+      for (const n of birth) table[n] = 1;
+      // 总和包含中心。活格的查表位置额外偏移一格以扣除中心。
+      for (const n of survival) table[this.span+1+n] = 1;
+    }
+
+    step(grid,wrap) {
+      const {width:w,height:h,data} = grid;
+      const p = w*h, len = data.length;
+      const {span,table} = this;
+      if (this.rows?.length!==len) {
+        this.rows = new Uint8Array(len);
+        if (span===27) this.planes = new Uint8Array(len);
+      }
+      const {rows,planes} = this;
+      for (let i=0;i<len;i+=w) {
+        const end = i+w-1;
+        let prev = wrap ? data[end] : 0;
+        for (let k=i;k<end;k++) {
+          rows[k] = prev + data[k] + data[k+1];
+          prev = data[k];
+        }
+        rows[end] = prev + data[end] + (wrap ? data[i] : 0);
+      }
+      // 先写入所有行和，此后能安全地逐格覆写原有数据，无需复制整盘。
+      for (let layer=0;layer<len;layer+=p) {
+        for (let i=layer;i<layer+p;i+=w) {
+          const up = i===layer ? (wrap ? p-w : null) : -w;
+          const down = i===layer+p-w ? (wrap ? w-p : null) : w;
+          for (let k=i;k<i+w;k++) {
+            const sum = rows[k] + (up===null ? 0 : rows[k+up]) + (down===null ? 0 : rows[k+down]);
+            if (span===9) data[k] = table[sum+9*data[k]];
+            else planes[k] = sum;
+          }
+        }
+      }
+      if (span===9) return;
+      for (let i=0;i<len;i+=p) {
+        const below = i===0 ? (wrap ? len-p : null) : -p;
+        const above = i===len-p ? (wrap ? p-len : null) : p;
+        for (let k=i;k<i+p;k++) {
+          const sum = planes[k] + (below===null ? 0 : planes[k+below]) + (above===null ? 0 : planes[k+above]);
+          data[k] = table[sum+27*data[k]];
+        }
+      }
+    }
+  }
+
+  CA.BinaryKernel = BinaryKernel;
   Grid.MOORE = MOORE;
   CA.Grid = Grid;
 })(window.CA = window.CA || {});
