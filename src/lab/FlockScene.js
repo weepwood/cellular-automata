@@ -151,22 +151,23 @@
         e.preventDefault();
         zoom(local(e),local(e),e.deltaY>0?.86:1/.86);
       };
-      canvas.onpointerdown=e=>{
+      const press=(e,key)=>{
         if(!controller.active||e.button!==0||this.points.size>=2)return;
-        canvas.setPointerCapture(e.pointerId);
+        if(key!=='mouse')canvas.setPointerCapture(key);
         const p=local(e);
         if(!this.points.size)this.origin=p;
-        this.points.set(e.pointerId,p);
+        this.points.set(key,p);
         this.drag=this.points.size>1;
       };
-      canvas.onpointermove=e=>{
-        const old=this.points.get(e.pointerId);
+      const moved=p=>Math.hypot(p[0]-this.origin[0],p[1]-this.origin[1])>=5;
+      const move=(e,key)=>{
+        const old=this.points.get(key);
         if(!old)return;
         const p=local(e);
-        if(!this.drag&&Math.hypot(p[0]-this.origin[0],p[1]-this.origin[1])<5)return;
+        if(!this.drag&&!moved(p))return;
         this.drag=true;
-        const other=[...this.points].find(([id])=>id!==e.pointerId)?.[1];
-        this.points.set(e.pointerId,p);
+        const other=[...this.points].find(([id])=>id!==key)?.[1];
+        this.points.set(key,p);
         if(!other)zoom(old,p,1);
         else{
           const mid=q=>q.map((v,k)=>(v+other[k])/2);
@@ -174,9 +175,26 @@
           zoom(mid(old),mid(p),dist(p)/dist(old));
         }
       };
-      // 浏览器通过 click 确认一次点按。捕获仅负责移动和多指手势，
-      // 不能依赖不同引擎中 pointerup 与捕获释放的先后顺序。
-      canvas.onpointerup=e=>this.points.delete(e.pointerId);
+      const release=(e,key)=>{
+        if(this.points.delete(key)&&moved(local(e)))this.drag=true;
+      };
+      // 触摸和笔按 ID 捕获。鼠标独立处理，兼容只分发鼠标事件的环境。
+      canvas.onpointerdown=e=>{
+        if(e.pointerType==='mouse'||!controller.active)return;
+        e.preventDefault();
+        press(e,e.pointerId);
+      };
+      canvas.onpointermove=e=>move(e,e.pointerId);
+      canvas.onpointerup=e=>release(e,e.pointerId);
+      canvas.onmousedown=e=>{
+        if(!this.points.size&&!e.sourceCapabilities?.firesTouchEvents)press(e,'mouse');
+      };
+      window.addEventListener('mousemove',e=>move(e,'mouse'));
+      window.addEventListener('mouseup',e=>release(e,'mouse'));
+      window.addEventListener('blur',()=>{
+        if(this.points.size){this.points.clear();this.drag=true;}
+      });
+      // 一次点按只在 click 时生效，拖动、多指、取消均不能触发惊扰。
       canvas.addEventListener('click',e=>{
         if(!controller.active||this.drag||this.points.size||e.button!==0)return;
         controller.tap(canvas,side,local(e));
