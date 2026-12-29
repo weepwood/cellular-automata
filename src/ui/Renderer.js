@@ -1,96 +1,111 @@
-/**
- * Renderer —— 基于 Canvas 的网格可视化
- * ----------------------------------------------------------------------------
- * 负责把 Grid 数据绘制到 <canvas>：背景、存活单元格（按状态取色）、网格线。
- * 同时提供 eventToCell() 将鼠标事件坐标换算为网格坐标，支撑鼠标绘制交互。
- * 支持 devicePixelRatio 高清渲染。状态 0 恒为背景（透明），>0 按调色板取色，
- * 因此天然支持兰顿蚂蚁等多色规则。
- */
+/** 视口只读棋盘。绘制、平移与命中检测共用同一个像素原点和比例。 */
 (function (CA) {
   'use strict';
-
-  const DEFAULT_PALETTE = [
-    '#0d1117', // 0 背景（实际不绘制）
-    '#39d353', // 1 绿
-    '#58a6ff', // 2 蓝
-    '#f778ba', // 3 粉
-    '#ffd33d', // 4 黄
-    '#ff7b72', // 5 红
-    '#a371f7', // 6 紫
-    '#79c0ff', // 7 浅蓝
-    '#ffa657', // 8 橙
-    '#7ee787', // 9 浅绿
-    '#56d4dd', // 10 青
-    '#e3b341', // 11 金
-  ];
-  const BG = '#0d1117';
-  const GRID_LINE = '#1b2230';
+  const colors = ['#10191f', '#6fe6aa', '#6cbaff', '#fc9fc7', '#ffd56d', '#ff8676',
+    '#b799ff', '#79dfea', '#ffa657', '#b2e380', '#53d7c6', '#e3b341'];
 
   class Renderer {
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
-      this.cellSize = 12;
       this.showGrid = true;
+      this.autoFit = true;
+      this.cellSize = 14;
+      this.x = this.y = 0;
     }
 
-    /** 根据列数/行数与单元格尺寸调整画布像素（含 DPR 缩放） */
     resize(cols, rows) {
+      const rect = this.canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
-      this.canvas.width = Math.round(cols * this.cellSize * dpr);
-      this.canvas.height = Math.round(rows * this.cellSize * dpr);
-      this.canvas.style.width = (cols * this.cellSize) + 'px';
-      this.canvas.style.height = (rows * this.cellSize) + 'px';
+      const cx = (this.width / 2 - this.x) / this.cellSize;
+      const cy = (this.height / 2 - this.y) / this.cellSize;
+      this.cols = cols;
+      this.rows = rows;
+      this.width = Math.max(1, rect.width);
+      this.height = Math.max(1, rect.height);
+      this.canvas.width = Math.round(this.width * dpr);
+      this.canvas.height = Math.round(this.height * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (this.autoFit || !Number.isFinite(cx)) this.fit();
+      else this.center(cx, cy);
+    }
+
+    fit() {
+      this.autoFit = true;
+      this.cellSize = Math.min(this.width / this.cols, this.height / this.rows);
+      this.center(this.cols / 2, this.rows / 2);
+    }
+
+    center(cx, cy) {
+      this.x = this.width / 2 - cx * this.cellSize;
+      this.y = this.height / 2 - cy * this.cellSize;
+      this.pan(0, 0);
+    }
+
+    zoom(value) {
+      const cx = (this.width / 2 - this.x) / this.cellSize;
+      const cy = (this.height / 2 - this.y) / this.cellSize;
+      this.autoFit = false;
+      this.cellSize = value;
+      this.center(cx, cy);
+    }
+
+    pan(dx, dy) {
+      const clamp = (offset, gap) => gap >= 0 ? gap / 2 : Math.max(gap, Math.min(0, offset));
+      this.x = clamp(this.x + dx, this.width - this.cols * this.cellSize);
+      this.y = clamp(this.y + dy, this.height - this.rows * this.cellSize);
+    }
+
+    eventToCell(evt) {
+      const rect = this.canvas.getBoundingClientRect();
+      return {
+        x: Math.floor((evt.clientX - rect.left - this.x) / this.cellSize),
+        y: Math.floor((evt.clientY - rect.top - this.y) / this.cellSize),
+      };
     }
 
     colorFor(state, palette) {
       if (state === 0) return null;
-      const p = palette || DEFAULT_PALETTE;
-      return p[state % p.length];
+      if (palette?.length) return palette[state % palette.length];
+      return colors[state] || 'hsl(' + (state * 137.5 % 360) + ', 75%, 68%)';
     }
 
     draw(grid, palette) {
-      const ctx = this.ctx;
-      const cs = this.cellSize;
-      const w = grid.width, h = grid.height;
-      ctx.fillStyle = BG;
-      ctx.fillRect(0, 0, w * cs, h * cs);
-
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const s = grid.get(x, y);
-          if (s !== 0) {
-            ctx.fillStyle = this.colorFor(s, palette);
-            ctx.fillRect(x * cs, y * cs, cs, cs);
-          }
+      const { ctx, cellSize: size, x, y } = this;
+      const w = grid.width * size, h = grid.height * size;
+      ctx.fillStyle = '#0a1116';
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.fillStyle = colors[0];
+      ctx.fillRect(x, y, w, h);
+      const left = Math.max(0, Math.floor(-x / size));
+      const top = Math.max(0, Math.floor(-y / size));
+      const right = Math.min(grid.width, Math.ceil((this.width - x) / size));
+      const bottom = Math.min(grid.height, Math.ceil((this.height - y) / size));
+      for (let row = top; row < bottom; row++) {
+        for (let col = left; col < right; col++) {
+          const state = grid.get(col, row);
+          if (!state) continue;
+          ctx.fillStyle = this.colorFor(state, palette);
+          ctx.fillRect(x + col * size, y + row * size, size, size);
         }
       }
-
-      if (this.showGrid) {
-        ctx.strokeStyle = GRID_LINE;
-        ctx.lineWidth = 1;
+      if (this.showGrid && size >= 3) {
+        ctx.strokeStyle = '#22323b';
+        ctx.lineWidth = size < 6 ? 0.5 : 1;
         ctx.beginPath();
-        for (let x = 0; x <= w; x++) {
-          ctx.moveTo(x * cs + 0.5, 0);
-          ctx.lineTo(x * cs + 0.5, h * cs);
+        for (let col = left; col <= right; col++) {
+          const px = Math.round(x + col * size) + 0.5;
+          ctx.moveTo(px, y);
+          ctx.lineTo(px, y + h);
         }
-        for (let y = 0; y <= h; y++) {
-          ctx.moveTo(0, y * cs + 0.5);
-          ctx.lineTo(w * cs, y * cs + 0.5);
+        for (let row = top; row <= bottom; row++) {
+          const py = Math.round(y + row * size) + 0.5;
+          ctx.moveTo(x, py);
+          ctx.lineTo(x + w, py);
         }
         ctx.stroke();
       }
     }
-
-    /** 鼠标事件 -> 网格坐标 */
-    eventToCell(evt) {
-      const rect = this.canvas.getBoundingClientRect();
-      const x = Math.floor((evt.clientX - rect.left) / this.cellSize);
-      const y = Math.floor((evt.clientY - rect.top) / this.cellSize);
-      return { x, y };
-    }
   }
-
   CA.Renderer = Renderer;
 })(window.CA = window.CA || {});

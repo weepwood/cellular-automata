@@ -51,6 +51,9 @@
       return {};
     }
 
+    /** 棋盘扩展时，规则可以按新原点平移其私有状态。 */
+    translateState(state, dx, dy) { return state; }
+
     /**
      * 推进一代。
      * @param {CA.Grid} grid 网格（直接修改）

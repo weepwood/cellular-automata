@@ -1,94 +1,105 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>元胞自动机工程化平台 · Cellular Automata Workbench</title>
-  <link rel="stylesheet" href="styles/main.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10191f">
+  <title>元胞自动机实验台 · Cellular Automata</title>
+  <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
-  <!-- 全屏网格画布（铺满整个视口） -->
-  <canvas id="ca-canvas"></canvas>
-
-  <!-- 顶部浮动标题 -->
-  <div class="brand">
-    元胞自动机工程化平台
-    <span>· 生命游戏 / 兰顿蚂蚁 / 可扩展规则引擎</span>
-  </div>
-
-  <!-- 面板折叠按钮 -->
-  <button id="panel-toggle" class="fab" title="显示 / 隐藏设置面板">⚙</button>
-
-  <!-- 设置面板：左上悬浮，覆盖在网格之上，可折叠 -->
-  <aside id="panel" class="panel floating">
-    <section class="block">
-      <h2>规则引擎</h2>
-      <label class="field">
-        <span>选择规则</span>
-        <select id="rule-select"></select>
-      </label>
-      <div id="rule-config" class="config"></div>
-      <p class="hint" id="rule-desc"></p>
-    </section>
-
-    <section class="block">
-      <h2>模版库</h2>
-      <label class="field">
-        <span>选取模版</span>
-        <select id="template-select"></select>
-      </label>
-      <div class="row">
-        <button id="btn-place" class="btn">生成到网格</button>
-        <button id="btn-delete" class="btn btn-ghost">删除选中</button>
+  <header id="header">
+    <h1><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path fill="currentColor" d="M9 0h8v8H9zM18 9h8v8h-8zM0 18h8v8H0zM9 18h8v8H9zM18 18h8v8h-8z"/></svg>
+      元胞自动机<span class="wide">实验台</span></h1>
+    <div class="stats">
+      <span id="status">已暂停</span><span>代数 <b id="stat-gen">0</b></span><span>着色 <b id="stat-pop">0</b></span>
+    </div>
+    <button id="panel-toggle" aria-controls="panel" aria-expanded="false">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h4m4 0h8M2 14h8m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/></svg>设置
+    </button>
+  </header>
+  <div id="workspace">
+    <div id="shade" hidden></div>
+    <aside id="panel" aria-label="实验设置">
+      <div class="sheet-title"><strong>实验设置</strong><button id="close-panel">完成</button></div>
+      <section>
+        <h2>规则</h2>
+        <select id="rule-select" aria-label="选择规则"></select>
+        <p id="rule-desc" class="hint"></p>
+        <form id="rule-form" novalidate>
+          <div id="rule-config"></div>
+          <p id="rule-error" class="error" role="alert" hidden></p>
+          <div class="row" id="draft" hidden>
+            <button class="accent" id="apply-rule" type="submit">应用规则</button>
+            <button id="cancel-rule" type="button">取消编辑</button>
+          </div>
+        </form>
+        <button id="undo-rule" hidden>撤销颜色转换</button>
+      </section>
+      <section>
+        <h2>图案库</h2>
+        <select id="template-select" aria-label="选择模板"></select>
+        <div class="row">
+          <button id="btn-place" class="tint">放到中心</button>
+          <button id="btn-delete">删除</button>
+        </div>
+        <div class="row">
+          <input id="tmpl-name" type="text" placeholder="图案名称" aria-label="图案名称" maxlength="80">
+          <button id="btn-save">保存图案</button>
+        </div>
+        <p class="hint">仅保存图案和颜色，不含代数与蚂蚁位置。</p>
+        <p id="storage-warning" role="alert" class="error" hidden></p>
+        <div class="row minor">
+          <button id="export-patterns">导出图案备份</button>
+          <button id="retry-storage" hidden>重试保存</button>
+        </div>
+        <p id="pattern-note" role="status" hidden></p>
+      </section>
+      <section>
+        <h2>棋盘</h2>
+        <label for="density">随机填充密度 <output for="density" id="density-label">30%</output></label>
+        <input id="density" type="range" min="0" max="100" value="30">
+        <label><input id="show-grid" type="checkbox" checked>显示网格线</label>
+      </section>
+      <p class="keys"><kbd>空格</kbd> 运行 / 暂停　 <kbd>→</kbd> 单步</p>
+    </aside>
+    <main id="main">
+      <div class="bar">
+        <span id="dims-label"></span>
+        <span id="rule-name"></span>
+        <span id="stat-info"></span>
+        <div class="tools">
+          <button id="pan" aria-pressed="false" title="切换绘制与平移">平移</button>
+          <label class="zoom">缩放<input id="zoom" aria-label="单元格大小" type="range" min="1" max="40" step="0.1" value="14"></label>
+          <output id="zoom-label" for="zoom"></output>
+          <button id="apply-size" title="适应窗口，显示完整棋盘">适应窗口</button>
+        </div>
       </div>
-      <div class="row">
-        <input id="tmpl-name" type="text" placeholder="自定义模版名称" />
-        <button id="btn-save" class="btn btn-accent">保存当前</button>
+      <div id="stage">
+        <canvas id="ca-canvas" tabindex="0" aria-label="元胞棋盘，点按或拖动绘制，再次点按擦除" aria-describedby="canvas-help"></canvas>
+        <div id="start">
+          <svg viewBox="0 0 132 72" width="132" height="72" aria-hidden="true">
+            <defs><path id="glider" fill="currentColor" d="M14 0h12v12H14zM28 14h12v12H28zM0 28h12v12H0zM14 28h12v12H14zM28 28h12v12H28z"/></defs>
+            <use href="#glider" x="2" y="0" opacity=".16"/><use href="#glider" x="46" y="15" opacity=".44"/><use href="#glider" x="90" y="30"/>
+          </svg>
+          <h2>从滑翔机开始</h2>
+          <p>每过 4 代，它会向右下方移动一格。</p>
+          <div class="row"><button id="demo" class="accent">观察滑翔机</button><button id="blank">从空白开始</button></div>
+        </div>
       </div>
-      <p class="hint">保存当前网格中的图案为自定义模版（本地持久化）。</p>
-    </section>
-
-    <section class="block">
-      <h2>视图</h2>
-      <label class="field"><span>随机填充密度 <b id="density-label" class="mono">30%</b></span><input id="density" type="range" min="0" max="100" value="30"></label>
-      <label class="field">
-        <span>单元格大小 <b id="zoom-label" class="mono">14 px</b></span>
-        <input id="zoom" type="range" min="4" max="40" value="14" />
-      </label>
-      <div class="row">
-        <span class="mono dim" id="dims-label">— × —</span>
-        <button id="apply-size" class="btn">适应窗口</button>
+      <div id="canvas-help">点按或拖动绘制和擦除 · 放大后可平移棋盘</div>
+      <div class="transport">
+        <div class="run">
+          <button id="btn-play" class="accent"><span id="play-icon" aria-hidden="true">▶</span><span id="play-label">运行</span></button>
+          <button id="btn-step">单步</button>
+          <button id="btn-reset" title="清空棋盘，重置代数和规则状态">重置</button>
+          <button id="btn-clear" title="只清空棋盘">清空</button>
+          <button id="btn-random">随机</button>
+        </div>
+        <label class="speed">速度<input id="speed" type="range" min="1" max="60" value="12"><output for="speed" id="speed-label">12 步/秒</output></label>
       </div>
-      <label class="check"><input id="show-grid" type="checkbox" checked /> 显示网格线</label>
-      <p class="hint">点击左上角 ⚙ 可收起面板，让网格完整铺满整个页面。</p>
-    </section>
-  </aside>
-
-  <!-- 统计信息：右上悬浮 -->
-  <div class="stats-floating">
-    <span>代数 <b id="stat-gen" class="mono">0</b></span>
-    <span>存活 <b id="stat-pop" class="mono">0</b></span>
-    <span id="stat-info" class="info"></span>
+    </main>
   </div>
-
-  <!-- 运行控制条：底部居中悬浮 -->
-  <div class="transport">
-    <button id="btn-play" class="btn btn-primary">▶ 继续</button>
-    <button id="btn-step" class="btn">⏭ 步进</button>
-    <button id="btn-reset" class="btn">↺ 重置</button>
-    <button id="btn-clear" class="btn">清空</button>
-    <button id="btn-random" class="btn">随机</button>
-    <div class="divider"></div>
-    <label class="speed">
-      <span>速度</span>
-      <input id="speed" type="range" min="1" max="60" value="12" />
-      <span id="speed-label" class="mono">12 步/秒</span>
-    </label>
-  </div>
-
-  <p class="hint hint-float">提示：拖拽绘制 / 擦除 · 空格暂停或继续 · → 步进。</p>
-
-  <!-- 引擎与界面脚本（顺序加载，互为依赖；使用全局 CA 命名空间，无需构建步骤） -->
   <script src="src/core/Grid.js"></script>
   <script src="src/core/RuleEngine.js"></script>
   <script src="src/core/Automaton.js"></script>
@@ -99,6 +110,7 @@
   <script src="src/templates/library.js"></script>
   <script src="src/templates/TemplateManager.js"></script>
   <script src="src/ui/Renderer.js"></script>
+  <script src="src/ui/Controls.js"></script>
   <script src="src/ui/App.js"></script>
 </body>
 </html>

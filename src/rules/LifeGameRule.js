@@ -40,21 +40,17 @@
 
     /** 解析 B/S 规则字符串为出生/存活集合 */
     parseRule(str) {
-      str = (str || '').toUpperCase().replace(/[\s]/g, '');
-      const birth = [];
-      const survival = [];
-      if (str.indexOf('B') !== -1 || str.indexOf('S') !== -1) {
-        const b = str.match(/B([0-8]*)/);
-        const s = str.match(/S([0-8]*)/);
-        if (b) b[1].split('').forEach(c => birth.push(Number(c)));
-        if (s) s[1].split('').forEach(c => survival.push(Number(c)));
-      } else if (str.indexOf('/') !== -1) {
-        const parts = str.split('/'); // 简写：存活/出生
-        (parts[0] || '').split('').forEach(c => survival.push(Number(c)));
-        (parts[1] || '').split('').forEach(c => birth.push(Number(c)));
+      const value = String(str).toUpperCase().replace(/\s/g, '');
+      const full = /^B([0-8]*)\/S([0-8]*)$/.exec(value);
+      const short = /^([0-8]*)\/([0-8]*)$/.exec(value);
+      if (!full && (!short || value === '/')) {
+        throw new RangeError('请输入 B3/S23、B2/S 或 23/3 这样的规则，邻居数为 0–8。');
       }
-      this.birth = new Set(birth);
-      this.survival = new Set(survival);
+      const birth = full ? full[1] : short[2];
+      const survival = full ? full[2] : short[1];
+      this.birth = new Set(Array.from(birth, Number));
+      this.survival = new Set(Array.from(survival, Number));
+      this.config.rule = 'B' + birth + '/S' + survival;
     }
 
     step(grid, state, opts) {

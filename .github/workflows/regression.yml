@@ -15,8 +15,11 @@ jobs:
           node-version: 22
       - run: git ls-files -z '*.js' | xargs -0 -n1 node --check
       - run: node tools/selftest.js
+      - run: node --test tools/regression.test.js
       - run: node tools/dom_smoke.js
       - run: node tools/build.js
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright-core@1.55.0
-      - run: node node_modules/playwright-core/cli.js install --with-deps chromium
+      - run: node node_modules/playwright-core/cli.js install --with-deps chromium firefox webkit
       - run: node tools/browser.js dist
+      - run: BROWSER=firefox node tools/browser.js dist
+      - run: BROWSER=webkit node tools/browser.js dist

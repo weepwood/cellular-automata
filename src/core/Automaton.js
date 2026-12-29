@@ -12,8 +12,8 @@
     constructor(width, height, rule, options = {}) {
       this.width = width;
       this.height = height;
-      this.wrap = options.wrap !== false; // 边界是否环绕（环面拓扑）
       this.rule = rule;
+      this.setWrap(options.wrap ?? rule.config.wrap ?? true);
       this.grid = new CA.Grid(width, height, rule.states);
       this.state = rule.createState(width, height);
       this.generation = 0;
@@ -22,20 +22,52 @@
     /** 切换规则类型，并清空网格与状态 */
     setRule(rule) {
       this.rule = rule;
+      this.setWrap(rule.config.wrap ?? this.wrap);
       this.grid = new CA.Grid(this.width, this.height, rule.states);
       this.state = rule.createState(this.width, this.height);
       this.generation = 0;
     }
 
-    /**
-     * 切换规则（类型或配置）但保留当前网格内容与代数。
-     * 仅重建规则私有状态（如蚂蚁位置）。
-     */
+    setWrap(enabled) {
+      this.wrap = enabled;
+      this.rule.config.wrap = enabled;
+    }
+
+    affectedCells(rule) {
+      if (this.grid.states <= rule.states) return 0;
+      return this.grid.data.reduce((n, value) => n + (value >= rule.states ? 1 : 0), 0);
+    }
+
+    /** 同一规则改参数时保留私有状态，换模型才创建新状态。 */
     setRuleKeepGrid(rule) {
+      if (this.rule.constructor !== rule.constructor) {
+        this.state = rule.createState(this.width, this.height);
+      }
       this.rule = rule;
+      this.setWrap(rule.config.wrap ?? this.wrap);
+      if (this.grid.states > rule.states) {
+        for (let i = 0; i < this.grid.data.length; i++) this.grid.data[i] %= rule.states;
+      }
       this.grid.states = rule.states;
-      for (let i=0;i<this.grid.data.length;i++) this.grid.data[i] %= rule.states;
-      this.state = rule.createState(this.width, this.height);
+    }
+
+    /** 只允许扩展，已有内容和规则状态使用相同的偏移。 */
+    expand(width, height) {
+      if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
+          width < this.width || height < this.height || width * height > 1024 * 1024) {
+        throw new RangeError('棋盘只能扩大，最多支持 1,048,576 格。');
+      }
+      const dx = Math.floor((width - this.width) / 2);
+      const dy = Math.floor((height - this.height) / 2);
+      const next = new CA.Grid(width, height, this.grid.states);
+      for (let y = 0; y < this.height; y++) {
+        const start = y * this.width;
+        next.data.set(this.grid.data.subarray(start, start + this.width), next.idx(dx, y + dy));
+      }
+      this.state = this.rule.translateState(this.state, dx, dy);
+      this.width = width;
+      this.height = height;
+      this.grid = next;
     }
 
     /** 改变网格尺寸，重建网格与状态 */

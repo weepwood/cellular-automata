@@ -13,6 +13,12 @@ async function test(page, url) {
   await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
   await page.waitForFunction(() => !!window.app);
   await page.goto(url);
+  if (fs.existsSync(path.join(root, 'version.json'))) {
+    const { commit } = await (await page.request.get(url + '/version.json')).json();
+    assert.match(commit, /^[a-f0-9]{40}$/);
+    assert.equal(await page.locator('meta[name="build-commit"]').getAttribute('content'), commit);
+    if (process.env.GITHUB_SHA) assert.equal(commit, process.env.GITHUB_SHA);
+  }
   assert.equal(await page.locator('#rule-select option').count(), 5);
   assert.equal(await page.locator('#template-select option').count(), 12);
   await page.selectOption('#template-select', 'b:glider');
@@ -21,6 +27,7 @@ async function test(page, url) {
   assert.equal(await page.textContent('#stat-pop'), '5');
   assert.equal(await page.textContent('#stat-gen'), '1');
   console.log('PASS file + HTTP, glider placement and single step');
+  await require('./flows')(page);
 }
 
 async function main() {
@@ -37,14 +44,13 @@ async function main() {
     res.setHeader('Content-Type', mime[path.extname(file)] + '; charset=utf-8');
     fs.createReadStream(file).pipe(res);
   });
-  let context;
+  let context, instance;
   try {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    context = await browser.launchPersistentContext(profile, {
-      headless: true, viewport: { width: 1440, height: 900 }, hasTouch: true,
-      executablePath: process.env.BROWSER_PATH,
-    });
-    const page = context.pages()[0] || await context.newPage();
+    process.env.TMPDIR = profile;
+    instance = await browser.launch({ headless: true, executablePath: process.env.BROWSER_PATH });
+    context = await instance.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true });
+    const page = await context.newPage();
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
     page.on('requestfailed', req => errors.push(req.url()));
@@ -54,6 +60,7 @@ async function main() {
     assert.deepEqual(errors, []);
   } finally {
     if (context) await context.close();
+    if (instance) await instance.close();
     server.close();
     fs.rmSync(profile, { recursive: true, force: true });
   }

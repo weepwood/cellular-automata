@@ -1,127 +1,81 @@
-/**
- * Headless smoke test —— 用最小 DOM/Canvas 桩加载全部前端脚本，
- * 构造 App 并模拟主要交互，捕获真实运行时错误（无需浏览器）。
- */
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
-
-const ROOT = path.resolve(__dirname, '..');
-
-// ---------- 最小 DOM 桩 ----------
-function makeEl(id) {
-  const el = {
-    id: id || '',
-    value: '',
-    textContent: '',
-    checked: true,
-    className: '',
-    innerHTML: '',
-    style: {},
-    children: [],
-    _listeners: {},
-    classList: {
-      _s: new Set(),
-      add(c) { this._s.add(c); },
-      remove(c) { this._s.delete(c); },
-      toggle(c) { this._s.has(c) ? this._s.delete(c) : this._s.add(c); },
-      contains(c) { return this._s.has(c); },
-    },
-    appendChild(c) { this.children.push(c); return c; },
-    addEventListener(t, cb) { (this._listeners[t] = this._listeners[t] || []).push(cb); },
-    removeEventListener() {},
-    getContext() { return ctxStub(); },
-    getBoundingClientRect() { return { left: 0, top: 0, width: 800, height: 600 }; },
-    querySelector() { return null; },
-  };
-  return el;
+// 轻量 DOM 桩只负责检查脚本依赖、事件接线和调度。真实布局另由 browser.js 验证。
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const noop = () => {};
+const ctx = {fillRect:noop, beginPath:noop, moveTo:noop, lineTo:noop, stroke:noop, setTransform:noop};
+class Element {
+  constructor() {
+    this.children = [];
+    this.value = '';
+    this.classList = {toggle:noop};
+  }
+  append(...items) { this.children.push(...items); }
+  add(item) { this.append(item); }
+  replaceChildren() { this.children = []; }
+  setAttribute(key, value) { this[key] = value; }
+  removeAttribute(key) { delete this[key]; }
+  getContext() { return ctx; }
+  getBoundingClientRect() { return {left:0, top:0, width:800, height:500}; }
+  setPointerCapture() {}
+  focus() {}
 }
-
-function ctxStub() {
-  const noop = () => {};
-  return {
-    fillStyle: '', strokeStyle: '', lineWidth: 1,
-    fillRect: noop, clearRect: noop, beginPath: noop,
-    moveTo: noop, lineTo: noop, stroke: noop, setTransform: noop,
-  };
+const elements = new Map();
+for (const [,id] of html.matchAll(/\bid="([^"]+)"/g)) {
+  assert.ok(!elements.has(id), 'duplicate id ' + id);
+  elements.set(id, new Element());
 }
-
-const elements = {};
-function getEl(id) { return (elements[id] = elements[id] || makeEl(id)); }
-
-const documentStub = {
-  getElementById: (id) => getEl(id),
-  createElement: () => makeEl(),
-  createTextNode: () => ({ nodeType: 3 }),
-  addEventListener: () => {},
+const $ = id => {
+  assert.ok(elements.has(id), 'missing #' + id);
+  return elements.get(id);
 };
-
-// ---------- window / globals ----------
-global.window = global;
-Object.defineProperty(global, 'localStorage', { value: {getItem: () => null, setItem() {}} });
-global.document = documentStub;
-global.devicePixelRatio = 2;
-global.innerWidth = 1440;
-global.innerHeight = 900;
-const rafQueue = [];
-global.requestAnimationFrame = (cb) => { rafQueue.push(cb); return rafQueue.length; };
-global.addEventListener = () => {};
-global.alert = (m) => { throw new Error('alert called: ' + m); };
-global.setTimeout = (fn) => 0; // 防抖不真正触发
-global.clearTimeout = () => {};
-
-// ---------- 加载脚本（顺序同 index.html） ----------
-const files = [
-  'src/core/Grid.js',
-  'src/core/RuleEngine.js',
-  'src/core/Automaton.js',
-  'src/rules/registry.js',
-  'src/rules/LifeGameRule.js',
-  'src/rules/LangtonsAntRule.js',
-  'src/rules/LifeLikeVariants.js',
-  'src/templates/library.js',
-  'src/templates/TemplateManager.js',
-  'src/ui/Renderer.js',
-  'src/ui/App.js',
-];
-
-for (const f of files) {
-  const code = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  vm.runInThisContext(code, { filename: f });
+$('speed').value = '12';
+const handlers = {};
+let frame;
+const box = vm.createContext({
+  document: {getElementById:$, createElement:()=>new Element()},
+  window: {devicePixelRatio:2, matchMedia:()=>({matches:false,addEventListener:noop}),
+    addEventListener:(name,fn)=>{handlers[name]=fn;}},
+  Option: class { constructor(text, value) { this.text=text; this.value=value; } },
+  ResizeObserver: class { observe() {} },
+  localStorage: {getItem:()=>null},
+  requestAnimationFrame: cb => { frame=cb; },
+});
+for (const [,src] of html.matchAll(/<script src="([^"]+)"/g)) {
+  vm.runInContext(fs.readFileSync(path.join(root,src), 'utf8'),box,{filename:src});
 }
-
-// ---------- 运行 ----------
-try {
-  console.log('CA keys:', Object.keys(global.CA).join(', '));
-  const app = new global.CA.App();
-  console.log('App 构造成功。cols/rows =', app.cols, app.rows);
-
-  // 模拟一次绘制点击
-  app.onMouseDown({ clientX: 100, clientY: 100 });
-  console.log('绘制点击 OK，存活数 =', app.automaton.population);
-
-  // 模拟运行若干帧
-  app.togglePlay();
-  for (let t = 16; t <= 160; t += 16) app.loop(t);
-  console.log('运行若干帧 OK，代数 =', app.automaton.generation, '存活 =', app.automaton.population);
-
-  // 切换规则
-  app.initRule('langton-ant', { turns: 'RL' });
-  for (let t = 176; t <= 360; t += 16) app.loop(t);
-  console.log('切换兰顿蚂蚁 OK，代数 =', app.automaton.generation);
-
-  // 缩放
-  app.cellSize = 20;
-  app.fitToViewport();
-  console.log('缩放铺满 OK，cols/rows =', app.cols, app.rows);
-
-  // 模版生成
-  app.initRule('life', {});
-  app.placeCells([[1,0],[2,1],[0,2],[1,2],[2,2]]);
-  console.log('模版生成 OK，存活 =', app.automaton.population);
-
-  console.log('\n✅ SMOKE TEST PASSED —— 前端脚本可正常初始化与交互');
-} catch (e) {
-  console.error('\n❌ 运行时错误：', e && e.stack ? e.stack : e);
-  process.exit(1);
-}
+handlers.DOMContentLoaded();
+const app = box.window.app;
+assert.equal($('rule-select').children.length,5);
+assert.equal($('ca-canvas').width,1600);
+const pointer = {isPrimary:true,button:0,clientX:105,clientY:105,pointerId:1};
+$('ca-canvas').onpointerdown(pointer);
+$('ca-canvas').onpointermove({...pointer,clientX:205});
+$('ca-canvas').onpointercancel(pointer);
+$('ca-canvas').onpointermove({...pointer,clientX:605});
+assert.equal(app.automaton.population,11);
+$('btn-reset').onclick();
+$('btn-place').onclick();
+assert.equal(app.automaton.population,5);
+$('btn-play').onclick();
+frame(0); frame(84);
+assert.equal(app.automaton.generation,1);
+frame(60000);
+assert.equal(app.automaton.generation,2, '后台恢复限制补算');
+$('btn-step').onclick();
+assert.equal(app.running,false);
+assert.equal(app.automaton.generation,3);
+$('zoom').oninput({target:{value:40}});
+app.resize();
+assert.equal(app.automaton.generation,3);
+assert.equal(app.automaton.population,5);
+$('rule-select').value='langton-ant';
+$('rule-select').onchange();
+$('btn-step').onclick();
+assert.equal(app.automaton.generation,4);
+assert.match($('stat-info').textContent,/蚂蚁/);
+console.log('PASS DOM: index scripts, drawing, cancellation, playback, resume, zoom, rule switch');

@@ -37,7 +37,12 @@
 
     constructor(config = {}) {
       super(config);
-      this.turns = (this.config.turns || 'RL').toUpperCase().split('');
+      const turns = typeof this.config.turns === 'string' ? this.config.turns.trim().toUpperCase() : '';
+      if (!/^[RLUN]{1,256}$/.test(turns)) {
+        throw new RangeError('转向序列只能包含 R、L、U、N，长度为 1–256 个字符。');
+      }
+      this.config.turns = turns;
+      this.turns = turns.split('');
       this._colors = Math.max(2, this.turns.length);
     }
 
@@ -49,6 +54,10 @@
         y: Math.floor(height / 2),
         dir: 0, // 初始朝北
       };
+    }
+
+    translateState(state, dx, dy) {
+      return { ...state, x: state.x + dx, y: state.y + dy };
     }
 
     step(grid, state, opts) {
