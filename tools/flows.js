@@ -63,9 +63,9 @@ module.exports = async function flows(page) {
   await range('zoom',40);
   await page.evaluate(()=>{
     window.inputEvents = [];
-    for (const type of ['pointerdown','pointermove','pointerup','click']) {
+    for (const type of ['pointerdown','pointermove','pointerup','mousedown','mousemove','mouseup','click']) {
       window.addEventListener(type,e=>{
-        if (type==='pointermove' && !e.buttons) return;
+        if (type.endsWith('move') && !e.buttons) return;
         window.inputEvents.push([type,e.target.id,e.pointerType,e.button,e.buttons,e.isPrimary,
           e.clientX,e.clientY,app.panMode,app.renderer.eventToCell(e)]);
         if (window.inputEvents.length>15) window.inputEvents.shift();

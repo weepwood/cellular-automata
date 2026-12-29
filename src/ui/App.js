@@ -106,18 +106,18 @@
 
     bindPointer() {
       const canvas = this.renderer.canvas;
-      canvas.onpointerdown = e => {
-        if (!e.isPrimary || (e.button !== 0 && e.button !== 1)) return;
-        if (this.drag && this.drag.id !== e.pointerId) return;
+      const begin = (e, id) => {
+        if (this.drag || (e.button !== 0 && e.button !== 1)) return;
         const pan = this.panMode || e.shiftKey || e.button === 1;
         const { x, y } = this.renderer.eventToCell(e);
         const grid = this.automaton.grid;
         if (!pan && !grid.inBounds(x, y)) return;
         this.dismissStart();
-        this.drag = { id: e.pointerId, pan, cx: e.clientX, cy: e.clientY, x, y, value: grid.get(x, y) ? 0 : 1 };
-        // 鼠标在窗口层结束拖拽。触摸和笔单独捕获，避免离开画布后中断。
+        this.drag = { id, pan, cx: e.clientX, cy: e.clientY, x, y, value: grid.get(x, y) ? 0 : 1 };
         if (e.pointerType === 'touch' || e.pointerType === 'pen') {
-          canvas.setPointerCapture(e.pointerId);
+          // 避免触控结束后合成的 mousedown 再次翻转同一格。
+          e.preventDefault();
+          canvas.setPointerCapture(id);
         }
         if (!pan) {
           this.edit();
@@ -125,10 +125,10 @@
           this.render();
         }
       };
-      window.addEventListener('pointermove', e => {
+      const move = (e, id) => {
         const d = this.drag;
-        if (!d || d.id !== e.pointerId) return;
-        if (e.pointerType === 'mouse' && !e.buttons) {
+        if (!d || d.id !== id) return;
+        if ((id === 'mouse' || e.pointerType === 'mouse') && !e.buttons) {
           this.drag = null;
           return;
         }
@@ -145,12 +145,24 @@
           d.y = y;
         }
         this.render();
-      });
-      const end = e => { if (this.drag?.id === e.pointerId) this.drag = null; };
-      window.addEventListener('pointerup', end, true);
-      window.addEventListener('pointercancel', end, true);
+      };
+      const end = id => { if (this.drag?.id === id) this.drag = null; };
+
+      canvas.onpointerdown = e => { if (e.isPrimary) begin(e, e.pointerId); };
+      window.addEventListener('pointermove', e => move(e, e.pointerId));
+      window.addEventListener('pointerup', e => end(e.pointerId), true);
+      window.addEventListener('pointercancel', e => end(e.pointerId), true);
+      canvas.onlostpointercapture = e => end(e.pointerId);
+      // 部分触控环境仍发送鼠标事件，但不发送对应的 pointerdown。
+      // 已经由指针开始的笔画会拒绝第二次 begin，移动和松开也按来源匹配。
+      // WebKit 还会在 touchend 后派发兼容鼠标事件，只在已接管触控时抑制。
+      canvas.ontouchstart = e => {
+        if (this.drag && this.drag.id !== 'mouse' && e.cancelable) e.preventDefault();
+      };
+      canvas.onmousedown = e => { if (!e.sourceCapabilities?.firesTouchEvents) begin(e, 'mouse'); };
+      window.addEventListener('mousemove', e => move(e, 'mouse'));
+      window.addEventListener('mouseup', () => end('mouse'), true);
       window.addEventListener('blur', () => { this.drag = null; });
-      canvas.onlostpointercapture = end;
     }
 
     dismissStart() { $('start').hidden = true; }
