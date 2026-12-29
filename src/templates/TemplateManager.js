@@ -100,6 +100,29 @@
       this.save();
     }
 
+    static validateBackup(records) {
+      if (!records.length || !records.every(valid)) throw Error('备份中含有无效图案，未导入。');
+      return records.map(({id,name,cells,ruleId}) => ({id,name,cells,ruleId,custom:true}));
+    }
+
+    merge(records) {
+      const keys = new Set(this.custom.map(t => JSON.stringify([t.name,t.cells])));
+      const ids = new Set(this.custom.map(t => t.id));
+      let count = 0;
+      for (const t of records) {
+        const key = JSON.stringify([t.name,t.cells]);
+        if (keys.has(key)) continue;
+        let id = t.id;
+        while (ids.has(id)) id += '_';
+        this.custom.push({...t,id});
+        ids.add(id);
+        keys.add(key);
+        count++;
+      }
+      if (count) this.save();
+      return count;
+    }
+
     static capture(grid) {
       const cells = [];
       grid.data.forEach((value, i) => {
