@@ -14,7 +14,7 @@
         lab.update({events:events.filter(e=>e.at!==events[events.length-1].at)});
       };
       $('origin').onclick=()=>{
-        const list=lab.study.id==='rd'?['scatter','center','empty']:lab.study.id==='snow'?['single','pair','empty']:['single','pair','bar'];
+        const list=lab.study.spec.starts||(lab.study.id==='rd'?['scatter','center','empty']:lab.study.id==='snow'?['single','pair','empty']:['single','pair','bar']);
         lab.update({start:next(list,lab.study.config.start)});
       };
       $('stage').onclick=()=>lab.update({stage:next(['','rich','poor'],lab.study.config.stage)});
@@ -69,7 +69,8 @@
       });
       $('stage').hidden=$('match').hidden=s.id!=='snow';
       $('random').hidden=s.id==='snow';
-      $('origin').hidden=false;
+      $('seed').textContent=s.spec.action||'播种';
+      $('undo').textContent=s.spec.action?'撤回'+s.spec.action:'撤回播种';
       el('lab-find').hidden=true;
     }
     equal(){
@@ -163,7 +164,7 @@
       else if(s.t===s.spec.limit)l.note='已到终点，请先回看';
       else{
         const events=s.config.events.filter(e=>e.at<=s.t);
-        if(events.length+points.length>96)l.note='最多记录 96 个播种点，请撤回后重试';
+        if(events.length+points.length>96)l.note='最多记录 96 个操作点，请撤回后重试';
         else{
           for(const [x,y] of points)events.push(s.id==='rd'?{at:s.t,x,y,r:s.config.brush}:{at:s.t,x,y});
           // 原历史前缀有效。切断同一游标之后的检查点再继续。
@@ -182,24 +183,26 @@
       [...$('layers').children].forEach((b,i)=>pressed(b,i===v.layer));
       $('fit').textContent=Math.round(100*v.zoom)+'%';
       $('brush').textContent='半径 '+(c.brush||1)+' ↻';
-      $('origin').textContent={scatter:'散布',center:'中心',single:'单核',pair:'双核',bar:'线核',empty:'空场'}[c.start]+' ↻';
+      $('random').hidden=s.id==='snow'||(s.id==='sand'&&c.start!=='rough');
+      $('origin').textContent={flat:'平底',rough:'随机底',apart:'随机相位',together:'同相起点',scatter:'散布',center:'中心',single:'单核',pair:'双核',bar:'线核',empty:'空场'}[c.start]+' ↻';
       $('stage').textContent=({'':'恒定供给',rich:'60 步后增供',poor:'60 步后减供'}[c.stage]||'')+' ↻';
       $('random').textContent='种子 '+c.seed+' ↻';
       $('match').textContent=this.match?'同步时间':'近等面积';
       $('undo').hidden=!c.events.length;
       const hint=el('lab-hint');
       hint.textContent=lab.target!=null?'正在重算至第 '+lab.target+' 步…':lab.note||(this.match?'按最近冻结面积比较 · 拨动时间轴恢复同步':
-        v.seed?(s.id==='rd'?'点击或拖绘 · A/B 同步播种':'两侧同步播种 · 下一步生效'):s.id==='snow'&&v.layer===3?'高度代表冻结时刻 · 越晚越高':'点选取样 · 滚轮缩放 · 拖动平移');
+        v.seed?s.spec.hint||(s.id==='rd'?'点击或拖绘 · A/B 同步播种':'两侧同步播种 · 下一步生效'):s.id==='snow'&&v.layer===3?'高度代表冻结时刻 · 越晚越高':'点选取样 · 滚轮缩放 · 拖动平移');
       lab.views.forEach(({key,canvas,curve},i)=>{
         const card=el('lab-side-'+key);if(card.hidden)return;
         const study=this.side(i),{t,spec}=study,f=study.history.current[i];
         el('lab-cap-'+key).textContent=s.id==='rd'?spec.caption(c,i):
-          spec.label+' '+s.params[i].toFixed(2);
+          spec.label+' '+s.params[i].toFixed(spec.step===1?0:2);
         card.querySelector('small').textContent=(i?'可调':'基准')+' · 第 '+t+' 步';
         CA.fieldSurface.draw(canvas,study,i,v);
         const info=spec.measure(f);
         let text=s.id==='snow'?'冻结 '+info.area+'　暴露边 '+info.edges:
           '粒子 '+info.area+'　回转半径 '+info.value.toFixed(1)+(f.stopped?' · 已到边界':'');
+        if(spec.summary)text=spec.summary(f);
         if(s.id==='rd')text='覆盖 '+(info.value*100).toFixed(1)+'%　平均 V '+info.mean.toFixed(3)+'　间距 '+(info.spacing?info.spacing.toFixed(1):'—');
         if(v.pick){
           const [x,y]=v.pick;
@@ -207,7 +210,7 @@
         }
         el('lab-data-'+key).textContent=text;
         canvas.setAttribute('aria-label',spec.name+' '+key+' '+text+'，WASD 移动，回车确认');
-        const max=Math.max(1,...s.frames.map(row=>row[s.t].value));
+        const max=Math.max(1,...s.frames.map(row=>row.slice(0,s.t+1).reduce((hi,f)=>Math.max(hi,f.value),0)));
         curve.title=spec.metric+'随时间变化';
         CA.plots.spark(curve,study.frames[i],t,CA.plots.inks[i],[m=>m.value/max]);
       });
@@ -218,7 +221,7 @@
       const g=out.getContext('2d');g.fillStyle='#0c141b';g.fillRect(0,0,1920,1080);
       const label=(txt,x,y,color,size)=>{g.fillStyle=color;g.font='500 '+size+'px sans-serif';g.fillText(txt,x,y);};
       label('秩序与混沌   /   '+s.spec.name+'    ·    '+s.spec.layers[this.v.layer],40,56,'#e8f7ff',30);
-      label(s.spec.describe(s.config)+'    ·    种子 '+s.config.seed+'    ·    播种 '+s.config.events.length,40,1039,'#a1b8c7',23);
+      label(s.spec.describe(s.config)+'    ·    种子 '+s.config.seed+'    ·    '+(s.spec.action||'播种')+' '+s.config.events.length,40,1039,'#a1b8c7',23);
       for(const i of [0,1]){
         const x=40+i*936,study=this.side(i),color=CA.plots.inks[i];
         const c=document.createElement('canvas');c.style.cssText='position:fixed;left:-3000px;top:0;width:904px;height:822px';

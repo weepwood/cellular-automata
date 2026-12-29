@@ -37,6 +37,7 @@ async function test(page, url) {
   await require('./growth-flows')(page);
   await require('./texture-flows')(page);
   await require('./plane-flows')(page);
+  await require('./nature-flows')(page);
 }
 
 async function main() {

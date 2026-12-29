@@ -264,7 +264,6 @@
     close() {
       if(this.modal==='map')this.scan.stop();
       this.modal=null;
-      cancelAnimationFrame(this.previewFrame);
       this.recipes.clear();
       $('dialog').close();
     }

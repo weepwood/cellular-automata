@@ -68,7 +68,7 @@
     defaults:{a:.64,start:'single',stage:'',events:[],seed:42},
     validate:c=>CA.checkLab(['single','pair','empty'].includes(c.start)&&['','rich','poor'].includes(c.stage)),
     presets:[['薄片',.56],['星芒',.64],['雪松',.72],['繁枝',.74]],
-    layers:['冰晶','水汽','冰龄','时间浮雕'],metric:'冻结格',measure:f=>({area:f.area,edges:f.edges,radius:f.radius,value:f.area}),
+    layers:['冰晶','水汽','冰龄','时间浮雕','格点'],metric:'冻结格',measure:f=>({area:f.area,edges:f.edges,radius:f.radius,value:f.area}),
     describe:c=>({single:'单核',pair:'双核',empty:'空场'}[c.start])+' · '+({rich:'后增供',poor:'后减供','':'恒定'}[c.stage]),
     help:'在六角格上从晶核开始生长。每格有六邻居，量达到 1 后冻结。探针箭头右侧是按当前配方推演的下一步量。晶体与相邻格保留原量并接受供给，其他格将一半分给六邻居。β 是初始背景量和边界值。阶段对照在第 60 步后只改变 B 的供给。冰龄图由暗到亮表示由早到晚，浮雕高度表示冻结时刻。'
   });

@@ -1,7 +1,7 @@
 (function(CA){
   'use strict';
   const $=id=>document.getElementById(id);
-  const order=['snow','dla','rd','fish','birds','eca','map'];
+  const order=['snow','dla','rd','sand','fish','birds','fire','eca','map'];
   function dock(){
     const bar=$('lab-name').parentElement;
     const desktop=window.matchMedia('(min-width: 980px) and (min-height: 615px)');
@@ -25,16 +25,38 @@
     $('lab-list').onclick=()=>lab.dialog('catalog');
   }
   function catalog(lab){
+    const paths=$('lab-paths');
+    paths.replaceChildren();
+    for(const [name,ids] of [
+      ['全部',['grid',...order]],
+      ['群体协作',['fish','birds','fire']],
+      ['晶体与生长',['snow','dla','sand']],
+      ['图案形成',['grid','eca','rd']],
+      ['秩序与突变',['eca','map','sand']]
+    ]){
+      const button=document.createElement('button');
+      button.textContent=name;
+      button.onclick=()=>{
+        for(const b of paths.children)b.setAttribute('aria-pressed',String(b===button));
+        cards(lab,ids);
+      };
+      paths.append(button);
+    }
+    paths.firstElementChild.click();
+  }
+  function cards(lab,ids){
     const list=$('lab-catalog');
     list.replaceChildren();
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    for(const id of ['grid',...order]){
+    for(const id of ids){
       const spec=CA.models.get(id);
       const b=document.createElement('button'),canvas=document.createElement('canvas'),label=document.createElement('span');
       b.append(canvas,label);list.append(b);
       b.dataset.model=id;
       b.onclick=()=>{lab.close();if(spec)lab.open(id);else if(lab.active)lab.leave();};
-      label.textContent=spec?spec.name+'　'+spec.title:'元胞棋盘　二维生命、三维元胞与规则对照';
+      const title=document.createElement('strong');
+      title.textContent=spec?spec.name:'元胞棋盘';
+      label.append(title,spec?spec.title:'二维生命、三维元胞与规则对照');
       canvas.setAttribute('aria-hidden','true');
       if(!spec){
         const box=CA.plots.surface(canvas);
@@ -42,37 +64,41 @@
         const {g,w,h}=box,grid=lab.app.automaton.grid;
         const d=Math.min(w/grid.width,h/grid.height);
         g.fillStyle='#7ce7c2';
-        for(let y=0;y<grid.height;y++)for(let x=0;x<grid.width;x++)if(grid.get(x,y))
-          g.fillRect((w-grid.width*d)/2+x*d,(h-grid.height*d)/2+y*d,d,d);
+        // 缩略图按屏幕像素合并，避免大盘为同一点重复提交数百万个绘制命令。
+        const seen=d<1?new Uint8Array(w*h):null;
+        for(let y=0;y<grid.height;y++)for(let x=0;x<grid.width;x++)if(grid.get(x,y)){
+          const u=(w-grid.width*d)/2+x*d,v=(h-grid.height*d)/2+y*d;
+          if(!seen){g.fillRect(u,v,d,d);continue;}
+          const i=Math.floor(v)*w+Math.floor(u);
+          if(!seen[i])g.fillRect(Math.floor(u),Math.floor(v),1,1);
+          seen[i]=1;
+        }
         continue;
       }
-      let study=null;
+      const study=new CA.Study(id);
       const draw=()=>spec.field?CA.fieldSurface.draw(canvas,study,1,{zoom:1,x:0,y:0,layer:0}):
         spec.group?CA.flockScene.draw(canvas,study,0):CA.plots.draw(canvas,study,1);
-      const initial=()=>{
-        if(lab.modal!=='catalog'||!b.isConnected||study)return;
-        study=new CA.Study(id);
-        const init=()=>{
-          if(lab.modal!=='catalog'||!b.isConnected||b.matches(':hover,:focus')&&!reduced)return;
-          if(!study.seek(spec.demo??120,5))requestAnimationFrame(init);
-          draw();
-        };
-        init();
+      let frame;
+      const finish=()=>{
+        cancelAnimationFrame(frame);
+        if(lab.modal!=='catalog'||!b.isConnected)return;
+        if(!study.seek(spec.demo??120,5))frame=requestAnimationFrame(finish);
+        draw();
       };
-      requestAnimationFrame(initial);
+      frame=requestAnimationFrame(finish);
       const preview=()=>{
         if(reduced)return;
-        initial();
-        cancelAnimationFrame(lab.previewFrame);
+        cancelAnimationFrame(frame);
         let t=0,last=0;
         const move=ts=>{
           if(lab.modal!=='catalog'||!b.isConnected||!b.matches(':hover,:focus'))return;
           if(ts-last>=45){last=ts;study.seek(t++);draw();}
-          if(t<=(spec.demo??120))lab.previewFrame=requestAnimationFrame(move);
+          if(t<=(spec.demo??120))frame=requestAnimationFrame(move);
         };
-        lab.previewFrame=requestAnimationFrame(move);
+        frame=requestAnimationFrame(move);
       };
       b.onfocus=b.onpointerenter=preview;
+      b.onblur=b.onpointerleave=()=>{if(!reduced)finish();};
     }
   }
   CA.studio={order,mount,catalog,dock};

@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
-for (const file of ['experiments/Comparison','lab/Experiments','lab/Flocks','lab/Plots','lab/Habitat','lab/FlockScene']) require('../src/'+file);
+for (const file of ['experiments/Comparison','lab/Experiments','lab/Flocks','lab/Plots','lab/Landscape','lab/Habitat','lab/FlockScene']) require('../src/'+file);
 const {Study,flock,flockScene}=window.CA;
 test('同向、匀速环游、反向直线和重合点有可区分的 P/M',()=>{
   const series=angles=>flock.measure(Float64Array.of(1,0,-1,0,0,1,0,-1,...angles));

@@ -106,7 +106,7 @@
       if (!records.length || !records.every(valid)) throw Error('备份中含有无效图案，未导入。');
       return records.map(({id,name,cells,ruleId}) => {
         const {width,height} = bounds(cells);
-        if (width*height>1048576) throw Error('备份含超出棋盘容量的图案，未导入。');
+        if (width*height>CA.Experiment.MAX_CELLS) throw Error('备份含超出棋盘容量的图案，未导入。');
         return {id,name,cells,ruleId,width,height,custom:true};
       });
     }

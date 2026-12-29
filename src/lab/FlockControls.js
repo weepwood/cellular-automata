@@ -15,6 +15,11 @@
       $('pulse').onclick=()=>{this.disturb=true;lab.note='';this.select(null);};
       $('watch').onclick=()=>{this.disturb=false;lab.note='';lab.draw();};
       $('detail').onclick=()=>this.select(this.view.id===null?0:null);
+      $('follow').onclick=()=>{
+        this.view.follow=!this.view.follow;
+        if(this.view.follow)this.view.zoom=Math.max(1.8,this.view.zoom);else this.fit();
+        lab.draw();
+      };
       $('unselect').onclick=()=>this.select(null);
       $('prev').onclick=()=>this.select((this.view.id+lab.study.config.count-1)%lab.study.config.count);
       $('next').onclick=()=>this.select((this.view.id+1)%lab.study.config.count);
@@ -29,7 +34,7 @@
         }
         const opt={formation:$('formation').value,count,seed,pull:Number($('pull').value)};
         if(!lab.study.spec.fish)Object.assign(opt,{avoid:$('avoid').checked,rock:$('rock').checked});
-        lab.close();this.view.id=null;lab.update(opt);
+        lab.close();this.view.id=null;this.fit();lab.update(opt);
       };
       $('swap').onclick=()=>lab.update({seed:(lab.study.config.seed+1)>>>0});
       $('example').onclick=()=>{
@@ -51,7 +56,7 @@
       return pull===1&&avoid?'完整规则':'自定义';
     }
     fit(){
-      Object.assign(this.view,{zoom:1,dx:0,dy:0});
+      Object.assign(this.view,{zoom:1,dx:0,dy:0,follow:false});
       this.gestures.forEach(g=>g.points.clear());
     }
     setup(){
@@ -73,6 +78,7 @@
       $('error').textContent='';
     }
     select(id){
+      if(id===null&&this.view.follow)this.fit();
       if(id!==null){
         this.disturb=false;
         this.lab.app.pause();this.lab.target=null;
@@ -115,6 +121,7 @@
       const {t,spec,config:c}=s;
       const id=this.view.id;
       $('inspector').hidden=id===null;
+      press('follow',!!this.view.follow);
       if(id!==null)$('id').textContent='追踪 #'+(id+1);
       $('swap').textContent='种子 '+c.seed+' ↻';
       $('example').textContent=c.seed===33?'原例 42':'反例 33';
@@ -124,7 +131,7 @@
       press('watch',!this.disturb);press('pulse',this.disturb);press('trails',this.view.trails);press('detail',id!==null);
       el('lab').classList.toggle('show-hint',Boolean(this.lab.note||this.disturb||this.lab.target!=null));
       if(this.lab.target==null)el('lab-hint').textContent=this.lab.note||
-        (this.disturb?'点按画面，惊扰两侧群体。':id!==null?'白箭头为下一步朝向。':'点选个体 · 双指或滚轮缩放');
+        (this.disturb?'点按画面，惊扰两侧群体。':this.view.follow?'锁定选中个体 · 再点跟随退出':id!==null?'白箭头为下一步朝向。':'点选个体 · 滚轮缩放 · 拖动平移');
       this.lab.views.forEach(({canvas,key,curve},i)=>{
         if(el('lab-side-'+key).hidden)return;
         const f=s.frames[i][t];

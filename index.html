@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室 v0.12</title>
+  <title>秩序与混沌 · 自然实验室 v0.13</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -140,6 +140,7 @@
         <span id="herd-id"></span>
         <button id="herd-next" aria-label="下一只">›</button>
         <span id="herd-legend"><i>避让</i><i>对齐</i><i>靠拢</i><i>下一步</i></span>
+        <button id="herd-follow" aria-pressed="false">跟随</button>
         <button id="herd-unselect" aria-label="关闭追踪">关闭</button>
       </div>
         <div class="tabs" id="lab-views" aria-label="画面布局">
@@ -222,6 +223,7 @@
   </main>
   <dialog id="lab-dialog" aria-labelledby="lab-heading">
     <div class="sheet-title"><h2 id="lab-heading"></h2><button id="lab-close" aria-label="关闭">关闭</button></div>
+    <div id="lab-paths" role="group" aria-label="按主题浏览"></div>
     <div id="lab-catalog"></div>
     <section id="lab-map" hidden>
       <div class="scan-row">
@@ -429,6 +431,7 @@
   <script src="src/lab/Plots.js"></script>
   <script src="src/lab/Recipes.js"></script>
   <script src="src/lab/Flocks.js"></script>
+  <script src="src/lab/Landscape.js"></script>
   <script src="src/lab/Habitat.js"></script>
   <script src="src/lab/FlockScene.js"></script>
   <script src="src/lab/Diagnostics.js"></script>
@@ -438,6 +441,10 @@
   <script src="src/fields/Aggregation.js"></script>
   <script src="src/fields/Diffusion.js"></script>
   <script src="src/fields/Texture.js"></script>
+  <script src="src/fields/Sand.js"></script>
+  <script src="src/fields/Fireflies.js"></script>
+  <script src="src/fields/Pulses.js"></script>
+  <script src="src/fields/Minerals.js"></script>
   <script src="src/fields/Surfaces.js"></script>
   <script src="src/fields/FieldView.js"></script>
   <script src="src/lab/Scan.js"></script>

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 global.window = {};
 for (const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry',
   'rules/LifeGameRule','rules/LangtonsAntRule','rules/LifeLikeVariants',
-  'templates/TemplateManager','ui/Renderer']) require('../src/' + file);
+  'templates/TemplateManager','experiments/Experiment','ui/Renderer']) require('../src/' + file);
 const { Grid, Automaton, RuleRegistry: rules, TemplateManager: Store, Renderer } = window.CA;
 const create = (id, cfg) => new Automaton(11, 9, rules.create(id, cfg));
 const old = 'ca_templates_v1', key = 'ca_templates_v2';
@@ -205,6 +205,8 @@ test('图案备份合并时跳过重复内容、保留同名 ID、拒绝超限',
   assert.equal(again.length,2);
   assert.notEqual(again[0].id,again[1].id);
   assert.deepEqual([again[1].width,again[1].height],[4,3]);
-  assert.throws(()=>Store.validateBackup([{...sample,cells:[[0,0],[1024,1024]]}]));
+  const [large]=Store.validateBackup([{...sample,cells:[[0,0],[2047,2047]]}]);
+  assert.deepEqual([large.width,large.height],[2048,2048]);
+  assert.throws(()=>Store.validateBackup([{...sample,cells:[[0,0],[2047,2048]]}]));
   assert.throws(()=>Store.validateBackup([{...sample,cells:[[0,0,256]]}]));
 });

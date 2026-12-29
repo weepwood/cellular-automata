@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
 for(const k of ['experiments/Comparison','lab/Experiments','fields/History','fields/Crystal',
-  'fields/Aggregation','fields/Diffusion','lab/Flocks','lab/Scan'])require('../src/'+k);
+  'fields/Aggregation','fields/Diffusion','fields/Sand','fields/Fireflies','lab/Flocks','lab/Scan'])require('../src/'+k);
 const {Study,models,Scan}=window.CA;
 const rd=models.get('rd');
 test('反应扩散的周期边界与独立九点模板一致，含角点和方向权重',()=>{
@@ -72,7 +72,7 @@ test('非法方向、颜色、浓度参数、事件键与半径被拒绝',()=>{
     assert.throws(()=>new Study('rd',patch));
   assert.throws(()=>new Study('snow',{events:[{at:0,x:68,y:68,r:1}]}));
 });
-test('七个模型各 15 个样本，可由每个配方精确恢复 B 指标，不污染来源',()=>{
+test('九个模型各 15 个样本，可由每个配方精确恢复 B 指标，不污染来源',()=>{
   for(const id of models.keys()){
     const s=new Study(id);s.seek(6);
     const before=s.export(),run=new Scan(s);run.start();

@@ -32,7 +32,7 @@
   }
   function projection(s,w,h,view){
     const snow=s.id==='snow',n=s.spec.size,r=(n-1)/2;
-    const base=Math.min(w,h)/(snow?98:186),z=base*view.zoom;
+    const base=Math.min(w,h)/(s.spec.span||(snow?96:172)),z=base*view.zoom;
     const x0=w/2+view.x*base,y0=h/2+view.y*base;
     const screen=(x,y)=>[x0+z*(x-r+(snow?(y-r)/2:0)),y0+z*(y-r)*(snow?root3:1)];
     const world=(x,y)=>{
@@ -118,8 +118,11 @@
     const p=canvas.fieldProjection=s.id==='rd'?CA.diffusionView.camera(w,h,view,s):projection(s,w,h,view);
     if(s.id==='rd')CA.diffusionView.draw(canvas,box,s,f,side,view,p);
     else {
-      stage(canvas,box,side);
-      (s.id==='snow'?snowflake:cluster)(box,s,f,side,view,p,t);
+      if(s.id==='snow'||s.id==='dla')CA.minerals.backdrop(canvas,box,side,s.id==='snow');
+      else if(s.id==='sand')stage(canvas,box,side);
+      if(CA.pulses[s.id])CA.pulses[s.id](canvas,box,s,f,side,view,p);
+      else if(view.layer===0)(s.id==='snow'?CA.minerals.crystal:CA.minerals.coral)(box,s,f,side,view,p,t);
+      else (s.id==='snow'?snowflake:cluster)(box,s,f,side,view,p,t);
     }
     if(view.pick&&!(s.id==='snow'&&view.layer===3)){
       const [x,y]=p.screen(...view.pick);
@@ -134,8 +137,8 @@
       g.lineWidth=3;g.strokeStyle='#071526';g.stroke();
       g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();
     }
-    if(w>250&&h>125&&s.id!=='rd'){
-      const len=p.z>6?5:10;
+    if(w>250&&h>125&&s.id!=='rd'&&p.z<70){
+      const len=Math.max(1,Math.min(10,Math.floor(65/p.z)));
       g.fillStyle='#d9e8f2';g.font='11px ui-monospace,monospace';g.fillText(len+' 格',w-90,h-23);
       CA.plots.line(g,'#d9e8f2',[[w-90,h-17],[w-90,h-13],[w-90+len*p.z,h-13],[w-90+len*p.z,h-17]],1.3);
     }

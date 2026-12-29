@@ -58,13 +58,23 @@
     if(!box)return;
     const {g,w,h}=box,fish=s.spec.fish;
     CA.habitat.draw(canvas,g,fish,w,h);
+    const follow=view.follow&&Number.isInteger(view.id);
     const proj=canvas.projection=camera(w,h,view);
+    if(follow){
+      const data=unpack(s.frames[i][s.t].data),j=view.id;
+      const [cx,cy]=proj.screen(data.x[j],data.y[j]);
+      const dx=w/2-cx,dy=h/2-cy;
+      const oldScreen=proj.screen,oldWorld=proj.world;
+      proj.screen=(x,y)=>{const [a,b]=oldScreen(x,y);return [a+dx,b+dy];};
+      proj.world=(x,y)=>oldWorld(x-dx,y-dy);
+      proj.centerX+=dx;proj.centerY+=dy;
+    }
     const {scale,portrait,screen}=proj;
     const {t,config}=s,series=s.frames[i],frame=series[t],{x,y,a}=unpack(frame.data);
     const id=view.id,selected=Number.isInteger(id)&&id<x.length;
     // 密集群体缩短普通尾迹，保留所选个体的完整历史与大小。
     const density=Math.min(1,Math.sqrt(150/x.length));
-    const size=Math.min(3.6,Math.max(.69,scale)*(fish?1.08:.90));
+    const size=Math.min(5.6,Math.max(.42,scale)*(fish?1.12:1.03));
     if(config.rock){
       const [cx,cy]=screen(W/2,H/2);
       dot(g,cx,cy,32*scale,'#121f3299');
@@ -79,7 +89,7 @@
       ring(g,cx,cy,(3+dt*4)*scale,'#fffbe89a');
       g.globalAlpha=1;
     }
-    if(fish){
+    if(fish&&selected){
       const [u,v]=screen(frame.X,frame.Y);
       line(g,'#ddffffc9',[[u-5,v],[u+5,v]],1.4);
       line(g,'#ddffffc9',[[u,v-5],[u,v+5]],1.4);
@@ -91,7 +101,7 @@
         const k=id===j?36:Math.round((fish?22:13)*density);
         if(!view.trails&&id!==j)continue;
         const last=Math.max(0,past.length-1-k);
-        g.strokeStyle=id===j?'#ffffff':fish?inks[i]+'59':'#e3eff84b';
+        g.strokeStyle=id===j?'#ffffff':fish?'#bdf4ee4a':'#eff6ff3a';
         g.lineWidth=id===j?2:Math.min(2,size*.75);
         g.beginPath();
         for(let m=past.length-1;m>=last;m--){
@@ -107,13 +117,10 @@
     for(let j=0;j<x.length;j++){
       const [px,py]=screen(x[j],y[j]);
       if(px< -60||py< -60||px>w+60||py>h+60)continue;
-      const z=size*(id===j?1:density)*(.94+.13*Math.cos(j*5.7));
+      const z=size*(id===j?1:density)*(.99+.18*Math.cos(j*5.7));
       g.save();
       g.translate(px,py);g.rotate(a[j]+rot);g.scale(z,z);
-      if(fish){
-        g.fillStyle='#04152570';g.beginPath();g.ellipse(-1,2,8,2.9,0,0,tau);g.fill();
-      }
-      (fish?CA.habitat.fish:CA.habitat.bird)(g,j*2.31+animate*(fish?.41:.28),i);
+      (fish?CA.habitat.fish:CA.habitat.bird)(g,j*2.31+animate*(fish?.39:.27),i,j);
       g.restore();
     }
     if(selected){
@@ -138,6 +145,7 @@
       const zoom=(from,to,factor)=>{
         const c=canvas.projection,v=controller.view;
         const z=clamp(v.zoom*factor,1,5),ratio=z/v.zoom;
+        if(v.follow){v.zoom=z;controller.lab.draw();return;}
         v.dx+=(to[0]-from[0]+(from[0]-c.centerX)*(1-ratio))/c.base;
         v.dy+=(to[1]-from[1]+(from[1]-c.centerY)*(1-ratio))/c.base;
         v.zoom=z;

@@ -90,6 +90,36 @@
   #lab.chemistry .lab-control-row {gap:6px}
   #lab.chemistry #lab-presets button {padding:3px 6px}
   #lab.chemistry #field-reaction {padding-left:10px}
-  #lab:has(#lab-bits:not([hidden])) #lab-context {position:absolute;right:12px;bottom:48px}
-  #lab:has(#lab-bits:not([hidden])) #lab-bits {margin-right:210px}
+  body:has(>.studio):not(.focus-mode) #lab-controls:has(#lab-bits:not([hidden])) {
+    display:grid;grid-template-columns:1fr auto;gap:5px 14px;align-items:center
+  }
+  #lab-controls:has(#lab-bits:not([hidden])) .lab-control-row {grid-column:1/-1}
+  #lab #lab-bits {margin:0}
+}
+@media(min-width:980px) and (min-height:615px){
+  .studio #lab-home,.studio #lab-nav button {padding-inline:clamp(4px,.65vw,15px)}
+  #lab-dialog[data-page=catalog] {width:min(1220px,96vw)}
+  #lab-dialog[data-page=catalog] #lab-catalog {grid-template-columns:repeat(5,minmax(0,1fr))}
+  #herd-follow[aria-pressed=true] {background:#21554d;color:var(--sea)}
+}
+@media(min-width:980px) and (max-width:1120px){
+  .studio #lab-home,.studio #lab-nav button {padding-inline:4px}
+  body>.lab-top #lab-name {margin-right:2px}
+  .studio #lab-list svg {display:none}
+  #lab #herd-legend {display:none}
+}
+@media(max-width:979px),(max-height:614px){
+  #herd-follow {display:none}
+}
+#lab-dialog:not([data-page=catalog]) #lab-paths {display:none}
+#lab-paths {display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+#lab-paths button {font-size:13px;padding:5px 12px;background:transparent;color:#becfdb;border:1px solid transparent}
+#lab-paths button:hover {border-color:#5e8b8b}
+#lab-paths button[aria-pressed=true] {background:#1b423e;color:var(--sea)}
+#lab-catalog button span {font-size:12px;color:#afc3d1;line-height:1.55}
+#lab-catalog button span strong {display:block;color:var(--ink);font-size:14px;margin-bottom:3px}
+#lab-catalog button:is(:hover,:focus-visible) strong {color:var(--sea)}
+@media(min-width:980px) and (min-height:615px){
+  #lab-dialog[data-page=catalog] #lab-catalog:has(button:nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #lab-catalog button canvas {height:clamp(100px,calc(34vh - 100px),215px)}
 }
