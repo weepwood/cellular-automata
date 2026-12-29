@@ -127,7 +127,12 @@
         if (token !== this.sequence) return;
         if (text.startsWith('{')) {
           const parsed = JSON.parse(text);
-          if (parsed.version === 2 && Array.isArray(parsed.templates) && !parsed.format) {
+          if (parsed?.format==='oc-experiment') {
+            const recipe=CA.Study.read(text);
+            this.app.closeSheet();
+            this.app.lab.open();
+            this.app.lab.recipes.review(recipe);
+          } else if (parsed.version === 2 && Array.isArray(parsed.templates) && !parsed.format) {
             this.preview({patterns:CA.TemplateManager.validateBackup(parsed.templates)});
           } else this.preview(CA.Experiment.unpack(text));
         } else this.preview(CA.RLE.open(text,this.app.automaton));
@@ -187,5 +192,6 @@
       $('export-rle').disabled = !(this.app.session.auto.rule instanceof CA.LifeGameRule);
     }
   }
+  CA.download=download;
   CA.Files = Files;
 })(window.CA = window.CA || {});

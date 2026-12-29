@@ -1,6 +1,11 @@
 /** 两侧各有自己的引擎与历史，只有一个推进/回退入口。 */
 (function (CA) {
   'use strict';
+  CA.advancePair = function(sides,update) {
+    update(sides[0],0);
+    update(sides[1],1);
+  };
+
   function sample(task, source) {
     if (task === 'current') {
       if (!(source.rule instanceof CA.LifeGameRule)) throw Error('需要二值生命类规则。');
@@ -33,11 +38,11 @@
     }
 
     advance(action) {
-      for (const t of this.sides) {
+      CA.advancePair(this.sides,t=>{
         if (action === 'back') t.seek(t.index-1);
         else if (action === 'restart') t.restart();
         else t.step();
-      }
+      });
       const [a,b] = this.sides.map(t=>t.auto.grid.data);
       this.diff = 0;
       for (let i=0; i<a.length; i++) this.diff += this.mask[i] = a[i] ^ b[i];

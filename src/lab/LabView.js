@@ -1,0 +1,238 @@
+(function(CA) {
+  'use strict';
+  const el=id=>document.getElementById(id);
+  const $=id=>el('lab-'+id);
+  const button=(parent,text,fn)=>{
+    const b=document.createElement('button');
+    b.textContent=text;b.onclick=fn;parent.append(b);
+    return b;
+  };
+  const fmt=(v,spec)=>Number(v).toFixed(spec.step===1?0:2);
+  class LabView {
+    constructor(app) {
+      this.app=app;
+      this.sessions=new Map();
+      this.active=false;
+      this.views=['a','b'].map(key=>({key,canvas:$('canvas-'+key),curve:$('curve-'+key)}));
+      el('open-lab').onclick=()=>this.open();
+    }
+    start() {
+      const key=window.location?.hash.slice(1)||document.body.dataset?.initial;
+      if (CA.models.has(key)) this.open(key);
+    }
+    bind() {
+      this.recipes=new CA.Recipes(this);
+      this.selections=new Map();
+      for(const [id,spec] of CA.models) {
+        const b=button($('nav'),spec.name,()=>this.open(id));
+        b.id='lab-go-'+id;
+        this.selections.set(id,b);
+      }
+      $('home').onclick=()=>this.leave();
+      $('list').onclick=()=>this.dialog('catalog');
+      $('guide').onclick=()=>this.dialog('settings');
+      $('files').onclick=()=>this.dialog('storage');
+      $('close').onclick=()=>this.close();
+      $('dialog').oncancel=e=>{e.preventDefault();this.close();};
+      $('dialog').onclick=e=>{
+        const r=$('dialog').getBoundingClientRect();
+        if (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) {
+          if(e.target===$('dialog'))this.close();
+        }
+      };
+      $('focus').onclick=el('focus').onclick;
+      $('reset').onclick=()=>this.install(new CA.Study(this.study.id),120);
+      $('value').oninput=()=>this.update({b:Number($('value').value)});
+      $('clock').oninput=()=>this.seek(Number($('clock').value));
+      $('120').onclick=()=>this.seek(120);
+      $('restore').onclick=()=>{this.seek(0);this.app.togglePlay();};
+      $('find').onclick=()=>this.locate();
+      for(const key of ['a','b','both'])$(key).onclick=()=>this.layout(key);
+      this.observer=new ResizeObserver(()=>{if(this.active)this.draw();});
+      for(const {canvas} of this.views) {
+        this.observer.observe(canvas);
+        canvas.onclick=e=>this.pickCell(canvas,e);
+      }
+      document.addEventListener('visibilitychange',()=>{
+        if(document.hidden&&this.active)this.app.pause();
+      });
+      for(let bit=7;bit>=0;bit--){
+        button($('bits'),'',()=>this.update({b:this.study.config.b^(1<<bit)}));
+      }
+      this.narrow=window.matchMedia('(max-width: 700px)');
+      this.narrow.addEventListener('change',()=>{if(this.active)this.layout(this.narrow.matches?'b':'both');});
+    }
+    open(id=this.study?.id||'eca') {
+      if(!this.recipes)this.bind();
+      const app=this.app;
+      app.pause();
+      if(!this.active) {
+        app.input.cancel();app.spatial.rotate(false);
+        this.active=true;
+        this.boardSpeed=app.speed;
+        this.setSpeed(this.speed||24);
+        this.visible=this.narrow.matches?'b':'both';
+        this.show(true);
+      }
+      const s=this.sessions.get(id);
+      this.install(s||new CA.Study(id),s?s.t:120);
+    }
+    show(on) {
+      document.body.classList.toggle('in-lab',on);
+      el('stage').hidden=on||this.app.mode==='compare';
+      el('compare').hidden=on||this.app.mode!=='compare';
+      for(const id of ['lab','lab-time','lab-restore'])el(id).hidden=!on;
+    }
+    setSpeed(n) {
+      el('speed').value=n;
+      el('speed').oninput({target:el('speed')});
+    }
+    leave() {
+      this.app.pause();
+      this.target=null;
+      this.speed=this.app.speed;
+      this.setSpeed(this.boardSpeed);
+      this.active=false;
+      this.show(false);
+      el("btn-step").disabled=false;
+      this.app.resize();
+      el('open-lab').focus();
+    }
+    install(s,t) {
+      this.app.pause();
+      this.study=s;
+      this.sessions.set(s.id,s);
+      this.pick=null;
+      this.note='';
+      this.setup();
+      this.seek(t);
+      this.layout(this.visible);
+    }
+    setup() {
+      const {id,spec,config}=this.study;
+      $('question').textContent=spec.title;
+      $('label').textContent='B · '+spec.label;
+      $('help').textContent=spec.help;
+      for (const [key,b] of this.selections) b.setAttribute('aria-pressed',String(key===id));
+      $('bits').hidden=id!=='eca';
+      $('presets').replaceChildren();
+      for(const [name,value] of spec.presets)button($('presets'),name,()=>this.update({b:value}));
+      Object.assign($('value'),{min:spec.min,max:spec.max,step:spec.step,value:config.b});
+      $('clock').max=spec.limit;
+      this.sync();
+    }
+    sync() {
+      const {spec,config,id}=this.study;
+      $('value').value=config.b;
+      $('number').textContent=fmt(config.b,spec);
+      if(id==='eca') for(let i=0;i<8;i++) {
+        const b=$('bits').children[7-i],on=config.b>>i&1;
+        b.textContent=i.toString(2).padStart(3,'0')+' → '+on;
+        b.setAttribute('aria-pressed',String(!!on));
+      }
+      for(const [i,b] of Array.from($('presets').children).entries())
+        b.setAttribute('aria-pressed',String(spec.presets[i][1]===config.b));
+    }
+    update(patch) {
+      const target=this.target??this.study.t;
+      const next=this.study.change(patch);
+      this.study=next;this.sessions.set(next.id,next);
+      this.pick=null;this.note='';this.sync();
+      this.seek(target);
+    }
+    layout(key) {
+      this.visible=key;
+      for(const k of ['a','b','both'])$(k).setAttribute('aria-pressed',String(k===key));
+      for(const {key:k} of this.views)$('side-'+k).hidden=key!=='both'&&k!==key;
+      this.draw();
+    }
+    focusCanvas() { this.views[this.visible==='b'?1:0].canvas.focus(); }
+    seek(t) {
+      this.app.pause();
+      this.target=this.study.seek(t,8)?null:t;
+      this.draw();
+    }
+    tick() {
+      if(this.target==null)return false;
+      if(this.study.seek(this.target,9))this.target=null;
+      return true;
+    }
+    prepare() {
+      this.target=null;
+      if(this.study.t===this.study.spec.limit)this.study.seek(0);
+    }
+    advance(action) {
+      const s=this.study;
+      this.target=null;
+      const t=action==='restart'?0:action==='back'?Math.max(0,s.t-1):Math.min(s.spec.limit,s.t+1);
+      s.seek(t);
+      if(t===s.spec.limit)this.app.pause();
+    }
+    locate() {
+      const s=this.study,old=s.t;
+      s.seek(s.spec.limit);
+      const found=s.id==='eca'?s.diff?.t:s.frames[1][s.t].first;
+      this.pick=s.diff;
+      this.note=found==null?'在 '+s.spec.limit+' 步内未出现差异。':'';
+      this.seek(found??old);
+    }
+    pickCell(canvas,e) {
+      if(this.study.id!=='eca')return;
+      const r=canvas.getBoundingClientRect(),{dx,x0,y0}=canvas.origin;
+      const x=Math.floor((e.clientX-r.left-x0)/dx),t=Math.floor((e.clientY-r.top-y0)/dx);
+      this.app.pause();
+      this.pick=x>=0&&x<=256&&t>=0&&t<=this.study.t?{x,t}:null;
+      this.draw();
+    }
+    draw() {
+      const s=this.study;
+      if(!this.active||!s)return;
+      const {id,spec,t}=s;
+      $('step').textContent='第 '+t+' 步';
+      $('clock').value=this.target??t;
+      el('back').disabled=t===0;
+      el('btn-step').disabled=t>=spec.limit;
+      $('find').textContent=id==='map'?'B 首次分离':'定位首差';
+      $('hint').textContent=this.target!=null?'正在重算至第 '+this.target+' 步…':
+        this.note||(id==='eca'&&s.diff&&s.diff.t<=t?'第 '+s.diff.t+' 步首次不同，点格子查看上一行。':
+        id==='map'?'实线与白色虚线只差千万分之一。距离超过 0.01 时标记分离。':spec.guide);
+      this.views.forEach(({key,canvas,curve},i)=>{
+        if($('side-'+key).hidden)return;
+        $('cap-'+key).textContent=spec.label+' '+fmt(s.params[i],spec);
+        const data=CA.plots.draw(canvas,s,i,this.pick);
+        $('data-'+key).textContent=data;
+        canvas.setAttribute('aria-label',key.toUpperCase()+' 组 '+data);
+        CA.plots.spark(curve,s.frames[i],t,CA.plots.inks[i],[f=>id==='eca'?f.count/257:f.distance]);
+      });
+    }
+    dialog(name) {
+      this.app.pause();
+      this.modal=name;
+      for(const tab of ['settings','catalog','storage'])$(tab).hidden=tab!==name;
+      $('heading').textContent={settings:this.study.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',storage:'保存与恢复配方'}[name];
+      if(name==='storage')this.recipes.attempt(()=>this.recipes.refresh());
+      $('dialog').showModal();
+      $('dialog').scrollTop=0;
+      if(name==='catalog')this.catalog();
+    }
+    close() {
+      this.modal=null;
+      this.recipes.clear();
+      $('dialog').close();
+    }
+    catalog() {
+      const list=$('catalog');
+      list.replaceChildren();
+      button(list,'返回元胞棋盘 · 二维、三维与规则对照',()=>{this.close();this.leave();});
+      for(const [id,spec] of CA.models) {
+        const b=button(list,'',()=>{this.close();this.open(id);});
+        const c=document.createElement('canvas'),label=document.createElement('span');
+        label.textContent=spec.name+'　'+spec.title;
+        b.append(c,label);
+        const s=new CA.Study(id);s.seek(120);
+        CA.plots.draw(c,s,1);
+      }
+    }
+  }
+  CA.LabView=LabView;
+})(window.CA=window.CA||{});

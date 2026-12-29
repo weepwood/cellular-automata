@@ -23,6 +23,7 @@
       this.bindPanel();
       this.bindControls();
       this.input = new CA.Pointer(this);
+      this.lab=new CA.LabView(this);
       this.resize();
       this.observer = new ResizeObserver(() => this.resize());
       this.observer.observe($('stage'));
@@ -138,7 +139,8 @@
       const focus = enabled=>{
         document.body.classList.toggle('focus-mode',enabled);
         $('exit-focus').hidden = $('focus-play').hidden = !enabled;
-        if (this.mode!=='compare') $('ca-canvas').focus();
+        if (this.lab.active) this.lab.focusCanvas();
+        else if (this.mode!=='compare') $('ca-canvas').focus();
         this.resize();
       };
       $('focus').onclick = ()=>focus(true);
@@ -217,6 +219,7 @@
         this.render();
       };
       window.addEventListener('keydown', e => {
+        if (this.lab.modal) return;
         if (e.key==='Escape') {
           if (this.activeTab) this.closeSheet();
           else if (!$('exit-focus').hidden) focus(false);
@@ -224,11 +227,11 @@
         }
         if (this.activeTab || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target.isContentEditable ||
             ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
-        if (this.mode!=='compare' && ['+','=','-'].includes(e.key)) {
+        if (!this.lab.active && this.mode!=='compare' && ['+','=','-'].includes(e.key)) {
           e.preventDefault();
           this.zoom(this.zoomValue()*(e.key==='-' ? .8 : 1.25));
         }
-        if (this.mode==='space') {
+        if (!this.lab.active && this.mode==='space') {
           const offset={KeyA:[-12,0],KeyD:[12,0],KeyW:[0,10],KeyS:[0,-10]}[e.code];
           if (offset) {
             this.spatial.rotate(false);
@@ -275,6 +278,7 @@
     }
 
     resize() {
+      if (this.lab?.active) return this.lab.draw();
       this.input.cancel();
       if (this.mode==='compare') return this.compare.resize();
       this.renderer.resize(this.automaton.width, this.automaton.height);
@@ -356,6 +360,7 @@
     }
 
     render() {
+      if (this.lab?.active) return this.lab.draw();
       if (this.mode==='compare') {
         const t = this.compare.model.sides[0];
         $('stat-gen').textContent = t.auto.generation;
@@ -376,9 +381,10 @@
 
     pause() { if (this.running) this.togglePlay(); }
     togglePlay() {
+      if (!this.running && this.lab.active) this.lab.prepare();
       this.running = !this.running;
       if (this.running) {
-        if (this.mode!=='compare' && !this.isVolume) this.edit();
+        if (!this.lab.active && this.mode!=='compare' && !this.isVolume) this.edit();
         this.acc = 0;
         this.lastTime = null;
       }
@@ -390,6 +396,7 @@
     }
 
     advance(action) {
+      if (this.lab.active) return this.lab.advance(action);
       if (this.mode==='compare') this.compare.model.advance(action);
       else if (action==='restart') this.session.restart();
       else if (action==='back') this.session.seek(this.session.index-1);
@@ -398,26 +405,26 @@
 
     stepOnce(action) {
       this.pause();
-      if (this.mode!=='compare' && !this.isVolume) this.edit();
+      if (!this.lab.active && this.mode!=='compare' && !this.isVolume) this.edit();
       this.advance(action);
       this.render();
     }
 
     loop(ts) {
-      let repaint = this.spatial.tick(ts);
+      let repaint = this.lab.active ? this.lab.tick() : this.spatial.tick(ts);
       if (this.running) {
         this.acc += Math.min(100, Math.max(0, ts - (this.lastTime ?? ts)));
         this.lastTime = ts;
         const interval = 1000 / this.speed;
         const steps = Math.floor(this.acc / interval);
         this.acc -= steps * interval;
-        for (let i = 0; i < steps; i++) this.advance();
+        for (let i = 0; i < steps && this.running; i++) this.advance();
         if (steps) repaint=true;
       }
       if (repaint) this.render();
       requestAnimationFrame(this.loop);
     }
   }
-  window.addEventListener('DOMContentLoaded', () => { window.app = new App(); });
+  window.addEventListener('DOMContentLoaded', () => { window.app = new App(); window.app.lab.start(); });
   CA.App = App;
 })(window.CA = window.CA || {});

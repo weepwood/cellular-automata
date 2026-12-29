@@ -1,0 +1,87 @@
+(function(CA) {
+  'use strict';
+  const inks=['#78ead0','#ffc17e'];
+  function surface(canvas) {
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if (!w||!h) return;
+    const scale=Math.min(2,window.devicePixelRatio||1);
+    const pw=Math.round(w*scale),ph=Math.round(h*scale);
+    if (canvas.width!==pw||canvas.height!==ph) { canvas.width=pw;canvas.height=ph; }
+    const g=canvas.getContext('2d');
+    g.setTransform(pw/w,0,0,ph/h,0,0);
+    g.clearRect(0,0,w,h);
+    g.setLineDash([]);
+    g.lineWidth=1;
+    g.font='12px ui-monospace,monospace';
+    g.textAlign='left';
+    return {g,w,h};
+  }
+  function line(g,color,points,width=1.4) {
+    g.beginPath();g.lineWidth=width;g.strokeStyle=color;
+    for(const [x,y] of points)g.lineTo(x,y);
+    g.stroke();
+  }
+  function spark(canvas,series,t,color,accessors) {
+    const box=surface(canvas);
+    if (!box) return;
+    const {g,w,h}=box;
+    accessors.forEach((read,i)=>{
+      const pts=[];
+      for(let k=0;k<=t;k++) pts.push([2+(w-5)*k/Math.max(1,t),h-3-(h-6)*read(series[k])]);
+      g.setLineDash(i?[3,3]:[]);
+      const tone=i?'#c0d5eb':color;
+      line(g,tone,pts);
+      g.fillStyle=tone;
+      g.beginPath();g.arc(...pts[t],2.1,0,Math.PI*2);g.fill();
+    });
+  }
+
+  function draw(canvas,study,i,pick) {
+    const box=surface(canvas);
+    if (!box) return;
+    const {g,w,h}=box, {frames,t,id,spec}=study;
+    const f=frames[i],color=inks[i];
+    g.fillStyle=color;
+    if(id==='eca') {
+      const rows=Math.max(12,t+1);
+      const dx=Math.min((w-12)/(2*rows-1),(h-12)/rows);
+      const x0=(w-257*dx)/2,y0=(h-rows*dx)/2;
+      canvas.origin={x0,y0,dx};
+      for(let n=0;n<=t;n++) {
+        const row=f[n].cells;
+        for(let k=128-n;k<=128+n;k++)if(row[k]){
+          g.fillRect(x0+k*dx,y0+n*dx,dx>.5?Math.max(1,dx-.18):dx,dx);
+        }
+      }
+      if(pick&&pick.t<=t) {
+        const x=x0+(pick.x+.5)*dx,y=y0+(pick.t+.5)*dx;
+        g.lineWidth=2;g.strokeStyle='#fff';
+        g.beginPath();g.arc(x,y,Math.max(6,dx),0,Math.PI*2);g.stroke();
+        const bits=pick.t ? spec.key(f[pick.t-1].cells,pick.x).toString(2).padStart(3,'0'):'初态';
+        return '第 '+pick.t+' 步 · 第 '+(pick.x+1)+' 列　'+bits+' → '+f[pick.t].cells[pick.x];
+      }
+      return '末行 '+f[t].count+'　累计 '+f[t].total;
+    }
+    const x=k=>40+(w-58)*k/Math.max(120,t);
+    const y=v=>16+(h-42)*(1-v);
+    g.fillStyle='#99b2be';
+    for(let n=0;n<=4;n++) {
+      const v=n/4;
+      line(g,'#263943',[[36,y(v)],[w-14,y(v)]],1);
+      if (h>135||n%2===0)g.fillText(String(v),3,y(v)+4);
+      const k=Math.round(Math.max(120,t)*v);
+      if (w>220||n%2===0)g.fillText(k,x(k)-8,h-5);
+    }
+    for(const key of ['x','y']) {
+      g.setLineDash(key==='x'?[]:[4,5]);
+      const tone=key==='x'?color:'#ebf1fa';
+      line(g,tone,f.slice(0,t+1).map((d,k)=>[x(k),y(d[key])]),key==='x'?2:1.2);
+      g.fillStyle=tone;
+      g.beginPath();g.arc(x(t),y(f[t][key]),3,0,2*Math.PI);g.fill();
+    }
+    const {distance,lambda,first}=f[t];
+    if(first!==null)line(g,'#fff9',[[x(first),10],[x(first),h-22]],1);
+    return '距离 '+(distance?distance.toExponential(1):'0')+'　λ '+(lambda===null?'—':lambda.toFixed(3))+'　分离 '+(first??'—');
+  }
+  CA.plots={inks,surface,line,spark,draw};
+})(window.CA=window.CA||{});

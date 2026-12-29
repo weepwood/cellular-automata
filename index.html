@@ -4,12 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>元胞自动机实验台 · v0.7</title>
+  <title>秩序与混沌 · 元胞实验台 v0.8</title>
   <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/lab.css">
 </head>
 <body>
   <header id="header">
-    <h1><svg width="23" height="23" viewBox="0 0 26 26" aria-hidden="true"><path fill="currentColor" d="M9 0h8v8H9zM18 9h8v8h-8zM0 18h8v8H0zM9 18h8v8H9zM18 18h8v8h-8z"/></svg><span>元胞实验台</span></h1>
+    <h1><svg width="23" height="23" viewBox="0 0 26 26" aria-hidden="true"><path fill="currentColor" d="M9 0h8v8H9zM18 9h8v8h-8zM0 18h8v8H0zM9 18h8v8H9zM18 18h8v8h-8z"/></svg><span>秩序与混沌</span></h1>
+    <button id="open-lab">探索</button>
     <nav class="tabs" aria-label="观察方式">
       <button id="mode-flat" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> 2D</button>
       <button id="mode-space" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg> 3D</button>
@@ -91,7 +93,53 @@
         <div class="graph"><span id="curve-range"></span><canvas id="curve" aria-label="两侧活格数变化，实线 A，虚线 B"></canvas></div>
       </div>
     </div>
+    <div id="lab" hidden>
+      <div class="lab-top">
+        <button id="lab-home" title="返回元胞棋盘"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h5v5h-5zM17 9h5v5h-5zM3 16h5v5H3zM10 16h5v5h-5zM17 16h5v5h-5z"/></svg><span>元胞棋盘</span></button>
+        <nav id="lab-nav" aria-label="实验切换"></nav>
+        <div class="lab-tools">
+          <button id="lab-list">实验库</button>
+          <button id="lab-guide" aria-label="实验说明与设置" title="实验说明与设置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg></button>
+          <button id="lab-files" title="实验配方" aria-label="实验配方"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM3 11h18"/></svg><span>配方</span></button>
+          <button id="lab-focus" aria-label="专注模式" title="专注模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+        </div>
+      </div>
+      <div class="lab-line">
+        <h2 id="lab-question"></h2>
+        <div class="tabs" id="lab-views" aria-label="画面布局">
+          <button id="lab-both">并排</button><button id="lab-a">A</button><button id="lab-b">B</button>
+        </div>
+      </div>
+      <div id="lab-boards">
+        <div class="lab-view" id="lab-side-a">
+          <div class="lab-cap"><b>A</b><span id="lab-cap-a"></span><small>基准</small></div>
+          <div class="lab-scene"><canvas tabindex="0" aria-label="A 组画面" id="lab-canvas-a"></canvas></div>
+          <div class="lab-data"><span id="lab-data-a"></span><canvas id="lab-curve-a" aria-label="指标变化"></canvas></div>
+        </div>
+        <div class="lab-view" id="lab-side-b">
+          <div class="lab-cap"><b>B</b><span id="lab-cap-b"></span><small>可调</small></div>
+          <div class="lab-scene"><canvas tabindex="0" aria-label="B 组画面" id="lab-canvas-b"></canvas></div>
+          <div class="lab-data"><span id="lab-data-b"></span><canvas id="lab-curve-b" aria-label="指标变化"></canvas></div>
+        </div>
+      </div>
+      <div id="lab-controls">
+        <div class="lab-control-row">
+          <div class="lab-param">
+            <label id="lab-label" for="lab-value"></label><input type="range" id="lab-value"><output id="lab-number" for="lab-value"></output>
+          </div>
+          <div id="lab-presets"></div>
+          <button id="lab-reset">复原</button>
+        </div>
+        <div id="lab-bits"></div>
+        <div id="lab-context">
+          <span id="lab-hint"></span>
+          <button id="lab-find">定位首差</button>
+          <button id="lab-120">到第 120 步</button>
+        </div>
+      </div>
+    </div>
     <footer class="transport">
+      <label id="lab-time" hidden><output id="lab-step" for="lab-clock"></output><input type="range" id="lab-clock" aria-label="同步回看" min="0" max="128"></label>
       <div class="stats">
         <span id="status">已暂停</span><span>代数 <b id="stat-gen">0</b></span><span id="population">着色 <b id="stat-pop">0</b></span>
         <span id="rule-name"></span><span id="dims-label"></span>
@@ -111,10 +159,33 @@
         <button id="plus" title="放大" aria-label="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
         <button id="apply-size" title="适应窗口并复位视角" aria-label="适应窗口"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4M7 8h10v8H7z"/></svg></button>
       </div>
+      <button id="lab-restore" hidden>重播</button>
     </footer>
     <button id="focus-play" hidden>运行</button>
     <button id="exit-focus" aria-label="退出专注模式" title="退出专注模式 (Esc)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/></svg></button>
   </main>
+  <dialog id="lab-dialog" aria-labelledby="lab-heading">
+    <div class="sheet-title"><h2 id="lab-heading"></h2><button id="lab-close" aria-label="关闭">关闭</button></div>
+    <div id="lab-catalog"></div>
+    <div id="lab-settings">
+      <p id="lab-help"></p>
+      <div id="lab-extra"></div>
+      <p class="hint">两侧从相同起点运行。修改参数时会暂停，按新规则重新计算到同一步。切换实验会保留进度，刷新前可导出配方。</p>
+    </div>
+    <div id="lab-storage">
+      <p id="lab-summary"></p>
+      <div class="row"><button id="lab-export" class="accent">导出 JSON</button><button id="lab-save">另存本地</button></div>
+      <select id="lab-saved" aria-label="已保存配方"></select>
+      <div class="row"><button id="lab-read">预览配方</button><button id="lab-delete">删除</button></div>
+      <label for="lab-upload">导入配方或旧版棋盘实验</label><input id="lab-upload" type="file" accept=".json">
+      <div id="lab-preview" hidden>
+        <p id="lab-pending"></p>
+        <div class="row"><button id="lab-accept" class="accent">确认载入</button><button id="lab-cancel">取消</button></div>
+      </div>
+      <p class="hint">配方保留规则和进度，加载时从起点重算。载入会替换对应实验，其他实验不受影响。</p>
+      <p id="lab-note" role="status"></p>
+    </div>
+  </dialog>
   <div id="shade" hidden></div>
   <aside id="panel" aria-label="实验设置" hidden>
     <div class="sheet-title">
@@ -261,6 +332,10 @@
   <script src="src/ui/Controls.js"></script>
   <script src="src/ui/Spatial.js"></script>
   <script src="src/ui/Pointer.js"></script>
+  <script src="src/lab/Experiments.js"></script>
+  <script src="src/lab/Plots.js"></script>
+  <script src="src/lab/Recipes.js"></script>
+  <script src="src/lab/LabView.js"></script>
   <script src="src/ui/App.js"></script>
 </body>
 </html>

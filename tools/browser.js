@@ -32,6 +32,7 @@ async function test(page, url) {
   await require('./advanced-flows')(page);
   await require('./interaction-flows')(page);
   await require('./spatial-flows')(page);
+  await require('./study-flows')(page);
 }
 
 async function main() {
