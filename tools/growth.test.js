@@ -57,3 +57,12 @@ for(const id of ['snow','dla']){
     }
   });
 }
+test('雪晶探针给出计入扩散、供给和下步播种的精确预测，不移动游标',()=>{
+  const s=new Study('snow',{stage:'rich',events:[{at:60,x:84,y:83}]});
+  s.seek(60);
+  const n=s.spec.size,indices=[68*n+68,68*n+86,83*n+84];
+  const forecasts=s.history.current.map((f,side)=>indices.map(i=>s.spec.probe(f,i,s.config,60,side)));
+  assert.equal(s.t,60);s.seek(61);
+  for(const side of [0,1])indices.forEach((i,j)=>assert.ok(
+    forecasts[side][j].endsWith('→ '+s.history.current[side].data[i].toFixed(4))));
+});

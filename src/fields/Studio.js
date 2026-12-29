@@ -1,7 +1,7 @@
 (function(CA){
   'use strict';
   const $=id=>document.getElementById(id);
-  const order=['snow','dla','fish','birds','eca','map'];
+  const order=['snow','dla','rd','fish','birds','eca','map'];
   function dock(){
     const bar=$('lab-name').parentElement;
     const desktop=window.matchMedia('(min-width: 980px) and (min-height: 615px)');

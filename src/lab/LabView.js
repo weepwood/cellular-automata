@@ -64,6 +64,8 @@
       }
       this.flocks=new CA.FlockControls(this);
       this.fields=new CA.FieldView(this);
+      this.scan=new CA.ScanPanel(this);
+      $('scan').onclick=()=>this.dialog('map');
       CA.studio.mount(this);
       for(const key of ['a','b'])el('plot-open-'+key).onclick=()=>this.dialog('charts');
       this.chartObserver=new ResizeObserver(()=>{if(this.modal==='charts')CA.diagnostics(this.study);});
@@ -138,6 +140,8 @@
       this.fields.setup();
       $('presets').replaceChildren();
       for(const [name,value] of spec.presets)button($('presets'),name,()=>this.update({b:value}));
+      if(id==='rd')for(const [name] of spec.styles)
+        button($('presets'),name,()=>this.update(spec.patch(name)));
       Object.assign($('value'),{min:spec.min,max:spec.max,step:spec.step,value:config.b});
       $('clock').max=spec.limit;
       this.sync();
@@ -150,6 +154,15 @@
         const b=$('bits').children[7-i],on=config.b>>i&1;
         b.textContent=i.toString(2).padStart(3,'0')+' → '+on;
         b.setAttribute('aria-pressed',String(!!on));
+      }
+      if(id==='rd'){
+        el('field-feed').value=config.feed;
+        el('field-F').textContent=config.feed.toFixed(4);
+        for(const [i,b] of Array.from($('presets').children).entries()){
+          const [,feed,k,key,bias]=spec.styles[i];
+          b.setAttribute('aria-pressed',String(config.b===k&&config.feed===feed&&config.style===key&&config.bias===bias));
+        }
+        return;
       }
       for(const [i,b] of Array.from($('presets').children).entries())
         b.setAttribute('aria-pressed',String(spec.presets[i][1]===config.b));
@@ -237,17 +250,19 @@
       // 打开面板时固定已展示的逻辑步，避免保存期间游标漂移。
       if(this.target!=null){this.target=null;this.draw();}
       this.modal=name;
-      if(name==='settings')this.flocks.settings();
-      for(const tab of ['settings','catalog','storage','charts'])$(tab).hidden=tab!==name;
-      $('heading').textContent={settings:this.study?.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',storage:'保存与恢复配方',charts:this.study?.spec.name+' · 指标对照'}[name];
+      if(name==='settings'){this.flocks.settings();this.fields.settings();}
+      for(const tab of ['settings','catalog','storage','charts','map'])$(tab).hidden=tab!==name;
+      $('heading').textContent={settings:this.study?.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',storage:'保存与恢复配方',map:this.study?.spec.name+' · 参数地图',charts:this.study?.spec.name+' · 指标对照'}[name];
       if(name==='storage')this.recipes.attempt(()=>this.recipes.refresh());
       $('dialog').dataset.page=name;
       $('dialog').showModal();
       $('dialog').scrollTop=0;
+      if(name==='map')this.scan.open();
       if(name==='catalog')CA.studio.catalog(this);
       if(name==='charts')CA.diagnostics(this.study);
     }
     close() {
+      if(this.modal==='map')this.scan.stop();
       this.modal=null;
       cancelAnimationFrame(this.previewFrame);
       this.recipes.clear();

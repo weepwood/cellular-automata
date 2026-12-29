@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室 v0.10</title>
+  <title>秩序与混沌 · 自然实验室 v0.11</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -101,6 +101,7 @@
         <nav id="lab-nav" aria-label="实验切换"></nav>
         <div class="lab-tools">
           <button id="lab-list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>实验库</button>
+          <button id="lab-scan" aria-label="参数地图" title="参数地图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18M9 9l6 6M3 15l6 6"/></svg><span>参数地图</span></button>
           <button id="lab-guide" aria-label="实验说明与设置" title="实验说明与设置"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg></button>
           <button id="lab-files" title="实验配方" aria-label="实验配方"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM3 11h18"/></svg><span>配方</span></button>
           <button id="lab-focus" aria-label="专注模式" title="专注模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
@@ -154,7 +155,9 @@
           <div class="lab-param">
             <label id="lab-label" for="lab-value"></label><input type="range" id="lab-value"><output id="lab-number" for="lab-value"></output>
           </div>
-          <div id="field-reaction" hidden></div>
+          <div id="field-reaction" hidden>
+            <label for="field-feed">补给 F</label><input id="field-feed" type="range" min=".01" max=".09" step=".0001"><output for="field-feed" id="field-F"></output>
+          </div>
           <div id="lab-presets"></div>
           <button id="lab-reset">复原</button>
         </div>
@@ -172,6 +175,7 @@
             <button id="field-stage" title="切换第 60 步后的供给"></button>
             <button id="field-match" title="按冻结格数量对齐两幅图">近等面积</button>
             <button id="field-random"></button>
+            <button id="field-brush" title="改变播种半径"></button>
             <button id="field-pin" title="把当前 B 的参数用作 A 的基准">B 设为基准</button>
             <button id="field-picture">导出 PNG</button>
           </div>
@@ -209,6 +213,19 @@
   <dialog id="lab-dialog" aria-labelledby="lab-heading">
     <div class="sheet-title"><h2 id="lab-heading"></h2><button id="lab-close" aria-label="关闭">关闭</button></div>
     <div id="lab-catalog"></div>
+    <section id="lab-map" hidden>
+      <div class="scan-row">
+        <strong id="scan-info"></strong>
+        <button id="scan-start">开始扫描</button><button id="scan-stop">停止</button>
+        <button id="scan-csv">导出 CSV</button><button id="scan-image">导出 PNG</button>
+      </div>
+      <div id="scan-grid"></div>
+      <div class="scan-row scan-foot">
+        <span id="scan-summary"></span><div id="scan-hist"></div>
+        <output id="scan-state"></output>
+      </div>
+      <p id="scan-tip"></p>
+    </section>
     <div id="lab-charts" hidden>
       <p id="plot-data-A"></p><p id="plot-data-B"></p>
       <p id="plot-intro"></p><canvas id="plot-time" aria-label="两组指标时间序列"></canvas>
@@ -217,6 +234,12 @@
     </div>
     <div id="lab-settings">
       <p id="lab-help"></p>
+      <div id="field-options" hidden>
+        <label for="field-bias">B · 纵向扩散偏向</label>
+        <input type="range" id="field-bias" min="0" max="0.18" step="0.001">
+        <output id="field-strength" for="field-bias"></output>
+        <button id="field-apply" class="accent">应用</button>
+      </div>
       <div id="lab-extra" hidden>
         <label>起点 <select id="herd-formation"><option value="ring">环形</option><option value="reverse">反向环形</option><option value="free">随机散布</option><option value="parallel">平行队列</option></select></label>
         <label>个体数量 <input type="number" id="herd-count" min="16" max="500" inputmode="numeric"></label>
@@ -403,8 +426,12 @@
   <script src="src/fields/History.js"></script>
   <script src="src/fields/Crystal.js"></script>
   <script src="src/fields/Aggregation.js"></script>
+  <script src="src/fields/Diffusion.js"></script>
+  <script src="src/fields/Texture.js"></script>
   <script src="src/fields/Surfaces.js"></script>
   <script src="src/fields/FieldView.js"></script>
+  <script src="src/lab/Scan.js"></script>
+  <script src="src/lab/ScanPanel.js"></script>
   <script src="src/fields/Studio.js"></script>
   <script src="src/lab/LabView.js"></script>
   <script src="src/ui/App.js"></script>

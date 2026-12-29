@@ -55,7 +55,12 @@
   function probe(f,i,c,t,side){
     const n=dirs.reduce((a,d)=>a+Number(!!f.age[i+d]),0);
     const state=f.age[i]?'第 '+(f.age[i]-1)+' 步冻结':n?'接收中':'扩散中';
-    return state+' · 邻晶 '+n+' · 量 '+f.data[i].toFixed(3)+' · 下一步增量 '+(f.age[i]||n?source(c,t+1,side):0);
+    const v=f.data[i].toFixed(4);
+    const info=state+' · 邻晶 '+n+' · 量 '+v;
+    if(t>=CA.models.get('snow').limit)return info;
+    const events=c.events.filter(e=>e.at===t);
+    const future=next(f,side?c.b:c.a,c,t+1,side,events);
+    return info+' → '+future.data[i].toFixed(4);
   }
   CA.models.set('snow',{
     field:true,name:'雪晶生长',title:'同样的六条主枝，边缘为何不同？',label:'背景量 β',
@@ -65,6 +70,6 @@
     presets:[['薄片',.56],['星芒',.64],['雪松',.72],['繁枝',.74]],
     layers:['冰晶','水汽','冰龄','时间浮雕'],metric:'冻结格',measure:f=>({area:f.area,edges:f.edges,radius:f.radius,value:f.area}),
     describe:c=>({single:'单核',pair:'双核',empty:'空场'}[c.start])+' · '+({rich:'后增供',poor:'后减供','':'恒定'}[c.stage]),
-    help:'在六角格上从晶核开始生长。每格有六邻居，量达到 1 后冻结。晶体与相邻格保留原量并接受供给，其他格将一半分给六邻居。β 是初始背景量和边界值。阶段对照在第 60 步后只改变 B 的供给。冰龄图由暗到亮表示由早到晚，浮雕高度表示冻结时刻。'
+    help:'在六角格上从晶核开始生长。每格有六邻居，量达到 1 后冻结。探针箭头右侧是按当前配方推演的下一步量。晶体与相邻格保留原量并接受供给，其他格将一半分给六邻居。β 是初始背景量和边界值。阶段对照在第 60 步后只改变 B 的供给。冰龄图由暗到亮表示由早到晚，浮雕高度表示冻结时刻。'
   });
 })(window.CA=window.CA||{});

@@ -56,3 +56,53 @@ body:has(>.studio) #lab-value {accent-color:var(--copper)}
   #lab.in-field #lab-presets {overflow:auto}
   #lab-dialog[data-page=catalog] #lab-catalog {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+#lab.chemistry .lab-param,#field-reaction {flex:1;min-width:0}
+#lab.chemistry .lab-param {max-width:none}
+#field-reaction {gap:10px;border-left:1px solid var(--line);padding-left:16px;color:var(--copper);font-weight:550}
+#field-feed {accent-color:var(--copper)}
+#field-reaction label {white-space:nowrap}
+.chemistry .lab-control-row output {width:58px;min-width:58px;font-variant-numeric:tabular-nums}
+#lab.chemistry #lab-presets button {padding:5px 9px}
+#lab.chemistry .lab-data {font-size:12px}
+#lab.chemistry #lab-value,#field-feed {min-width:54px;flex:1}
+@media(max-width:1160px){
+  .chemistry #lab-label,#field-reaction label,.chemistry .lab-control-row output {font-size:12px}
+  .chemistry #lab-presets {gap:1px}
+  #lab.chemistry #lab-presets button {font-size:12px;padding:4px 6px}
+  #lab.chemistry .lab-param,#field-reaction {gap:5px}
+}
+.lab-top:not(.studio) #lab-scan {display:none}
+#lab-dialog[data-page=map] {width:min(1000px,96vw);background:#101b25}
+#lab-map {font-size:13px;font-variant-numeric:tabular-nums;color:#c2d4de}
+.scan-row {display:flex;align-items:center;gap:9px;margin-block:10px}
+.scan-row strong {margin-right:auto;color:var(--sea);font-weight:550}
+.scan-row button {font-size:13px;background:#20323f;border:1px solid #364957;color:var(--ink);min-height:32px}
+#scan-grid {display:grid;grid-template-columns:110px repeat(5,minmax(0,1fr));align-items:center;gap:8px;text-align:center}
+#scan-grid button {background:#09141d;border:1px solid var(--line);flex-direction:column;gap:0;border-radius:7px;overflow:hidden;color:var(--ink);padding:0;font-size:13px}
+#scan-grid button:enabled:is(:hover,:focus-visible),.scan-row button:enabled:hover {border-color:var(--sea);color:var(--sea)}
+#scan-grid button span {display:block;width:100%;padding:5px;background:linear-gradient(to right,#245449 var(--val,0%),#172632 var(--val,0%))}
+#scan-grid canvas {width:100%;height:clamp(54px,12vh,135px)}
+.scan-foot {gap:24px;margin-top:15px;justify-content:space-between;color:var(--sea);height:28px}
+#scan-hist {display:flex;gap:4px;align-items:end;flex:1;max-width:340px}
+#scan-hist i {font:12px/15px ui-monospace,monospace;background:#74cfb7;color:#071b1c;flex:1;text-align:center;border-radius:2px}
+#scan-state {width:auto}
+#lab-dialog #scan-tip {font-size:12px;color:#aec2cc;margin-top:14px}
+@media(max-width:1160px){
+  .studio #lab-scan span {display:none}
+  body>.lab-top {padding-inline:10px}
+  body>.lab-top #lab-name {margin-right:4px}
+}
+
+#field-options {display:flex;gap:10px;align-items:center;font-size:13px;color:var(--copper)}
+#field-options input {min-width:50px;flex:1;accent-color:var(--copper)}
+.chemistry #lab-presets button::before {content:"";width:13px;height:13px;border-radius:4px;background:var(--swatch)}
+.chemistry #lab-presets button:nth-child(1) {--swatch:repeating-linear-gradient(110deg,#f8ebcc 0 3px,#1e242a 3px 6px)}
+.chemistry #lab-presets button:nth-child(2) {--swatch:radial-gradient(#d39246 28%,#3d2117 30% 53%,#edc680 55%)}
+.chemistry #lab-presets button:nth-child(3) {--swatch:linear-gradient(75deg,#9c4659,#ff9e72)}
+.chemistry #lab-presets button:nth-child(4) {--swatch:linear-gradient(45deg,#167873,#b2f5cb)}
+.chemistry #lab-presets button:nth-child(5) {--swatch:linear-gradient(45deg,#8e5eb2,#ffcdac)}
+@media(max-width:1210px){
+  .chemistry #lab-presets button::before {display:none}
+  .chemistry .lab-cap {gap:6px}
+  body:has(>.studio) .chemistry .lab-cap {font-size:12px}
+}

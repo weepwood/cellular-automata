@@ -123,7 +123,15 @@
     }
     if(view.pick&&!(s.id==='snow'&&view.layer===3)){
       const [x,y]=p.screen(...view.pick);
-      g.beginPath();g.arc(x,y,Math.max(8,p.z*.76),0,tau);g.lineWidth=3;g.strokeStyle='#071526';g.stroke();
+      g.beginPath();
+      const period=p.z*spec.size,r=Math.max(8,p.z*.76);
+      if(s.id==='rd'){
+        for(let q=x-Math.ceil(x/period)*period;q<w+r;q+=period)
+          for(let j=y-Math.ceil(y/period)*period;j<h+r;j+=period){
+            g.moveTo(q+r,j);g.arc(q,j,r,0,tau);
+          }
+      }else g.arc(x,y,r,0,tau);
+      g.lineWidth=3;g.strokeStyle='#071526';g.stroke();
       g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();
     }
     if(w>250&&h>125&&s.id!=='rd'){

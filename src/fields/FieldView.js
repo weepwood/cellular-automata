@@ -9,14 +9,28 @@
       this.lab=lab;
       $('probe').onclick=()=>this.mode(false);
       $('seed').onclick=()=>this.mode(true);
-      $('undo').onclick=()=>lab.update({events:lab.study.config.events.slice(0,-1)});
+      $('undo').onclick=()=>{
+        const events=lab.study.config.events;
+        lab.update({events:events.filter(e=>e.at!==events[events.length-1].at)});
+      };
       $('origin').onclick=()=>{
-        const list=lab.study.id==='snow'?['single','pair','empty']:['single','pair','bar'];
+        const list=lab.study.id==='rd'?['scatter','center','empty']:lab.study.id==='snow'?['single','pair','empty']:['single','pair','bar'];
         lab.update({start:next(list,lab.study.config.start)});
       };
       $('stage').onclick=()=>lab.update({stage:next(['','rich','poor'],lab.study.config.stage)});
       $('match').onclick=()=>this.equal();
-      $('pin').onclick=()=>lab.update({a:lab.study.config.b});
+      $('pin').onclick=()=>{
+        const {id,config:c}=lab.study;
+        lab.update(id==='rd'?{a:c.b,feedA:c.feed,biasA:c.bias,styleA:c.style}:{a:c.b});
+      };
+      $('bias').oninput=()=>$('strength').textContent=Number($('bias').value).toFixed(3);
+      $('apply').onclick=()=>{lab.close();lab.update({bias:Number($('bias').value)});};
+      $('feed').oninput=()=>lab.update({feed:Number($('feed').value)});
+      $('brush').onclick=()=>{
+        const s=lab.study,c=s.config;
+        s.config={...c,brush:next([1,2,3,4,5],c.brush),events:c.events.map(e=>({r:c.brush,...e}))};
+        lab.draw();
+      };
       $('random').onclick=()=>lab.update({seed:(lab.study.config.seed+1)>>>0});
       $('picture').onclick=()=>this.picture();
       $('minus').onclick=()=>this.zoom(.8);
@@ -30,14 +44,22 @@
     mode(seed){
       this.v.seed=seed;this.v.pick=null;
       if(seed&&this.match)this.match=null;
-      if(this.v.layer===3)this.v.layer=0;
+      if(this.lab.study.id==='snow'&&this.v.layer===3)this.v.layer=0;
       this.lab.note='';this.lab.draw();
+    }
+    settings(){
+      const {id,config}=this.lab.study;
+      $('options').hidden=id!=='rd';
+      if(id!=='rd')return;
+      $('bias').value=config.bias;$('bias').oninput();
     }
     setup(){
       const {study:s}=this.lab;
       const on=!!s.spec.field;
       el('lab').classList.toggle('in-field',on);
       for(const id of ['tools','actions'])$(id).hidden=!on;
+      $('reaction').hidden=$('brush').hidden=s.id!=='rd';
+      el('lab').classList.toggle('chemistry',s.id==='rd');
       if(!on)return;
       $('layers').replaceChildren();
       s.spec.layers.forEach((name,i)=>{
@@ -47,7 +69,7 @@
       });
       $('stage').hidden=$('match').hidden=s.id!=='snow';
       $('random').hidden=s.id==='snow';
-      $('origin').hidden=s.id==='rd';
+      $('origin').hidden=false;
       el('lab-find').hidden=true;
     }
     equal(){
@@ -81,13 +103,22 @@
       const xy=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
       const pos=e=>c.fieldProjection.world(...xy(e));
       let down=null;
+      const stroke=e=>{
+        if(this.lab.study.id!=='rd'||down.points.length>=48)return;
+        const p=xy(e),a=down.prev,proj=c.fieldProjection;
+        const steps=Math.floor(Math.hypot(p[0]-a[0],p[1]-a[1])/(proj.z*this.lab.study.config.brush));
+        if(!steps)return;
+        for(let j=1;j<=steps&&down.points.length<48;j++)
+          down.points.push(proj.world(a[0]+(p[0]-a[0])*j/steps,a[1]+(p[1]-a[1])*j/steps));
+        down.prev=p;
+      };
       c.addEventListener('wheel',e=>{
         if(!this.active||e.ctrlKey||e.metaKey)return;
         e.preventDefault();this.zoom(e.deltaY<0?1.14:1/1.14,c.fieldProjection,xy(e));
       },{passive:false});
       c.addEventListener('mousedown',e=>{
         if(!this.active||e.button!==0)return;
-        down={p:xy(e),x:this.v.x,y:this.v.y,drag:false,points:[pos(e)],view:this.v};
+        down={prev:xy(e),p:xy(e),x:this.v.x,y:this.v.y,drag:false,points:[pos(e)],view:this.v};
       });
       window.addEventListener('mousemove',e=>{
         if(!down||!this.active||this.v!==down.view)return;
@@ -95,10 +126,7 @@
         if(Math.hypot(dx,dy)<4&&!down.drag)return;
         down.drag=true;
         if(this.v.seed){
-          if(this.lab.study.id==='rd'&&down.points.length<48){
-            const p=pos(e),last=down.points[down.points.length-1];
-            if(Math.hypot(p[0]-last[0],p[1]-last[1])>=3)down.points.push(p);
-          }
+          stroke(e);
           return;
         }
         this.v.x=down.x+dx/c.fieldProjection.base;
@@ -130,14 +158,14 @@
       points=points.filter(p=>s.spec.valid(...p));
       l.app.pause();l.target=null;l.note='';
       if(!points.length){this.v.pick=null;l.note='请在有效范围内操作';}
-      else if(this.v.layer===3)l.note='切回平面图层可探测格值';
+      else if(s.id==='snow'&&this.v.layer===3)l.note='切回平面图层可探测格值';
       else if(!this.v.seed)this.v.pick=points[0];
       else if(s.t===s.spec.limit)l.note='已到终点，请先回看';
       else{
         const events=s.config.events.filter(e=>e.at<=s.t);
         if(events.length+points.length>96)l.note='最多记录 96 个播种点，请撤回后重试';
         else{
-          for(const [x,y] of points)events.push({at:s.t,x,y});
+          for(const [x,y] of points)events.push(s.id==='rd'?{at:s.t,x,y,r:s.config.brush}:{at:s.t,x,y});
           // 原历史前缀有效。切断同一游标之后的检查点再继续。
           const h=s.history;
           s.config={...s.config,events};
@@ -153,23 +181,26 @@
       pressed($('probe'),!v.seed);pressed($('seed'),v.seed);
       [...$('layers').children].forEach((b,i)=>pressed(b,i===v.layer));
       $('fit').textContent=Math.round(100*v.zoom)+'%';
-      $('origin').textContent={single:'单核',pair:'双核',bar:'线核',empty:'空场'}[c.start]+' ↻';
+      $('brush').textContent='半径 '+(c.brush||1)+' ↻';
+      $('origin').textContent={scatter:'散布',center:'中心',single:'单核',pair:'双核',bar:'线核',empty:'空场'}[c.start]+' ↻';
       $('stage').textContent=({'':'恒定供给',rich:'60 步后增供',poor:'60 步后减供'}[c.stage]||'')+' ↻';
       $('random').textContent='种子 '+c.seed+' ↻';
       $('match').textContent=this.match?'同步时间':'近等面积';
       $('undo').hidden=!c.events.length;
       const hint=el('lab-hint');
-      if(lab.target==null)hint.textContent=lab.note||(this.match?'按最近冻结面积比较 · 拨动时间轴恢复同步':
-        v.seed?'两侧同步播种 · 下一步生效':v.layer===3?'高度代表冻结时刻 · 越晚越高':'点选取样 · 滚轮缩放 · 拖动平移');
+      hint.textContent=lab.target!=null?'正在重算至第 '+lab.target+' 步…':lab.note||(this.match?'按最近冻结面积比较 · 拨动时间轴恢复同步':
+        v.seed?(s.id==='rd'?'点击或拖绘 · A/B 同步播种':'两侧同步播种 · 下一步生效'):s.id==='snow'&&v.layer===3?'高度代表冻结时刻 · 越晚越高':'点选取样 · 滚轮缩放 · 拖动平移');
       lab.views.forEach(({key,canvas,curve},i)=>{
         const card=el('lab-side-'+key);if(card.hidden)return;
         const study=this.side(i),{t,spec}=study,f=study.history.current[i];
-        el('lab-cap-'+key).textContent=spec.label+' '+s.params[i].toFixed(spec.digits??2);
+        el('lab-cap-'+key).textContent=s.id==='rd'?spec.caption(c,i):
+          spec.label+' '+s.params[i].toFixed(2);
         card.querySelector('small').textContent=(i?'可调':'基准')+' · 第 '+t+' 步';
         CA.fieldSurface.draw(canvas,study,i,v);
         const info=spec.measure(f);
         let text=s.id==='snow'?'冻结 '+info.area+'　暴露边 '+info.edges:
           '粒子 '+info.area+'　回转半径 '+info.value.toFixed(1)+(f.stopped?' · 已到边界':'');
+        if(s.id==='rd')text='覆盖 '+(info.value*100).toFixed(1)+'%　平均 V '+info.mean.toFixed(3)+'　间距 '+(info.spacing?info.spacing.toFixed(1):'—');
         if(v.pick){
           const [x,y]=v.pick;
           text='('+x+', '+y+')　'+spec.probe(f,y*spec.size+x,c,t,i);
@@ -194,7 +225,8 @@
         document.body.append(c);
         try{CA.fieldSurface.draw(c,study,i,this.v);g.drawImage(c,x,133,904,822);}
         finally{c.remove();}
-        label((i?'B':'A')+'    '+s.spec.label+' '+s.params[i]+'   ·   第 '+study.t+' 步',x,105,color,24);
+        const caption=s.id==='rd'?s.spec.caption(s.config,i):s.spec.label+' '+s.params[i];
+        label((i?'B':'A')+'    '+caption+'   ·   第 '+study.t+' 步',x,105,color,24);
         const m=study.frames[i][study.t];
         label(s.spec.metric+' '+Number(m.value.toFixed(3))+(s.id==='snow'?'   ·   暴露边 '+m.edges:''),x,991,color,22);
       }

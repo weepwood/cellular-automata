@@ -7,7 +7,7 @@
     check(Array.isArray(c.events)&&c.events.length<=96);
     let at=-1;
     for(const e of c.events){
-      check(e&&Object.keys(e).length===3&&int(e.at,0,spec.limit-1)&&e.at>=at&&
+      check(e&&(Object.keys(e).length===3||spec.styles&&Object.keys(e).length===4&&int(e.r,1,5))&&int(e.at,0,spec.limit-1)&&e.at>=at&&
         int(e.x,0,spec.size-1)&&int(e.y,0,spec.size-1)&&spec.valid(e.x,e.y));
       at=e.at;
     }
