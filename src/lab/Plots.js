@@ -44,12 +44,14 @@
     g.fillStyle=color;
     if(id==='eca') {
       const rows=Math.max(12,t+1);
-      const dx=Math.min((w-12)/(2*rows-1),(h-12)/rows);
+      // 000 → 1 会让远离中心的空白区同时点亮，两侧必须一起显示完整格宽。
+      const full=study.params.some(rule=>rule&1);
+      const dx=Math.min((w-12)/(full?257:2*rows-1),(h-12)/rows);
       const x0=(w-257*dx)/2,y0=(h-rows*dx)/2;
       canvas.origin={x0,y0,dx};
       for(let n=0;n<=t;n++) {
         const row=f[n].cells;
-        for(let k=128-n;k<=128+n;k++)if(row[k]){
+        for(let k=0;k<row.length;k++)if(row[k]){
           g.fillRect(x0+k*dx,y0+n*dx,dx>.5?Math.max(1,dx-.18):dx,dx);
         }
       }

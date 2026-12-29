@@ -13,7 +13,17 @@ module.exports=async function studies(page) {
   await page.waitForFunction(()=>app.automaton.generation>0);
   await click('btn-play');
   const before=await board();
-  await click('open-lab');await click('lab-go-eca');
+  await click('open-lab');
+  await page.waitForFunction(()=>app.lab.target==null);
+  for (const [from,to] of [['fish','map'],['birds','eca']]) {
+    await click('lab-go-'+from);
+    await page.waitForFunction(()=>app.lab.target==null);
+    await click('herd-detail');
+    assert.equal(await page.locator('.herd-why:visible').count(),2);
+    await click('lab-go-'+to);
+    assert.deepEqual(await page.locator('.lab-cap small').allTextContents(),['基准','可调']);
+    assert.equal(await page.locator('.herd-why:visible').count(),0);
+  }
   await click('lab-reset');
   await page.locator('#lab-presets button').first().click();
   await click('lab-find');
@@ -24,6 +34,15 @@ module.exports=async function studies(page) {
   assert.equal(await text('lab-number'),'90');
   await click('lab-find');
   assert.match(await text('lab-hint'),/未出现/);
+  await click('restart');await click('btn-step');
+  await page.locator('#lab-bits button').last().click();
+  const edges=await page.evaluate(()=>['a','b'].map(key=>{
+    const c=document.getElementById('lab-canvas-'+key),{dx,x0,y0}=c.origin;
+    const pixel=(x,y)=>c.getContext('2d').getImageData(
+      Math.floor(x*c.width/c.clientWidth),Math.floor(y*c.height/c.clientHeight),1,1).data[3];
+    return [0,256].map(k=>pixel(x0+dx*(k+.5),y0+dx*1.5)>0);
+  }));
+  assert.deepEqual(edges,[[false,false],[true,true]]);
   await click('lab-go-map');await click('lab-find');
   assert.equal(await text('lab-step'),'第 21 步');
   await click('back');assert.equal(await text('lab-step'),'第 20 步');

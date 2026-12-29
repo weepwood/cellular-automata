@@ -117,6 +117,12 @@
     }
     setup() {
       const {id,spec,config}=this.study;
+      if(!spec.group)for(const {key} of this.views) {
+        $('side-'+key).querySelector('small').textContent=key==='a'?'基准':'可调';
+        const why=el('herd-why-'+key);
+        why.hidden=true;
+        why.textContent='';
+      }
       $('question').textContent=spec.title;
       $('label').textContent='B · '+spec.label;
       $('help').textContent=spec.help;
