@@ -61,6 +61,18 @@ module.exports = async function flows(page) {
   assert.equal(glider.gen,4);
   assert.equal(glider.pop,5);
   await range('zoom',40);
+  await page.evaluate(()=>{
+    window.inputEvents = [];
+    for (const type of ['pointerdown','pointermove','pointerup','click']) {
+      window.addEventListener(type,e=>{
+        if (type==='pointermove' && !e.buttons) return;
+        window.inputEvents.push([type,e.target.id,e.pointerType,e.button,e.buttons,e.isPrimary,
+          e.clientX,e.clientY,app.panMode,app.renderer.eventToCell(e)]);
+        if (window.inputEvents.length>15) window.inputEvents.shift();
+      },true);
+    }
+  });
+  const origin=await cell(40,25);
   await click('pan');
   await page.mouse.move(...await cell(40,25));
   await page.mouse.down();
@@ -69,9 +81,17 @@ module.exports = async function flows(page) {
   await click('pan');
   assert.deepEqual(await read(),glider);
   const point=await cell(37,22);
-  await page.mouse.click(...point);
-  assert.equal((await read()).data[22*80+37],1);
-  await page.mouse.click(...point);
+  const shifted=await cell(40,25);
+  const press=async () => {
+    await page.mouse.move(...point);
+    await page.mouse.down();
+    await page.mouse.up();
+  };
+  await press();
+  const diagnostic=await page.evaluate(()=>JSON.stringify(window.inputEvents));
+  assert.equal((await read()).data[22*80+37],1,diagnostic);
+  assert.ok(shifted[0]>origin[0] && shifted[1]>origin[1],diagnostic);
+  await press();
   await resize(720,900);
   await resize(900,540);
   await click('apply-size');

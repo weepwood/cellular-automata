@@ -52,7 +52,7 @@ async function main() {
     context = await instance.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true });
     const page = await context.newPage();
     const errors = [];
-    page.on('pageerror', err => errors.push(err.message));
+    page.on('pageerror', err => { console.error(err); errors.push(err.message); });
     page.on('requestfailed', req => errors.push(req.url()));
     page.setDefaultTimeout(6000);
     console.log(engine, context.browser()?.version());

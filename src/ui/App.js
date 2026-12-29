@@ -107,23 +107,31 @@
     bindPointer() {
       const canvas = this.renderer.canvas;
       canvas.onpointerdown = e => {
-        if (this.drag || !e.isPrimary || (e.button !== 0 && e.button !== 1)) return;
+        if (!e.isPrimary || (e.button !== 0 && e.button !== 1)) return;
+        if (this.drag && this.drag.id !== e.pointerId) return;
         const pan = this.panMode || e.shiftKey || e.button === 1;
         const { x, y } = this.renderer.eventToCell(e);
         const grid = this.automaton.grid;
         if (!pan && !grid.inBounds(x, y)) return;
         this.dismissStart();
         this.drag = { id: e.pointerId, pan, cx: e.clientX, cy: e.clientY, x, y, value: grid.get(x, y) ? 0 : 1 };
-        canvas.setPointerCapture(e.pointerId);
+        // 鼠标在窗口层结束拖拽。触摸和笔单独捕获，避免离开画布后中断。
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+          canvas.setPointerCapture(e.pointerId);
+        }
         if (!pan) {
           this.edit();
           grid.set(x, y, this.drag.value);
           this.render();
         }
       };
-      canvas.onpointermove = e => {
+      window.addEventListener('pointermove', e => {
         const d = this.drag;
         if (!d || d.id !== e.pointerId) return;
+        if (e.pointerType === 'mouse' && !e.buttons) {
+          this.drag = null;
+          return;
+        }
         if (d.pan) {
           this.renderer.pan(e.clientX - d.cx, e.clientY - d.cy);
           d.cx = e.clientX;
@@ -137,9 +145,12 @@
           d.y = y;
         }
         this.render();
-      };
+      });
       const end = e => { if (this.drag?.id === e.pointerId) this.drag = null; };
-      canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = end;
+      window.addEventListener('pointerup', end, true);
+      window.addEventListener('pointercancel', end, true);
+      window.addEventListener('blur', () => { this.drag = null; });
+      canvas.onlostpointercapture = end;
     }
 
     dismissStart() { $('start').hidden = true; }
