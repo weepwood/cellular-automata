@@ -23,7 +23,8 @@
     bind() {
       this.recipes=new CA.Recipes(this);
       this.selections=new Map();
-      for(const [id,spec] of CA.models) {
+      for(const id of ['fish','birds','eca','map']) {
+        const spec=CA.models.get(id);
         const b=button($('nav'),spec.name,()=>this.open(id));
         b.id='lab-go-'+id;
         this.selections.set(id,b);
@@ -59,10 +60,14 @@
       for(let bit=7;bit>=0;bit--){
         button($('bits'),'',()=>this.update({b:this.study.config.b^(1<<bit)}));
       }
-      this.narrow=window.matchMedia('(max-width: 700px)');
+      this.flocks=new CA.FlockControls(this);
+      for(const key of ['a','b'])el('plot-open-'+key).onclick=()=>this.dialog('charts');
+      this.chartObserver=new ResizeObserver(()=>{if(this.modal==='charts')CA.diagnostics(this.study);});
+      this.chartObserver.observe(el('plot-time'));
+      this.narrow=window.matchMedia('(max-width: 540px), (max-width: 700px) and (min-height: 481px)');
       this.narrow.addEventListener('change',()=>{if(this.active)this.layout(this.narrow.matches?'b':'both');});
     }
-    open(id=this.study?.id||'eca') {
+    open(id=this.study?.id||'fish') {
       if(!this.recipes)this.bind();
       const app=this.app;
       app.pause();
@@ -100,10 +105,12 @@
     }
     install(s,t) {
       this.app.pause();
+      this.target=null;
       this.study=s;
       this.sessions.set(s.id,s);
       this.pick=null;
       this.note='';
+      this.flocks.setup();
       this.setup();
       this.seek(t);
       this.layout(this.visible);
@@ -142,6 +149,7 @@
     }
     layout(key) {
       this.visible=key;
+      this.flocks.gestures.forEach(g=>g.points.clear());
       for(const k of ['a','b','both'])$(k).setAttribute('aria-pressed',String(k===key));
       for(const {key:k} of this.views)$('side-'+k).hidden=key!=='both'&&k!==key;
       this.draw();
@@ -153,13 +161,13 @@
       this.draw();
     }
     tick() {
-      if(this.target==null)return false;
+      if(this.target==null||this.modal)return false;
       if(this.study.seek(this.target,9))this.target=null;
       return true;
     }
     prepare() {
       this.target=null;
-      if(this.study.t===this.study.spec.limit)this.study.seek(0);
+      if(this.study.t===this.study.spec.limit)this.seek(0);
     }
     advance(action) {
       const s=this.study;
@@ -192,10 +200,11 @@
       $('clock').value=this.target??t;
       el('back').disabled=t===0;
       el('btn-step').disabled=t>=spec.limit;
-      $('find').textContent=id==='map'?'B 首次分离':'定位首差';
+      if(!spec.group)$('find').textContent=id==='map'?'B 首次分离':'定位首差';
       $('hint').textContent=this.target!=null?'正在重算至第 '+this.target+' 步…':
         this.note||(id==='eca'&&s.diff&&s.diff.t<=t?'第 '+s.diff.t+' 步首次不同，点格子查看上一行。':
         id==='map'?'实线与白色虚线只差千万分之一。距离超过 0.01 时标记分离。':spec.guide);
+      if(spec.group)return this.flocks.draw(s);
       this.views.forEach(({key,canvas,curve},i)=>{
         if($('side-'+key).hidden)return;
         $('cap-'+key).textContent=spec.label+' '+fmt(s.params[i],spec);
@@ -207,16 +216,21 @@
     }
     dialog(name) {
       this.app.pause();
+      // 打开面板时固定已展示的逻辑步，避免保存期间游标漂移。
+      if(this.target!=null){this.target=null;this.draw();}
       this.modal=name;
-      for(const tab of ['settings','catalog','storage'])$(tab).hidden=tab!==name;
-      $('heading').textContent={settings:this.study.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',storage:'保存与恢复配方'}[name];
+      if(name==='settings')this.flocks.settings();
+      for(const tab of ['settings','catalog','storage','charts'])$(tab).hidden=tab!==name;
+      $('heading').textContent={settings:this.study.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',storage:'保存与恢复配方',charts:this.study.spec.name+' · 指标对照'}[name];
       if(name==='storage')this.recipes.attempt(()=>this.recipes.refresh());
       $('dialog').showModal();
       $('dialog').scrollTop=0;
       if(name==='catalog')this.catalog();
+      if(name==='charts')CA.diagnostics(this.study);
     }
     close() {
       this.modal=null;
+      cancelAnimationFrame(this.previewFrame);
       this.recipes.clear();
       $('dialog').close();
     }
@@ -224,13 +238,28 @@
       const list=$('catalog');
       list.replaceChildren();
       button(list,'返回元胞棋盘 · 二维、三维与规则对照',()=>{this.close();this.leave();});
-      for(const [id,spec] of CA.models) {
+      for(const id of ['fish','birds','eca','map']) {
+        const spec=CA.models.get(id);
         const b=button(list,'',()=>{this.close();this.open(id);});
         const c=document.createElement('canvas'),label=document.createElement('span');
         label.textContent=spec.name+'　'+spec.title;
         b.append(c,label);
-        const s=new CA.Study(id);s.seek(120);
-        CA.plots.draw(c,s,1);
+        const s=new CA.Study(id);
+        const draw=()=>spec.group?CA.flockScene.draw(c,s,0):CA.plots.draw(c,s,1);
+        // 同时只运行当前卡片，绝不推进用户的实验。
+        s.seek(spec.group?30:120);draw();
+        const preview=()=>{
+          if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+          cancelAnimationFrame(this.previewFrame);
+          let t=0,last=0;
+          const move=ts=>{
+            if(this.modal!=='catalog'||(!b.matches(':hover')&&document.activeElement!==b))return;
+            if(ts-last>=50){last=ts;s.seek(t++);draw();}
+            if(t<=120)this.previewFrame=requestAnimationFrame(move);
+          };
+          this.previewFrame=requestAnimationFrame(move);
+        };
+        b.onfocus=b.onpointerenter=preview;
       }
     }
   }

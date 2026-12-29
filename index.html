@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 元胞实验台 v0.8</title>
+  <title>秩序与混沌 · 元胞实验台 v0.9</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
 </head>
 <body>
   <header id="header">
     <h1><svg width="23" height="23" viewBox="0 0 26 26" aria-hidden="true"><path fill="currentColor" d="M9 0h8v8H9zM18 9h8v8h-8zM0 18h8v8H0zM9 18h8v8H9zM18 18h8v8h-8z"/></svg><span>秩序与混沌</span></h1>
-    <button id="open-lab">探索</button>
+    <button id="open-lab" title="探索鱼群、鸟群与混沌实验">探索<span>群体与混沌</span></button>
     <nav class="tabs" aria-label="观察方式">
       <button id="mode-flat" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> 2D</button>
       <button id="mode-space" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg> 3D</button>
@@ -95,7 +95,8 @@
     </div>
     <div id="lab" hidden>
       <div class="lab-top">
-        <button id="lab-home" title="返回元胞棋盘"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h5v5h-5zM17 9h5v5h-5zM3 16h5v5H3zM10 16h5v5h-5zM17 16h5v5h-5z"/></svg><span>元胞棋盘</span></button>
+        <span id="lab-name">秩序与混沌</span>
+        <button id="lab-home" aria-label="返回元胞棋盘" title="返回元胞棋盘"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h5v5h-5zM17 9h5v5h-5zM3 16h5v5H3zM10 16h5v5h-5zM17 16h5v5h-5z"/></svg><span>元胞棋盘</span></button>
         <nav id="lab-nav" aria-label="实验切换"></nav>
         <div class="lab-tools">
           <button id="lab-list">实验库</button>
@@ -106,6 +107,24 @@
       </div>
       <div class="lab-line">
         <h2 id="lab-question"></h2>
+      <div id="herd-tools" hidden>
+        <div class="tabs" id="herd-modes">
+          <button id="herd-watch" title="点选个体，查看邻居和转向"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>观察</button>
+          <button id="herd-pulse" title="在两组相同坐标施加扰动"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8 6a7 7 0 0 0 0 12m8-12a7 7 0 0 1 0 12M5 3a11 11 0 0 0 0 18M19 3a11 11 0 0 1 0 18"/></svg>惊扰</button>
+        </div>
+        <button id="herd-trails" title="显示运动轨迹">尾迹</button>
+        <button id="herd-fit" title="恢复视角和缩放">适应</button>
+        <button id="herd-undo" title="撤回惊扰" aria-label="撤回惊扰" hidden>撤回<span>惊扰</span></button>
+        <button id="herd-detail" title="查看同一个体与邻域">追踪</button>
+        <button id="herd-settings">参数</button>
+      </div>
+      <div id="herd-inspector" hidden>
+        <button id="herd-prev" aria-label="上一只">‹</button>
+        <span id="herd-id"></span>
+        <button id="herd-next" aria-label="下一只">›</button>
+        <span id="herd-legend"><i>避让</i><i>对齐</i><i>靠拢</i><i>下一步</i></span>
+        <button id="herd-unselect" aria-label="关闭追踪">关闭</button>
+      </div>
         <div class="tabs" id="lab-views" aria-label="画面布局">
           <button id="lab-both">并排</button><button id="lab-a">A</button><button id="lab-b">B</button>
         </div>
@@ -114,12 +133,14 @@
         <div class="lab-view" id="lab-side-a">
           <div class="lab-cap"><b>A</b><span id="lab-cap-a"></span><small>基准</small></div>
           <div class="lab-scene"><canvas tabindex="0" aria-label="A 组画面" id="lab-canvas-a"></canvas></div>
-          <div class="lab-data"><span id="lab-data-a"></span><canvas id="lab-curve-a" aria-label="指标变化"></canvas></div>
+          <span class="herd-why" id="herd-why-a" hidden></span>
+          <div class="lab-data"><span id="lab-data-a"></span><canvas id="lab-curve-a" aria-label="指标变化"></canvas><button class="plot-open" id="plot-open-a" aria-label="展开群体指标对照" title="指标曲线与轨迹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 14l4-5 4 3 6-7M16 5h4v4"/></svg></button></div>
         </div>
         <div class="lab-view" id="lab-side-b">
           <div class="lab-cap"><b>B</b><span id="lab-cap-b"></span><small>可调</small></div>
           <div class="lab-scene"><canvas tabindex="0" aria-label="B 组画面" id="lab-canvas-b"></canvas></div>
-          <div class="lab-data"><span id="lab-data-b"></span><canvas id="lab-curve-b" aria-label="指标变化"></canvas></div>
+          <span class="herd-why" id="herd-why-b" hidden></span>
+          <div class="lab-data"><span id="lab-data-b"></span><canvas id="lab-curve-b" aria-label="指标变化"></canvas><button class="plot-open" id="plot-open-b" aria-label="展开群体指标对照" title="指标曲线与轨迹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 14l4-5 4 3 6-7M16 5h4v4"/></svg></button></div>
         </div>
       </div>
       <div id="lab-controls">
@@ -133,6 +154,11 @@
         <div id="lab-bits"></div>
         <div id="lab-context">
           <span id="lab-hint"></span>
+          <div id="herd-variants" hidden>
+            <button id="herd-swap" title="换一组随机种子"></button>
+            <button id="herd-example" title="恢复默认参数和起始队列，比较种子 33 与 42"></button>
+            <button id="herd-behavior" title="切换完整规则、关闭凝聚、只对齐、中心绕障"></button>
+          </div>
           <button id="lab-find">定位首差</button>
           <button id="lab-120">到第 120 步</button>
         </div>
@@ -167,9 +193,27 @@
   <dialog id="lab-dialog" aria-labelledby="lab-heading">
     <div class="sheet-title"><h2 id="lab-heading"></h2><button id="lab-close" aria-label="关闭">关闭</button></div>
     <div id="lab-catalog"></div>
+    <div id="lab-charts" hidden>
+      <p id="plot-data-A"></p><p id="plot-data-B"></p>
+      <p id="plot-intro"></p><canvas id="plot-time" aria-label="两组指标时间序列"></canvas>
+      <p id="plot-label"></p><canvas id="plot-phase" aria-label="两组相空间轨迹"></canvas>
+      <p id="plot-explain"></p><p id="plot-events"></p>
+    </div>
     <div id="lab-settings">
       <p id="lab-help"></p>
-      <div id="lab-extra"></div>
+      <div id="lab-extra" hidden>
+        <label>起点 <select id="herd-formation"><option value="ring">环形</option><option value="reverse">反向环形</option><option value="free">随机散布</option><option value="parallel">平行队列</option></select></label>
+        <label>个体数量 <input type="number" id="herd-count" min="16" max="180" inputmode="numeric"></label>
+        <label>随机种子 <input type="number" id="herd-seed" min="0" max="4294967295" inputmode="numeric"></label>
+        <label>靠拢权重 <input id="herd-pull" type="range" min="0" max="2" step=".05"><output for="herd-pull" id="herd-weight"></output></label>
+        <div id="herd-bird-options">
+          <label><input type="checkbox" id="herd-avoid">近距避让</label>
+          <label><input type="checkbox" id="herd-rock">中心绕障</label>
+        </div>
+        <p id="herd-error" role="alert" class="error"></p>
+        <button class="accent" id="herd-apply">应用到两组</button>
+        <p class="hint">点按选中个体，拖动平移，滚轮或双指缩放。追踪时两组按同一编号选中，箭头显示方向。惊扰在两组同时生效，持续 18 步，回看后再次惊扰将改写之后的干预记录。</p>
+      </div>
       <p class="hint">两侧从相同起点运行。修改参数时会暂停，按新规则重新计算到同一步。切换实验会保留进度，刷新前可导出配方。</p>
     </div>
     <div id="lab-storage">
@@ -335,6 +379,11 @@
   <script src="src/lab/Experiments.js"></script>
   <script src="src/lab/Plots.js"></script>
   <script src="src/lab/Recipes.js"></script>
+  <script src="src/lab/Flocks.js"></script>
+  <script src="src/lab/Habitat.js"></script>
+  <script src="src/lab/FlockScene.js"></script>
+  <script src="src/lab/Diagnostics.js"></script>
+  <script src="src/lab/FlockControls.js"></script>
   <script src="src/lab/LabView.js"></script>
   <script src="src/ui/App.js"></script>
 </body>

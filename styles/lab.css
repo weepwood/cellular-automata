@@ -1,4 +1,4 @@
-#open-lab { color:var(--mint); background:#1d3836; border:1px solid #315b52; min-height:34px; padding-inline:13px }
+#open-lab { gap:0; color:var(--mint); background:#1d3836; border:1px solid #315b52; min-height:34px; padding-inline:13px }
 @media(max-width:550px){
   #header h1 { display:none }
   #open-lab { padding:0 6px }
@@ -140,4 +140,143 @@
   #lab-controls #lab-context,#lab-controls:has(#lab-bits:not([hidden])) #lab-context { position:absolute; top:3px; right:6px }
   .in-lab:not(.focus-mode) .transport { grid-template-areas:"clock run"; grid-template-columns:minmax(0,1fr) auto; padding:0 8px; height:42px }
   #lab-restore { display:none }
+}
+/* 群体的画布与棋盘共享操作条。小屏允许只看一侧。 */
+#herd-tools,#herd-inspector,#herd-variants,#herd-legend,#herd-bird-options { display:flex; align-items:center; gap:5px }
+#herd-tools { margin-left:auto }
+#herd-tools button,#herd-inspector button { padding:3px 10px; font-size:13px; color:#c5d4dc; min-height:32px; background:transparent }
+#herd-tools .tabs button { min-height:27px }
+#herd-tools button[aria-pressed=true] { background:#1d3937; color:var(--mint) }
+#herd-variants { margin-left:auto }
+#lab-extra { display:grid; gap:12px; margin-bottom:14px }
+#lab-extra>label { display:flex; gap:14px; align-items:center; white-space:nowrap }
+#lab-extra input[type=number],#lab-extra select { width:58%; margin-left:auto; height:38px; font:inherit; font-size:16px; padding:6px 10px; border-radius:7px; border:1px solid var(--edge); background:#0e151a }
+#lab-extra output { min-width:36px }
+.herd-why { color:#e6f4fd; font-size:13px; padding:6px 12px 0 }
+#lab-boards .lab-view:has(.herd-why:not([hidden])) .lab-data { padding-top:1px; min-height:28px }
+#herd-legend { font-size:12px }
+#herd-legend i {font-style:normal; padding-inline:3px }
+#herd-legend i:nth-child(1) { color:#ff8a78 }
+#herd-legend i:nth-child(2) { color:#69c6ff }
+#herd-legend i:nth-child(3) { color:#8bebad }
+#herd-inspector { font-size:13px }
+#herd-inspector button { background:#1e2b34 }
+#lab.collective .lab-line { flex-wrap:wrap; gap:7px }
+.collective #lab-question { margin-right:auto }
+
+.collective #herd-inspector:not([hidden]) ~ #lab-views { margin-left:auto }
+#lab.collective:has(#herd-inspector:not([hidden])) #lab-question { display:none }
+.collective .lab-cap { background:#111f29 }
+.collective .lab-data { padding-top:5px; padding-bottom:5px }
+.collective .lab-data canvas { width:min(43%,240px) }
+#lab.collective .lab-view { border-color:#304452 }
+.collective #lab-side-b { border-color:#504239 }
+#lab.collective .lab-param { max-width:none }
+#lab.collective #lab-context { border-top:1px solid #25333d; padding-top:6px }
+@media(max-width:1000px){
+  #herd-tools button { padding-inline:7px }
+  #herd-tools { gap:1px }
+  #lab.collective #lab-question {font-size:14px}
+  #herd-legend { gap:0 }
+  #herd-inspector { order:3; width:100%; justify-content:center }
+  #lab.collective:has(#herd-inspector:not([hidden])) #herd-tools { margin:0 }
+}
+@media(max-width:800px) {
+  #lab.collective #lab-question { display:none }
+  #herd-tools {margin:0}
+  #herd-settings {display:none}
+  #lab-nav button { font-size:13px; padding-inline:8px }
+  .lab-tools button { padding-inline:6px }
+}
+@media(max-width:700px) {
+  #lab.collective #lab-boards { flex-direction:column }
+  #lab-nav button { font-size:13px; padding-inline:6px }
+  #lab-hint {display:none}
+  #lab-boards .lab-data canvas { max-width:32% }
+  #lab.collective #lab-context { border:0; padding-top:0; display:flex; justify-content:space-between; position:static }
+  #herd-variants { margin:0 }
+  #herd-tools button { padding-inline:6px; min-height:34px }
+  #herd-undo span {display:none}
+  #herd-tools:has(#herd-undo:not([hidden])) button { padding-inline:4px; font-size:12px }
+  #herd-tools:has(#herd-undo:not([hidden])) { gap:0 }
+  #herd-tools .tabs {gap:0; padding:1px}
+  .lab-top #lab-home {padding:0 5px}
+  #lab-views button { padding-inline:7px }
+  #herd-tools svg {display:none}
+  #herd-inspector {gap:3px}
+  #herd-inspector button { padding:0 8px }
+  #herd-inspector #herd-id,#herd-legend { font-size:12px }
+  #lab-boards .herd-why { padding:4px 8px 0; font-size:12px }
+  #lab-controls button {min-height:34px}
+}
+@media(max-width:374px) {
+  #lab-nav button { padding-inline:4px; font-size:12px }
+  #lab .lab-tools button {padding-inline:4px; font-size:12px}
+  #lab .lab-top { padding-inline:3px }
+  #lab.collective .lab-line { padding-inline:5px; gap:2px }
+  #herd-tools button { padding-inline:4px; font-size:12px }
+  #herd-tools:has(#herd-undo:not([hidden])) button { padding-inline:3px }
+  #lab-views button { padding-inline:5px; min-width:27px }
+  #herd-legend i {padding-inline:2px}
+}
+@media(max-height:480px) {
+  #lab.collective #lab-boards { flex-direction:row }
+  #lab.collective #lab-question { display:none }
+  #lab.collective #lab-controls { display:flex; align-items:center; padding:2px 8px; gap:4px }
+  #lab.collective #lab-context { display:flex; position:static; border:0; padding:0 }
+  #lab.collective .lab-control-row { flex:1 }
+  #lab.collective #lab-presets { display:none }
+  #lab.collective .lab-line { gap:2px }
+  #herd-inspector { order:0; width:auto }
+  #lab.collective:has(#herd-inspector:not([hidden])) #herd-legend {display:none}
+  #lab.collective .herd-why { padding:2px 6px; font-size:11px }
+  #herd-tools { margin:0 }
+  #herd-tools button {min-height:27px; font-size:12px}
+  #lab.collective:has(#herd-inspector:not([hidden])) #herd-detail {display:none}
+}
+#lab-name { font-size:16px; letter-spacing:.045em; font-weight:660; color:#e1f5ef; margin-right:12px }
+.lab-top { justify-content:flex-start }
+.lab-tools { margin-left:auto }
+#lab-home { border-left:1px solid #344449; padding-left:14px }
+#lab-nav { margin-left:14px }
+.plot-open { display:none; min-height:29px; padding:4px 5px; color:#b6cad6; background:transparent }
+.collective .plot-open { display:flex }
+.plot-open svg { width:16px; height:16px }
+.lab-data span { white-space:nowrap }
+.lab-data canvas {margin-left:auto}
+#lab-charts canvas { width:100%; height:clamp(130px,24dvh,220px); background:#0d1921; border-radius:6px }
+#plot-data-A {color:var(--mint)}
+#plot-data-B {color:var(--warm)}
+#lab-dialog #plot-explain {margin-top:12px;color:#b6cad6}
+#lab-settings #lab-help { color:#cee2ed }
+@media(max-width:940px) {
+  #lab-name { display:none }
+  #lab-home { border:0; padding:0 6px }
+  #lab-nav { margin:0 }
+  .lab-top { justify-content:space-between }
+  .lab-tools { margin-left:0 }
+}
+@media(max-width:700px) {
+  #lab.collective .lab-control-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px }
+  #lab.collective #lab-presets { display:none }
+  #lab.collective #lab-context { margin-top:1px }
+  #lab.collective .lab-data { padding-block:1px }
+  #lab.collective.show-hint #lab-hint { display:block; position:absolute; bottom:calc(100% + 115px); left:50%; transform:translateX(-50%); z-index:1; color:white; background:#172832; padding:6px 10px; border-radius:5px; white-space:nowrap; pointer-events:none }
+  #lab.collective.show-hint #lab-context {position:relative}
+  #lab.collective .lab-param {gap:6px}
+}
+@media(max-height:480px) {
+  #lab.collective .lab-data {padding-block:0; min-height:23px}
+  #lab.collective .plot-open {min-height:22px; padding:2px 5px}
+  #lab.collective #lab-context {position:static}
+  #lab.collective.show-hint #lab-hint {display:none}
+  #lab-boards .lab-data span {white-space:normal}
+}
+
+@media(max-width:1120px){#open-lab span{display:none}}
+@media(max-width:700px){
+  #lab.collective.show-hint #lab-hint { bottom:calc(100% + 113px); max-width:95vw; padding:4px 8px }
+}
+@media (max-height:480px) and (max-width:590px) {
+  #lab.collective:has(#herd-inspector:not([hidden])) #herd-fit {display:none}
 }
