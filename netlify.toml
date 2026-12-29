@@ -1,3 +1,8 @@
 [build]
-  command = "echo 'no build step - static site'"
-  publish = "."
+  command = "node tools/build.js"
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

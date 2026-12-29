@@ -58,6 +58,7 @@ const documentStub = {
 
 // ---------- window / globals ----------
 global.window = global;
+Object.defineProperty(global, 'localStorage', { value: {getItem: () => null, setItem() {}} });
 global.document = documentStub;
 global.devicePixelRatio = 2;
 global.innerWidth = 1440;
@@ -105,7 +106,7 @@ try {
   console.log('运行若干帧 OK，代数 =', app.automaton.generation, '存活 =', app.automaton.population);
 
   // 切换规则
-  app.initRule('langton-ant', { turn: 'RL' });
+  app.initRule('langton-ant', { turns: 'RL' });
   for (let t = 176; t <= 360; t += 16) app.loop(t);
   console.log('切换兰顿蚂蚁 OK，代数 =', app.automaton.generation);
 

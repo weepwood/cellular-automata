@@ -1,0 +1,61 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const http = require('node:http');
+const { pathToFileURL } = require('node:url');
+const engine = process.env.BROWSER || 'chromium';
+const browser = require('playwright-core')[engine];
+const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+
+async function test(page, url) {
+  await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
+  await page.waitForFunction(() => !!window.app);
+  await page.goto(url);
+  assert.equal(await page.locator('#rule-select option').count(), 5);
+  assert.equal(await page.locator('#template-select option').count(), 12);
+  await page.selectOption('#template-select', 'b:glider');
+  await page.click('#btn-place');
+  await page.click('#btn-step');
+  assert.equal(await page.textContent('#stat-pop'), '5');
+  assert.equal(await page.textContent('#stat-gen'), '1');
+  console.log('PASS file + HTTP, glider placement and single step');
+}
+
+async function main() {
+  const profile = fs.mkdtempSync(path.join(process.env.AI_BROWSER_PROFILE_ROOT || os.tmpdir(), 'ca-e2e-'));
+  const server = http.createServer((req, res) => {
+    const url = req.url === '/' ? '/index.html' : req.url;
+    const file = path.resolve(root, '.' + url);
+    if (!/^\/(index\.html|version\.json|(?:styles|src)\/[\w./-]+)$/.test(url) ||
+        !file.startsWith(root + path.sep) || !fs.statSync(file, {throwIfNoEntry:false})?.isFile()) {
+      res.writeHead(404).end();
+      return;
+    }
+    const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json' };
+    res.setHeader('Content-Type', mime[path.extname(file)] + '; charset=utf-8');
+    fs.createReadStream(file).pipe(res);
+  });
+  let context;
+  try {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    context = await browser.launchPersistentContext(profile, {
+      headless: true, viewport: { width: 1440, height: 900 }, hasTouch: true,
+      executablePath: process.env.BROWSER_PATH,
+    });
+    const page = context.pages()[0] || await context.newPage();
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.message));
+    page.on('requestfailed', req => errors.push(req.url()));
+    page.setDefaultTimeout(6000);
+    console.log(engine, context.browser()?.version());
+    await test(page, 'http://127.0.0.1:' + server.address().port);
+    assert.deepEqual(errors, []);
+  } finally {
+    if (context) await context.close();
+    server.close();
+    fs.rmSync(profile, { recursive: true, force: true });
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
