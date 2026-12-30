@@ -48,14 +48,15 @@
     function forward(){
       if(maze){
         if(edge)return aim(edge.id);
+        if(s.infinite)return aim(s.goal);
         const list=s.adjacent(),out=list.filter(id=>id>s.at);
         return aim(out.length?out[0]:list[0]);
       }
       if(forest)return Math.abs(p[0])<.01&&p[1]>=0?0:bearing([-p[0],-p[1]]);
-      return hypot(...p)<1e-5?0:aim(0);
+      return s.infinite?0:hypot(...p)<1e-5?0:aim(0);
     }
     function locate(next){
-      if(!forest){r.yaw+=turn(p,next);s.locate(next);}
+      if(!forest){r.yaw+=turn(p,next);next=s.locate(next)??next;}
       p=next;s.record();
     }
     function begin(id){
@@ -83,13 +84,20 @@
         }
         bridge(d*cos(aim(edge.id)-a));
       }else{
+        if(s.infinite){
+          const angle=r.yaw+2*atan2(p[0],1+p[1]),straight=Math.abs(sin(a-r.yaw))<1e-13;
+          locate(s.walkStep(a,d));
+          if(Math.abs(sin(angle))<1e-13&&straight)
+            r.yaw=Math.round(angle/PI)*PI-2*atan2(p[0],1+p[1]);
+          return;
+        }
         const border=tanh((.78*s.v+.36)/2);
         locate(limit(diskStep(p,a,d),border));
       }
     }
     const r={
       constrain(){
-        if(!forest&&!maze){
+        if(!forest&&!maze&&!s.infinite){
           const q=limit(p,tanh((.78*s.v+.36)/2));
           if(q!==p)locate(q);
         }
@@ -99,15 +107,16 @@
       get flying(){return !!flight;},
       get facing(){return maze?(edge?.id??ready()[0]):undefined;},
       get choices(){return maze?s.adjacent():[];},
+      home(){p=s.position;edge=null;flight=null;this.face();},
       arrived(id){
         if(maze)this.stopped=true;
         const q=s.graph.nodes[id];
         if(hypot(q[0]-p[0],q[1]-p[1])>.003){
           const prev=p;
-          for(let i=1;i<=24;i++){p=M.geodesic(prev,q,i/24);s.record();}
+          for(let i=1;i<=24;i++){p=M.geodesic(prev,q,i/24);s.sample?.(p);s.record();}
         }
-        p=q;edge=null;lane=0;flight=null;
-        r.yaw=forward();
+        s.sample?.(q);p=s.arrive?.(id)??q;edge=null;lane=0;flight=null;
+        if(!s.infinite||maze)r.yaw=forward();
       },
       stand(q,a){if(forest){locate(q);this.yaw=a;}},
       heading(c,x,y,size){
@@ -165,7 +174,7 @@
       }
     };
     s.roam=r;s.walk=true;r.face();
-    trail(s,()=>forest?p.map(x=>x/17):p);
+    if(!s.infinite)trail(s,()=>forest?p.map(x=>x/17):p);
   }
   Object.assign(M,{worlds,explore,dist,bearing,diskStep,turn,vector2:vector});
 })(window.MV);

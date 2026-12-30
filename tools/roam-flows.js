@@ -29,7 +29,10 @@ module.exports=async function roamFlows(page,url){
   await page.keyboard.down('w');
   try{await wait(/距主树 12/);}finally{await page.keyboard.up('w');}
   await page.keyboard.press('v');await wait(/主树 13/);await page.keyboard.press('v');await wait(/距主树/);
-  await click('to-city');await wait(/187 座塔/);await tune('range',6);await wait(/379 座塔/);
+  await click('to-city');await wait(/无限城市/);
+  await page.keyboard.press('w');await wait(/里程 (?!0[.]00)/);
+  await click('perspective');await wait(/无限城市/);await click('perspective');
+  await click('space');await wait(/187 座塔/);await tune('range',6);await wait(/379 座塔/);
   await b('stage').focus();
   await page.keyboard.press('d');await wait(/距原点 (?!0[.]00)/);
   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
@@ -38,7 +41,10 @@ module.exports=async function roamFlows(page,url){
   await page.waitForFunction(()=>!document.getElementById('measure').textContent.includes('足迹'));
   assert.ok((await b('measure').textContent()).includes(distance));
   await click('perspective');await click('action');await wait(/距原点 0[.]00/);
-  await click('to-maze');await wait(/站点 00/);
+  await click('to-maze');await wait(/无限迷宫/);
+  await page.keyboard.press('e');await wait(/归途 1 站/);
+  await click('action');await wait(/归途 0 站/);
+  await click('space');await wait(/站点 00/);
   await page.keyboard.press('e');await wait(/站点 01/);
   await click('action');await wait(/站点 00/);
   await page.emulateMedia({reducedMotion:'reduce'});

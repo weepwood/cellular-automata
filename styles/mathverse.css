@@ -201,3 +201,7 @@ header{height:46px}footer{height:49px}
   #trace:hover{background:#4b3623;color:#ffdaaa}
   .traces button:hover{border-color:var(--mint)}
 }
+#space{pointer-events:auto;margin:10px 5px 0 0;font-size:13px;background:#081b2ce0;border-color:#739aab85}
+#space:hover{background:#224759}
+.caption #space:not([hidden])~#trace{display:inline-flex}
+.immersive #space{display:none}

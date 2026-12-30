@@ -27,20 +27,32 @@
   const moving=()=>!!scene?.walk;
   const controls=()=>moving()&&scene.roam?scene.roam:scene;
   const maze=()=>moving()&&hall.key==='maze';
+  const classic=new Map(),modes=new Set();
+  const dual=key=>key==='city'||key==='maze';
+  function endless(h){
+    const city=h.key==='city';
+    return {...h,tune:['可见范围',2,6,1,city?5:3,' 级'],
+      question:city?'朝一个方向走，能到达圆盘边缘吗？':'穿过金色星门，向下一层探索。',
+      hint:city?'点塔基跃迁 · V 返回街面':'点相邻站移动 · 金色门指向更深一层',
+      formula:'ds² = (dx² + dy²) / y²',
+      story:'双曲上半平面分成一排排街区。高度每翻倍，街区的宽度也翻倍。移动时把脚下搬到圆盘中心，逐步生成周围的街道。读数是高度层和该层街区的编号。街面按双曲距离和方向展开，塔高和桥宽是装饰。',
+      try:city?'沿街前进，观察小地图边缘展开成新的塔楼。可见范围只改变远景。回到原点会重新记录足迹。':'沿金色门深入。每站的 01 通往上一层，02 和 03 通往下层，04 横跨两侧。退回一站能沿原路返回。'};
+  }
   let directionKey='';
   function directions(){
     const bar=$('directions');
     bar.hidden=!maze();
     if(!maze()){directionKey='';return;}
     const r=scene.roam;
-    const id=[scene.at,scene.v,r.facing,r.edge?.id].join();
+    const id=[scene.label,scene.at,scene.v,r.facing,r.edge?.id].join();
     if(id===directionKey)return;
     directionKey=id;
     bar.replaceChildren();
-    if(scene.at===12+scene.v)M.add('span','已抵达出口 '+scene.v,'',bar);
+    if(scene.infinite)M.add('span',r.edge?'通道中':'星门','',bar);
+    else if(scene.at===12+scene.v)M.add('span','已抵达出口 '+scene.v,'',bar);
     else M.add('span',r.edge?'通道中':'相邻门','',bar);
     for(const j of r.choices){
-      const button=M.add('button',(j===12+scene.v?'◆ ':j<scene.at?'↩ ':'')+String(j).padStart(2,'0'),'',bar);
+      const button=M.add('button',(j===(scene.goal??12+scene.v)?'◆ ':j===(scene.back??-1)||j<scene.at?'↩ ':'')+String(j).padStart(2,'0'),'',bar);
       button.disabled=!!r.edge&&r.edge.id!==j;
       button.setAttribute('aria-pressed',j===r.facing);
       button.title='穿过 '+j+' 号门';
@@ -76,8 +88,14 @@
   function visit(i,reset=false,draft=null){
     endGesture();
     work=draft;index=i;hall=work?.hall||halls[i];
-    if(reset||!stored.has(i))stored.set(i,M.create(hall));
+    if(!work){
+      if(dual(hall.key)&&!modes.has(i))hall=endless(hall);
+      if(reset||!stored.has(i))stored.set(i,dual(hall.key)&&!modes.has(i)?M.infinite(hall.key==='city'):M.create(hall));
+    }
     scene=work?.scene||stored.get(i);
+    $('space').hidden=!dual(hall.key);
+    $('space').textContent=scene.infinite?'切至经典版':'进入无限版';
+    directionKey='';
     document.title=hall.name+' · Mathverse 数学宇宙博物馆';
     title.textContent=hall.name;
     const stop=route.indexOf(i);
@@ -232,6 +250,13 @@
   $('through').onclick=()=>through();
   $('perspective').onclick=()=>{
     endGesture();scene.roam?.cancel();scene.walk=!scene.walk;if(scene.walk&&scene.graph)scene.locate(scene.roam.p);perspective();
+  };
+  $('space').onclick=()=>{
+    const other=classic.get(index);
+    classic.set(index,scene);stored.delete(index);
+    if(other)stored.set(index,other);
+    if(scene.infinite)modes.add(index);else modes.delete(index);
+    visit(index);
   };
   $('restart').onclick=()=>work?work.reset():visit(index,true);
   $('previous').onclick=()=>work?work.back():go(relative(-1));$('next').onclick=()=>work?work.forward():go(relative(1));

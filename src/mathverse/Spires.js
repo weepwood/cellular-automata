@@ -1,4 +1,4 @@
-/** Tangent-plane view of a finite hyperbolic street network. Height is an artistic encoding. */
+/** Tangent-plane view of a local hyperbolic street network. Height is an artistic encoding. */
 (function(M){
   'use strict';
   const {sin,cos,atan2,PI,hypot,max,min}=Math;
@@ -31,13 +31,13 @@
     const beacon=spot(...v(.16+(.68*((t*.26)%1)),0,.05));
     if(active&&beacon)point(cam.c,beacon[0],beacon[1],min(5,beacon[2]*.05));
   }
-  function tower(cam,base,id,selected,t){
+  function tower(cam,base,id,selected,t,hitId=id,rotation=0){
     const {c,spot,path,local}=cam,[x,y]=base,d=hypot(x,y);
     const H=(id===0?10:3.6+8.8*(.5+.5*sin(812*id))),radius=1.07+.38*cos(id*12);
     const mid=local(x,y,H*.45);
     if(mid[2]< -2||Math.abs(mid[0])>max(0,mid[2])*cam.w/(2*cam.f)+H+2||d<.94)return;
     const col=id===0?gold:selected?mint:[ice,'#98ffe9','#ffbb80','#94bdf8'][id%4];
-    const angle=id*.53,fade=min(1,30/d);
+    const angle=id*.53+rotation,fade=min(1,30/d);
     c.globalAlpha=fade;
     const at=(a,z,r)=>[x+cos(a)*r,y+sin(a)*r,z];
     const tiers=[[0,H*.67,radius],[H*.67,H*.92,radius*.76],[H*.92,H,radius*.49]];
@@ -75,7 +75,7 @@
     const q=spot(x,y,H+.98);
     if(q)point(c,q[0],q[1],min(4,95/d)*(.86+.14*cos(2*t+id)),col);
     const p=spot(x,y,H*.6);
-    if(p)cam.hit(p,id,min(86,max(13,radius*p[2])));
+    if(p)cam.hit(p,hitId,min(86,max(13,radius*p[2])));
     c.globalAlpha=1;
   }
   function arch(cam,a,b,id,active,target,t,r){
@@ -133,7 +133,7 @@
     const {c,spot,path}=cam,maze=r.key==='maze',{nodes,edges}=s.graph;
     const local=nodes.map(n=>M.center(n,r.p)),base=local.map(ground);
     const d=base.map(p=>hypot(...p)),order=base.map((_,i)=>i).sort((i,j)=>d[j]-d[i]);
-    const goal=12+s.v;
+    const goal=s.goal??12+s.v;
     // Segmenting the geodesic before logarithmic projection keeps bends visible off-axis.
     for(const [a,b] of edges){
       const active=maze&&(a===s.at||b===s.at);
@@ -157,10 +157,13 @@
     if(!maze){
       for(const i of order){
         // Keep the road junction clear, with its tower offset towards the block.
-        const [x,y]=base[i],a=i*2.4+PI/2;
-        tower(cam,[x+2.9*sin(a),y+2.9*cos(a)],i,s.at===i,s.t);
+        const [x,y]=base[i],code=s.graph.styles?.[i]??i;
+        const rotation=s.infinite?-2*(atan2(local[i][0],1+local[i][1])+atan2(r.p[0],1+r.p[1])):0;
+        const a=code*2.4+PI/2-rotation;
+        tower(cam,[x+2.9*sin(a),y+2.9*cos(a)],code,s.at===i,s.t,i,rotation);
       }
       r.hits.reverse();
+      if(s.infinite)return s.reading();
       return nodes.length+' 座塔  ·  距原点 '+M.dist(r.p).toFixed(2)+'  ·  足迹 '+s.trail.length;
     }
     for(const i of order){
@@ -179,6 +182,7 @@
       arch(cam,base[g.a],base[g.b],id,g.active,id===goal,s.t,r);
     }
     r.hits.reverse();
+    if(s.infinite)return s.reading();
     if(s.at===goal&&!r.edge)return '抵达出口 '+s.v+'  ·  已穿过 '+(s.route.length-1)+' 道门';
     return '站点 '+String(s.at).padStart(2,'0')+'  ·  距出口 '+M.dist(local[goal]).toFixed(2)+'  ·  前方 '+r.facing+' 号门';
   }

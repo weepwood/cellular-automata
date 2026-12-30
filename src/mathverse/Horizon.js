@@ -7,7 +7,8 @@
   const stars=M.range(1450,()=>[rng()*tau,rng()*1.49,rng()]);
   function horizon(view,s,r){
     const {c,w,h}=view;
-    const forest=r.key==='forest',maze=r.key==='maze',f=min(w*.7,h*.86);
+    const forest=r.key==='forest',maze=r.key==='maze',f=min(w*.7,h*(s.infinite&&maze?.725:.86));
+    const skyYaw=r.yaw+(s.infinite?2*atan2(r.p[0],1+r.p[1]):0);
     const C=cos(r.yaw),S=sin(r.yaw),A=cos(r.pitch),B=sin(r.pitch),eye=forest?1.56:1.32;
     const X=w/2,Y=h/2;
     function local(x,y,z=0){
@@ -40,7 +41,7 @@
     [0,.42,.625,.64,1].forEach((v,i)=>grad.addColorStop(v,colors[i]));
     c.fillStyle=grad;c.fillRect(0,0,w,h);
     for(const [a,b,k] of stars){
-      const v=a-r.yaw,d=cos(v)*cos(b)*A+sin(b)*B;
+      const v=a-skyYaw,d=cos(v)*cos(b)*A+sin(b)*B;
       if(d<.12)continue;
       const x=X+sin(v)*cos(b)*f/d,y=Y-(sin(b)*A-cos(v)*cos(b)*B)*f/d;
       if(x<0||x>w||y>h||y>horizon)continue;
@@ -49,7 +50,7 @@
     }
     c.globalAlpha=1;
     const az=maze?.785:forest?.08:0,alt=forest?.34:maze?.18:.32;
-    const sun=spot(100*sin(az),-100*cos(az),eye+100*alt);
+    const sun=spot(100*sin(az+r.yaw-skyYaw),-100*cos(az+r.yaw-skyYaw),eye+100*alt);
     if(sun){
       const [x,y,k]=sun,d=k*(forest?9:maze?9.4:12.5);
       glow(c,x,y,d*4.6,forest?'#fff39b96':'#ffac728c');
@@ -62,7 +63,7 @@
     for(let j=0;j<3;j++){
       const points=[];
       for(let x=0;x<=w+5;x+=5){
-        const a=r.yaw+atan2(x-X,f/A);
+        const a=skyYaw+atan2(x-X,f/A);
         const ridge=.042+.034*sin(a*9+j)+.024*sin(a*16+j*2)+.012*cos(41*a)+.008*cos(a*151+j);
         points.push([x,horizon-h*((2-j)*.034+ridge)]);
       }
@@ -98,16 +99,16 @@
       for(const [i,j] of s.graph.edges){c.moveTo(...coords[i]);c.lineTo(...coords[j]);}
       c.strokeStyle=maze?'#8ac7dd99':'#6bc9cd60';c.lineWidth=maze?1.45:.75;c.stroke();
       if(maze){
-        const route=s.route;
+        const route=s.route||[];
         if(route.length>1)line(c,route.map(i=>coords[i]),gold,1.5);
         for(const id of s.adjacent())circle(c,...coords[id],3,mint);
-        circle(c,...coords[12+s.v],4.3,gold,'#fff',1);
-      }else point(c,...coords[0],3,gold);
+        circle(c,...coords[s.goal??12+s.v],4.3,gold,'#fff',1);
+      }else if(!s.infinite)point(c,...coords[0],3,gold);
     }else{
       for(const t of s.trees||[])circle(c,...pos([t.x/17,t.y/17]),1.7,'#639889');
       if(s.course)line(c,s.course.map(p=>pos(p.map(x=>x/17))),gold,1.7);
     }
-    line(c,s.trail.map(screen),mint,1.45);
+    line(c,(s.tail||s.trail).map(screen),mint,1.45);
     const [u,v]=forest?pos(loc):[x,y];
     r.heading(c,u,v,10);
     if(maze&&r.edge)point(c,...screen(s.graph.nodes[r.edge.id]),2.6,mint);
