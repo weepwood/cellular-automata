@@ -50,4 +50,23 @@ module.exports=async function exploreFlows(page,url){
   assert.equal(await b('weight').inputValue(),'42');assert.equal(await b('offset').inputValue(),'25');
   await page.emulateMedia({reducedMotion:'no-preference'});
   console.log('PASS unified gallery, infinite gates, weave v3, auto-restore drawing, seed options, garden, forest and remix');
+
+  // Exercise the first frame of a direct entry, including a clock earlier than the resume event.
+  await page.addInitScript(()=>{
+    const raf=requestAnimationFrame.bind(window);
+    window.requestAnimationFrame=callback=>{
+      window.requestAnimationFrame=raf;
+      return raf(()=>callback(0));
+    };
+    Object.defineProperty(window,'localStorage',{configurable:true,get(){throw Error('storage disabled');}});
+  });
+  await page.goto(url+'/mathverse.html#post');
+  await page.locator('#measure').filter({hasText:'少传'}).waitFor();
+  await page.click('#trace');await page.click('#to-drawing');
+  await page.locator('#autosave').filter({hasText:'本地保存失败'}).waitFor();
+  await page.click('#next');await page.click('#to-garden');await page.click('#step');await page.click('#next');
+  const [file]=await Promise.all([page.waitForEvent('download'),page.click('#art-json')]);
+  const record=JSON.parse(fs.readFileSync(await file.path(),'utf8'));
+  assert.deepEqual([record.version,record.source.kind,record.generation],[3,'post',1]);
+  console.log('PASS early animation timestamp, postal route, disabled storage warning and JSON fallback');
 };

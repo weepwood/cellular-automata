@@ -146,7 +146,9 @@
   function tick(time){
     const active=!modal.open&&!document.hidden&&!suspended;
     const running=playing&&active;
-    const dt=Math.min(.08,(time-last)/1000);last=time;
+    // An iframe can resume after the browser has already timestamped this frame.
+    const dt=Math.max(0,Math.min(.08,(time-last)/1000));
+    last=Math.max(last,time);
     if(active&&moving()&&keys.size){controls().travel(dt,keys);dirty=true;}
     if(active&&moving()&&scene.roam?.flying){scene.roam.tick(dt);dirty=true;}
     if(running)advance(dt);
