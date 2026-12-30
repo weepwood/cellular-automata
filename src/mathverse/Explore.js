@@ -169,7 +169,7 @@
         this.hits=[];
         const h=M.horizon(view,s,this);
         const reading=forest?M.grove(h,s,this):M.spires(h,s,this);
-        h.map(s,this);
+        if(!view.preview)h.map(s,this);
         return reading;
       }
     };

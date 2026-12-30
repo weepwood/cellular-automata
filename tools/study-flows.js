@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 module.exports=async function studies(page) {
-  const click=id=>page.click('#'+id);
+  const click=require('./controls')(page);
   const text=id=>page.textContent('#'+id);
   const model=()=>page.evaluate(()=>app.lab.study.export());
   const board=()=>page.evaluate(()=>app.time.export('基线'));

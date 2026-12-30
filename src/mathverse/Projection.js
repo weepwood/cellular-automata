@@ -10,8 +10,21 @@
   }
   M.makers.cube=()=>{
     let axis=0,angle=.56,tilt=.36,start,selected=-1,hits=[];
+    function projectCube(v){
+      return vertices.map(vertex=>{
+        const p=vertex.slice();
+        rotate(p,axis,3,angle);rotate(p,0,2,.64+angle*.23);rotate(p,1,2,tilt);
+        const f=v/(v-p[3]);
+        return [p[0]*f,p[1]*f,p[2]*f];
+      });
+    }
     return {
       light:'#242d55',
+      ink(){
+        const pts=projectCube(this.v),scale=.88/Math.max(...pts.map(p=>hypot(p[0],p[1])));
+        const points=range(16,i=>pts[(i^(i>>1))^Math.max(0,selected)].slice(0,2).map(n=>n*scale));
+        return {kind:'cube',points};
+      },
       advance(dt){angle+=dt*.31;},
       action(){axis=(axis+1)%3;},
       pointer(kind,p){
@@ -27,12 +40,7 @@
         for(let i=0;i<3;i++){
           c.beginPath();c.ellipse(x,y,r,r*.36,PI*i/3,0,tau);c.strokeStyle='#93caff22';c.stroke();
         }
-        const pts=vertices.map(v=>{
-          const p=v.slice();
-          rotate(p,axis,3,angle);rotate(p,0,2,.64+angle*.23);rotate(p,1,2,tilt);
-          const f=this.v/(this.v-p[3]);
-          return [p[0]*f,p[1]*f,p[2]*f];
-        });
+        const pts=projectCube(this.v);
         const scale=r*.88/Math.max(...pts.map(p=>hypot(p[0],p[1])));
         const screen=pts.map(([u,v])=>[x+scale*u,y+scale*v]);
         hits=screen.map(([u,v])=>[(u-x)/r,(v-y)/r]);

@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','lab/Experiments','chaos/Systems'])require('../src/'+file);
-for(const file of ['Core','Guide','Forest','Geometry','Projection','Dynamics','Drawing','Waves','Corridor','Walkway','Explore','Horizon','Grove','Spires','Connections','Artwork'])
+for(const file of ['Core','Guide','Forest','Geometry','Projection','Dynamics','Drawing','Waves','Corridor','Walkway','Explore','Horizon','Grove','Spires','Connections','Artwork','Drafts'])
   require('../src/mathverse/'+file);
 const M=window.MV,{hypot,abs}=Math;
 const close=(x,y,eps=1e-8)=>assert.ok(abs(x-y)<eps,x+' vs '+y);
@@ -273,4 +273,61 @@ test('同一作品恢复相同林间曲线与种子，终点闭合，复位和�
   }
   assert.ok(s.finished);assert.deepEqual(s.roam.p,s.course[0]);
   s.action();assert.equal(s.finished,false);assert.equal(s.trail.length,1);assert.equal(a.encode(),before);
+});
+
+test('投影格雷码与邮路取线可合成，v3 可重新调节，嵌套交织文件有界',()=>{
+  const cube=scene('cube'),post=scene('post');
+  assert.equal(cube.ink().points.length,16);
+  assert.ok(post.ink().points.length>=2);
+  const a=M.voice(cube.ink()),b=M.voice(post.ink());
+  let source=M.weave(a,b,38,21,true);
+  for(let i=0;i<192;i++){
+    for(let j=0;j<2;j++)close(source.points[i][j],.62*a.points[i][j]+.38*b.points[(213-i)%192][j]);
+  }
+  for(let i=0;i<10;i++)source=M.weave(M.voice(source),b,20,i,false);
+  const art=new M.Artwork(source);
+  art.sow(13,10,3,'B36/S23');
+  const text=art.encode(),again=M.Artwork.read(text);
+  assert.ok(Buffer.byteLength(text)<65536);
+  assert.equal(JSON.parse(text).version,3);
+  assert.equal(text,again.encode());
+  assert.deepEqual(again.garden.grid.data,art.garden.grid.data);
+  for(const patch of [{weight:0},{offset:-1},{reverse:1},{a:{kind:'unknown',points:a.points}},{b:null}]){
+    const doc=JSON.parse(text);Object.assign(doc.source,patch);
+    assert.throws(()=>M.Artwork.read(JSON.stringify(doc)));
+  }
+});
+test('草稿可回到未播种的画室与林间相机，可恢复失败且保留其他记录',()=>{
+  let value=null;
+  const shelf=M.shelf(()=>({getItem:()=>value,setItem:(_,v)=>{value=v;}}));
+  const art=new M.Artwork(scene('post').ink());
+  art.drawing.v=36;art.drawing.adjust();art.drawing.original=false;
+  assert.throws(()=>art.encode());
+  shelf.begin();shelf.save(art,'drawing',{},true);
+  const restored=shelf.restore(shelf.rows()[0]).art;
+  assert.equal(restored.drawing.v,36);assert.equal(restored.drawing.original,false);
+  art.sow(11,4,6);const park=M.artForest(art);park.advance(3);park.roam.travel(.1,new Set(['d']));
+  shelf.save(art,'park',{pose:park.pose()},true);
+  const [row]=shelf.rows();
+  const copy=shelf.restore(row);
+  assert.deepEqual(copy.park.pose(),park.pose());assert.equal(copy.art.encode(),art.encode());
+  assert.throws(()=>shelf.restore({...row,pose:{...row.pose,p:[100,12]}}));
+  assert.equal(shelf.rows().length,1);
+  for(let i=0;i<9;i++){shelf.begin();shelf.save(art,'garden',{},true);}
+  assert.equal(shelf.rows().length,6);
+  value='{bad';shelf.begin();assert.match(shelf.save(art,'garden',{},true),/失败/);assert.equal(value,'{bad');
+  assert.deepEqual(shelf.rows(),[]);
+});
+test('浏览器禁用存储、配额不足与多窗口保存冲突不会破坏现有作品',()=>{
+  const art=new M.Artwork(scene('fourier').ink());
+  for(const store of [()=>{throw Error();},()=>({getItem:()=>null,setItem(){throw Error();}})]){
+    const s=M.shelf(store);s.begin();assert.match(s.save(art,'garden',{},true),/失败/);
+  }
+  let v;
+  const backend=()=>({getItem:()=>v,setItem:(_,text)=>{v=text;}});
+  const a=M.shelf(backend),b=M.shelf(backend);
+  a.begin();a.save(art,'garden',{},true);b.begin(a.rows()[0]);
+  art.sow(10,1);a.save(art,'garden',{},true);
+  art.sow(10,2);b.save(art,'garden',{},true);
+  assert.deepEqual(b.rows().map(r=>r.generation),[2,1]);
 });

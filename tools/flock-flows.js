@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 module.exports=async function groups(page){
-  const click=id=>page.click('#'+id);
-  const tap=id=>page.tap('#'+id);
+  const click=require('./controls')(page);
+  const tap=require('./controls')(page,'tap');
   const text=id=>page.textContent('#'+id);
   const done=()=>page.waitForFunction(()=>app.lab.active&&app.lab.target==null);
   const seek=async step=>{

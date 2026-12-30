@@ -33,6 +33,7 @@ test('可见街区有界，城市邻居在换图后保持地标身份和双曲�
 });
 test('迷宫深入 1200 层后依次原路返回，足迹和局部图不会随路程无限增大',()=>{
   const s=M.infinite(false),r=s.roam;
+  const goal=s.goal;s.v=2;s.adjust();assert.equal(s.goal,goal);
   assert.equal(s.choose(7),false);r.through(4,true);assert.equal(s.anchor.k,-1n);
   s.action();assert.deepEqual(s.anchor,home);
   for(let i=0;i<1200;i++)r.through(3,true);

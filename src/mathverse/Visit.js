@@ -87,6 +87,7 @@
   }
   function visit(i,reset=false,draft=null){
     endGesture();
+    if(work&&!draft)M.flush?.();
     work=draft;index=i;hall=work?.hall||halls[i];
     if(!work){
       if(dual(hall.key)&&!modes.has(i))hall=endless(hall);
@@ -115,7 +116,7 @@
     $('workbar').hidden=!work;$('capture').hidden=hall.key!=='pendulum';
     $('journey').setAttribute('aria-pressed',!!work);
     $('trace').hidden=!!work||!(scene.trail||scene.ink);
-    $('trace').lastChild.textContent=scene.ink?'取用画稿':'沿途取线';
+    $('trace').lastChild.textContent=scene.ink?({cube:'连起 16 个顶点',post:'取用邮路'}[hall.key]||'取用画稿'):'沿途取线';
     if(work){
       $('workstage').textContent=work.label;
       $('next').querySelector('span').textContent=work.step;
@@ -160,6 +161,7 @@
         M.circle(c,x,y,9,null,drag?M.gold:M.mint,2);
         M.line(c,[[x-5,y],[x+5,y]],'white');M.line(c,[[x,y-5],[x,y+5]],'white');
       }
+      if(work)M.flush?.(false);
       dirty=false;
     }
     requestAnimationFrame(tick);
@@ -266,20 +268,40 @@
     if(hall.key==='loop'||(work&&hall.key==='garden')||scene.course)setPlaying(false);
     scene.action();update();
   };
-  slider.oninput=()=>set(slider.value);
+  slider.oninput=()=>{set(slider.value);if(work)M.flush();};
   const state=()=>({hall,index,scene,view,work,playing});
   M.bindPanels({go,stored,route,state});
   M.bindJourney({go,visit,state,stored,setPlaying});
   if(embedded){
     const parent=window.parent;
+    document.body.classList.add('embedded');
+    $('home').hidden=false;
+    $('home').onclick=()=>{M.flush();parent.postMessage('mv:home','*');};
+    $('atlas').textContent='数学宇宙';$('atlas').title='展馆导览 (M)';
+    document.querySelector('.brand div').innerHTML='秩序与混沌<small>ORDER &amp; CHAOS</small>';
+    document.addEventListener('keydown',e=>{
+      if(e.key==='/'&&!modal.open&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('home').click();}
+    });
     $('lab').textContent='返回实验台';$('lab').removeAttribute('target');$('lab').href='#';
     $('lab').onclick=e=>{e.preventDefault();parent.postMessage('mv:exit','*');};
     window.addEventListener('message',e=>{
       if(e.source!==parent)return;
-      if(e.data==='mv:pause'){suspended=true;keys.clear();endGesture();}
+      if(e.data==='mv:pause'){M.flush?.();suspended=true;keys.clear();endGesture();}
       if(e.data?.type==='mv:lab')M.labTrace=e.data.trace;
       if(e.data==='mv:atlas')$('atlas').click();
-      if(e.data?.type==='mv:world'&&M.worlds.includes(e.data.key))document.querySelector('[data-world='+e.data.key+']').click();
+      if(e.data?.type==='mv:open'){
+        const key=e.data.key,i=halls.findIndex(h=>h.key===key);
+        if(key==='journey'||key==='resume'){
+          if(document.body.classList.contains('immersive'))focusMode(false);
+          $('journey').click();
+          if(key==='resume')$('resume-work')?.click();
+        }
+        else if(i>=0){
+          if(document.body.classList.contains('immersive'))focusMode(false);
+          go(i);
+          if(M.worlds.includes(key)&&!scene.walk)$('perspective').click();
+        }
+      }
       if(e.data==='mv:resume'){suspended=false;last=performance.now();resize();}
     });
     parent.postMessage('mv:ready','*');

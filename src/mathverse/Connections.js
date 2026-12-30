@@ -25,6 +25,7 @@
     let bridge=[];
     return {
       light:'#182944',
+      ink(){return {kind:'post',points:shortest(this.v-1,bridge).map(i=>nodes[i].slice())};},
       action(){bridge=[];this.t=0;},adjust(){this.t=0;},
       pointer(kind,p){
         if(kind!=='down')return;

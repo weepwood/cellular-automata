@@ -101,11 +101,11 @@
         const scale=max(1,...pts.map(q=>hypot(...q)));
         return pts.map(q=>q.map(v=>v/scale));
       },
-      get goal(){return city?-1:this.adj[1+((style(anchor)+this.v)%2)];},
+      get goal(){return city?-1:this.adj[1+((style(anchor)+1)%2)];},
       get back(){return graph.lookup.get(address(history.at(-1)||home));},
       get label(){
         const code=anchor.k.toString(36);
-        return anchor.l+' / '+(code.length>7?'…'+code.slice(-6):code);
+        return '层 '+anchor.l+' · 街 '+(code.length>7?'…'+code.slice(-6):code);
       },
       reading(){
         return (city?'无限城市':'无限迷宫')+'  ·  '+this.label+'  ·  '+(city?'里程 '+walked.toFixed(2):'归途 '+history.length+' 站');

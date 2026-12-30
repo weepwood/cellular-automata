@@ -21,15 +21,55 @@
     setTimeout(()=>URL.revokeObjectURL(a.href),20000);
   }
   M.bindJourney=({state,go,visit,stored,setPlaying})=>{
-    let art,phase,returnTo,park;
+    let art,phase,returnTo,park,previewOptions;
+    const shelf=M.shelf();
+    let timer;
+    function save(force=true){
+      if(!art)return;
+      if(force){clearTimeout(timer);timer=null;}
+      else{
+        if(!timer)timer=setTimeout(()=>save(),750);
+        return;
+      }
+      const status=shelf.save(art,phase,{returnTo,pose:phase==='park'?park.pose():undefined,
+        preview:phase==='seed'?previewOptions:undefined});
+      if(status)$('autosave').textContent=status;
+    }
+    M.flush=save;
+    window.addEventListener('pagehide',()=>save());
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+    dialog.addEventListener('close',()=>{
+      if(!dialog.open&&(phase==='seed'||phase==='finish')&&state().work){
+        phase=state().hall.key==='fourier'?'drawing':'garden';save();
+      }
+    });
+    function start(source,i){
+      save();shelf.begin();art=new Artwork(source);returnTo=i;draw();
+    }
+    function mix(source,i){
+      M.mixing(M.voice(art.source),M.voice(source),s=>start(s,i),review);
+    }
+    function restore(row){
+      try{
+        const restored=shelf.restore(row);
+        save();art=restored.art;park=restored.park;
+        returnTo=M.halls[row.returnTo]?row.returnTo:index('fourier');
+        shelf.begin(row);setPlaying(false);
+        if(row.stage==='park')walkPark(park);
+        else if(['drawing','seed'].includes(row.stage)){
+          draw();if(row.stage==='seed')seedPreview(row.preview);
+        }else{grow();if(row.stage==='finish')finish();}
+      }catch(e){$('import-error').textContent=e.message;}
+    }
     const input=$('open-work');
     function enter(key,scene,overrides,step,next,back,forward,reset){
       dialog.close();
       const i=index(key);
       visit(i,false,{scene,hall:{...M.halls[i],...overrides},label:step==='尾声'?'线迹森林':'独立作品  ·  '+step,step,next,back,forward,reset});
+      save();
     }
     function leave(){
-      dialog.close();
+      save();dialog.close();
       go(returnTo??index('pendulum'));
     }
     function take(key,s){
@@ -44,43 +84,67 @@
         c.fillStyle=M.mint;c.font='22px system-ui';c.textAlign='center';
         c.fillText('按住 W 前进，再拖动鼠标转个弯',360,161);
       }
-      add('p',usable?source.points.length+' 个采样点。金色虚线连接起点和终点。'+(art?'确认后会替换当前作品。':''):
+      add('p',usable?source.points.length+' 个采样点。金色虚线连接起点和终点。'+(art?'取线会新建一件作品。':''):
         '足迹还太短。换个方向再走一段，让路线勾勒出轮廓。');
       const actions=add('div','','buttons');
       if(usable)button('闭合并送入画室','to-drawing',()=>{
-        art=new Artwork(source);returnTo=index(key);draw();
+        start(source,index(key));
       },actions,true);
+      if(usable&&art)button('与当前作品交织','mix-source',()=>mix(source,index(key)),actions);
       if(!s.ink)button('从脚下重新记录','clear-trail',()=>{s.clearTrail();go(index(key));},actions);
-      button(s.ink?'返回画室':'继续漫游','cancel-capture',()=>go(index(key)),actions,!usable);
+      button(s.ink?'返回展品':'继续漫游','cancel-capture',()=>go(index(key)),actions,!usable);
     }
     function review(){
-      showArt('一条线的旅行');
+      save();showArt('一条线的旅行');
       const row=add('div','','chapters');
-      const sample=art||new Artwork(M.create(M.halls[index('pendulum')]).capture());
+      const rows=shelf.rows();
+      let newest;
+      if(!art&&rows.length){
+        try{newest=shelf.restore(rows[0]).art;}catch{/* An older draft may still be readable. */}
+      }
+      const sample=art||newest||new Artwork(M.create(M.halls[index('pendulum')]).capture());
       const film=M.triptych(sample);
       row.append(film);
-      add('p',art?(phase==='drawing'?'画室草稿已保留，播种后更新第三幅。':'作品已保留，可继续演化或走进这条线生成的森林。'):
+      add('p',art?'选第二条线，再点「与当前作品交织」。可以调整两条线的占比、起点和方向。':newest?'已找到本地草稿。恢复后可继续创作，或带上这条线到其他展馆。':
         '选一段足迹、一笔画稿或双摆轨迹。用旋转的圆重画它，种进花园，再进入沿线生长的森林。');
-      const shelf=add('div','','traces');
-      for(const key of [...M.worlds,'fourier']){
+      const traces=add('div','','traces');
+      for(const key of [...M.worlds,'fourier','cube','post']){
         const s=stored.get(index(key));
         const source=s?.ink?s.ink().points:s?.trail;
         const ok=source?.length>1&&M.resample(source,192);
-        const b=button('', 'source-'+key,()=>ok?take(key,s):go(index(key)),shelf);
+        const b=button('', 'source-'+key,()=>ok?take(key,s):go(index(key)),traces);
         const canvas=add('canvas','','',b);canvas.width=220;canvas.height=100;
         const c=canvas.getContext('2d');
         if(ok){
           M.skyForArt(c,220,100,0);M.sketch(c,source,220,100,M.mint,true);
         }else M.draw(M.create(M.halls[index(key)]),M.frame(canvas,220,100,true));
         add('strong',M.sources[key],'',b);
-        add('small',ok?'取用 '+source.length+' 点':key==='fourier'?'去画一笔 ↗':'去漫游 ↗','',b);
+        add('small',ok?'取用 '+source.length+' 点':key==='fourier'?'去画一笔 ↗':M.worlds.includes(key)?'去漫游 ↗':'去取线 ↗','',b);
       }
-      add('p','每个页面保留一件作品。原展品不变，刷新页面前请导出 JSON。','hint');
       const actions=add('div','','buttons');
-      if(art)button('继续创作','resume-work',()=>phase==='drawing'?draw():phase==='park'?walkPark(park):grow(),actions,true);
-      button(art?'重新取线':'从混沌摆开始','start-work',()=>go(index('pendulum')),actions,!art);
+      if(art)button('继续创作','resume-work',()=>{
+        if(phase==='park')walkPark(park);
+        else if(phase==='drawing')draw();
+        else if(phase==='seed'){draw();seedPreview(previewOptions);}
+        else if(phase==='finish'){grow();finish();}
+        else grow();
+      },actions,true);
+      else if(rows.length)button('恢复上次创作','resume-work',()=>restore(rows[0]),actions,true);
+      if(art?.source.kind==='weave'){
+        const s=art.source;
+        button('重新交织','remix',()=>M.mixing(s.a,s.b,v=>start(v,returnTo),review,s),actions);
+      }
+      button(art?'重新取线':'从混沌摆开始','start-work',()=>go(index('pendulum')),actions,!art&&!rows.length);
       if(M.labTrace)button('截取实验台摆迹','from-lab',()=>capture(M.labTrace),actions);
       button('导入作品','import-work',()=>input.click(),actions);
+      add('p',shelf.error||'本机自动保留最近 6 件作品。跨设备或长期收藏，请另存 JSON。','hint');
+      const list=add('div','','drafts');
+      for(const row of rows){
+        const b=add('button','','',list);
+        b.onclick=()=>restore(row);
+        add('strong',M.sourceName(row.kind)+' · '+M.stages[row.stage],'',b);
+        add('small',row.terms+' 项 · 第 '+row.generation+' 代　'+new Date(row.time).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),'',b);
+      }
       const error=add('div','','warning');error.id='import-error';error.setAttribute('role','alert');
     }
     input.onchange=async()=>{
@@ -90,8 +154,8 @@
         if(f.size>65536)throw Error('请选择不超过 64 KiB 的作品。');
         const restored=Artwork.read(await f.text());
         if(!error.isConnected||!dialog.open)return;
-        if(!state().work)returnTo=state().index;
-        art=restored;grow();
+        save();if(!state().work)returnTo=state().index;
+        shelf.begin();art=restored;grow();
       }catch(e){error.textContent=e.message;}
     };
     function capture(lab=null){
@@ -104,19 +168,20 @@
       const actions=add('div','','buttons');
       let source;
       const accept=button('闭合并送入画室','to-drawing',()=>{
-        art=new Artwork(source);returnTo=i;draw();
+        start(source,i);
       },actions,true);
+      const blend=art&&button('与当前作品交织','mix-source',()=>mix(source,i),actions);
       button('继续观察','cancel-capture',()=>dialog.close(),actions);
       function select(sec){
         source=lab?{...lab,points:lab.points.slice(-1-sec*100)}:scene.capture(sec);
         const {points}=source,c=canvas.getContext('2d');
         M.skyForArt(c,720,318,0);
         const ok=points.length>=5&&M.resample(points,192);
-        accept.disabled=!ok;
+        accept.disabled=!ok;if(blend)blend.disabled=!ok;
         if(ok)M.sketch(c,points,720,318,M.mint,true);
         status.textContent=ok?(lab?'实验台 '+(lab.side?'B':'A'):'薄荷色摆球')+'  ·  实取 '+((points.length-1)/100).toFixed(2)+' 秒  ·  '+points.length+' 点':
           '轨迹还不够长。请先播放双摆，等摆球移动后再截取。';
-        if(art)hint.textContent='确认后将替换上次的创作副本。金色虚线为补齐首尾的线段。';
+        if(art)hint.textContent='取线会新建作品。金色虚线为补齐首尾的线段。';
         [...track.querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',options[i]===sec));
       }
       for(const sec of options)button(sec+' 秒','seconds-'+sec,()=>select(sec),track);
@@ -132,10 +197,11 @@
         try:'金色虚线是闭合后的摆迹。把频率项数从 3 调到 30，观察轮廓和误差的变化。'
       },'02 / 03','预览播种',leave,seedPreview,reset);
     }
-    function seedPreview(){
+    function seedPreview(options=art){
+      phase='seed';
       showArt('03   预览播种');
       const canvas=preview('轮廓映射为离散活格');
-      let copies=art.copies,rule=art.rule;
+      let copies=options.copies,rule=options.rule;
       const shapes=add('div','','path choices'),rules=add('div','','path choices');
       add('span','旋转排布','',shapes);add('span','演化规则','',rules);
       M.symmetries.forEach(n=>button(n===1?'原形':n+' 重','copies-'+n,()=>{copies=n;input.oninput();},shapes));
@@ -143,14 +209,14 @@
       const scale=add('label','','seed-scale');
       scale.append('留边');
       const input=add('input','','',scale);
-      input.id='margin';input.type='range';input.min=3;input.max=26;input.value=art.margin;
+      input.id='margin';input.type='range';input.min=3;input.max=26;input.value=options.margin;
       const value=add('span','','',scale),info=add('p','');
       input.oninput=()=>{
         const margin=Number(input.value),seed=art.preview(margin,copies),c=canvas.getContext('2d');
         for(const b of shapes.querySelectorAll('button'))b.setAttribute('aria-pressed',b.id==='copies-'+copies);
         for(const b of rules.querySelectorAll('button'))b.setAttribute('aria-pressed',b.id==='rule-'+M.rules.indexOf(rule));
         M.skyForArt(c,720,318,2);M.mosaic(c,seed.data,720,318);
-        value.textContent=margin+' 格';
+        value.textContent=margin+' 格';previewOptions={margin,copies,rule};save();
         info.textContent=rule+'  ·  121 × 91  ·  '+seed.count+' 个活格  ·  '+seed.overlap+' 个重复采样点';
       };
       input.oninput();
@@ -180,7 +246,7 @@
       },'尾声','回到作品',back,back,()=>walkPark(M.artForest(art)));
     }
     function finish(){
-      setPlaying(false);showArt('一条线的旅行 · 作品');
+      setPlaying(false);phase='finish';save();showArt('一条线的旅行 · 作品');
       const film=M.triptych(art);film.className='sample';$('content').append(film);
       add('p','沿重建曲线走进森林，树形由这一代的活格决定。导出 JSON 后可以重新进入这座森林。');
       const actions=add('div','','buttons');

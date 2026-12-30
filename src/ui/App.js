@@ -235,7 +235,7 @@
         this.render();
       };
       window.addEventListener('keydown', e => {
-        if (this.lab.modal||$('museum-window').open) return;
+        if (this.lab.modal||$('museum-window').open||$('explore').open||$('lab-nav').matches?.(':popover-open')) return;
         if (e.key==='Escape') {
           if (this.activeTab) this.closeSheet();
           else if (!$('exit-focus').hidden) focus(false);
@@ -442,6 +442,9 @@
     }
 
     loop(ts) {
+      if($('explore').open||$('museum-window').open){
+        this.lastTime=ts;requestAnimationFrame(this.loop);return;
+      }
       let repaint = this.lab.active ? this.lab.tick(ts) : this.spatial.tick(ts);
       if (this.running) {
         this.acc += Math.min(100, Math.max(0, ts - (this.lastTime ?? ts)));

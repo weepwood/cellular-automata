@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 module.exports=async function plane(page){
   await page.setViewportSize({width:1440,height:900});await page.reload();
-  const click=id=>page.click('#'+id);
+  const click=require('./controls')(page);
   const flat=()=>page.evaluate(()=>app.time.export('原盘'));
   const current=()=>page.evaluate(()=>app.plane.world.export());
   await click('patterns-toggle');await page.click('[data-pattern="b:glider"]');await click('btn-step');

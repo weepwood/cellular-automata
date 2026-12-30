@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 module.exports=async function orbit(page){
   await page.setViewportSize({width:1440,height:900});await page.reload();
-  const click=id=>page.click('#'+id);
+  const click=require('./controls')(page);
   const done=()=>page.waitForFunction(()=>app.lab.active&&app.lab.target==null,null,{timeout:30000});
   const read=()=>page.evaluate(()=>app.lab.study.export());
   const view=()=>page.evaluate(()=>({...app.lab.flocks.view}));

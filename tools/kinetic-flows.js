@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 module.exports=async function kinetic(page){
   await page.setViewportSize({width:1440,height:900});await page.reload();
-  const click=id=>page.click('#'+id),read=()=>page.evaluate(()=>app.lab.study.export());
+  const click=require('./controls')(page),read=()=>page.evaluate(()=>app.lab.study.export());
   const done=()=>page.waitForFunction(()=>app.lab.active&&app.lab.target==null,null,{timeout:45000});
   const open=async id=>{await click('lab-go-'+id);await done();};
   for(const id of ['traffic','particles']){

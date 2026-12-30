@@ -85,4 +85,5 @@ module.exports=async function museumFlows(page,url){
   }
   console.log('PASS twelve exhibits, guides, planner, custom route and wraparound');
   await require('./roam-flows')(page,url);
+  await require('./explore-flows')(page,url);
 };

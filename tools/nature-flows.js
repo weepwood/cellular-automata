@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 module.exports=async function nature(page){
   await page.setViewportSize({width:1440,height:900});await page.reload();
-  const click=id=>page.click('#'+id);
+  const click=require('./controls')(page);
   const done=()=>page.waitForFunction(()=>app.lab.active&&app.lab.target==null,null,{timeout:45000});
   const read=()=>page.evaluate(()=>app.lab.study.export());
   const active=async id=>{await click('lab-go-'+id);await done();};

@@ -145,6 +145,16 @@
       s.finished=cursor===course.length;
     }
     s.action=()=>{cursor=0;s.roam.pitch=.04;follow(0);s.clearTrail();};
+    s.pose=()=>({cursor,v:s.v,p:s.roam.p,yaw:s.roam.yaw,pitch:s.roam.pitch,walk:s.walk});
+    s.restore=pose=>{
+      if(!pose)return;
+      const {p,yaw,pitch,v,walk}=pose;
+      if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)||hypot(...p)>17.001||
+         ![yaw,pitch,v,pose.cursor].every(Number.isFinite)||Math.abs(pitch)>1.12||v<12||v>48||
+         pose.cursor<0||pose.cursor>course.length||typeof walk!=='boolean')throw Error('森林位置无效');
+      cursor=pose.cursor;s.finished=cursor===course.length;s.v=v;s.walk=walk;
+      s.roam.stand(p,yaw);s.roam.pitch=pitch;s.clearTrail();
+    };
     s.progress=()=>'林间路线 '+Math.floor(100*cursor/course.length)+'%  ·  第 '+art.garden.generation+' 代  ·  种子 '+s.seed;
     s.advance=follow;s.step=1/14;
     s.paint=({c,x,y,r})=>{

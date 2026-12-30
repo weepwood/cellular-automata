@@ -4,15 +4,39 @@
   const W=121,H=91,LIMIT=600;
   const check=ok=>{if(!ok)throw Error('作品的版本、轨迹或参数无效。请使用本馆导出的 JSON。');};
   const integer=(n,l,h)=>Number.isSafeInteger(n)&&n>=l&&n<=h;
-  const sources={forest:'分形森林',city:'双曲城市',maze:'非欧迷宫',loop:'莫比乌斯回廊',fourier:'傅里叶画稿'};
+  const sources={forest:'分形森林',city:'双曲城市',maze:'非欧迷宫',loop:'莫比乌斯回廊',fourier:'傅里叶画稿',cube:'高维投影',post:'邮局路径',weave:'跨馆合奏'};
   const symmetries=[1,2,3,6],rules=['B3/S23','B36/S23','B2/S'];
+  const validPoints=points=>points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.hypot(...p)<=2.00001);
+  // Two closed loops share an arc-length clock. Store just these samples to keep nested mixes bounded.
+  function weave(a,b,weight=50,offset=0,reverse=false){
+    check(integer(weight,5,95)&&integer(offset,0,191)&&typeof reverse==='boolean');
+    for(const line of [a,b]){
+      check(line&&typeof line.kind==='string'&&(line.kind==='pendulum'||Object.hasOwn(sources,line.kind)));
+      check(Array.isArray(line.points)&&line.points.length===192&&validPoints(line.points)&&M.resample(line.points,192));
+    }
+    const points=a.points.map((p,i)=>p.map((x,j)=>{
+      const y=b.points[(192+offset+(reverse?-i:i))%192][j];
+      return x+(y-x)*weight/100;
+    }));
+    check(M.resample(points,192));
+    const copy=s=>({kind:s.kind,points:s.points.map(p=>p.slice())});
+    return {kind:'weave',a:copy(a),b:copy(b),weight,offset,reverse,points};
+  }
+  function voice(source){
+    return {kind:source.kind||'pendulum',points:M.resample(source.points,192)};
+  }
   function validate(source){
+    if(source?.kind==='weave'){
+      const {a,b,weight,offset,reverse}=source;
+      check([weight,offset,reverse].every(v=>v!==undefined));
+      return weave(a,b,weight,offset,reverse);
+    }
     const {points,angle,end}=source||{};
     const ink=source?.kind!==undefined;
     check(Array.isArray(points)&&integer(points.length,ink?2:5,ink?600:801));
     if(ink)check(typeof source.kind==='string'&&Object.hasOwn(sources,source.kind));
     else check(Number.isFinite(angle)&&Math.abs(angle)<=180&&Number.isFinite(end)&&end+1e-8>=(points.length-1)/100&&end<1e8);
-    check(points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.hypot(...p)<=2.00001));
+    check(validPoints(points));
     check(M.resample(points,192));
     return {points:points.map(p=>p.slice()),...(ink?{kind:source.kind}:{angle,end})};
   }
@@ -66,10 +90,10 @@
       this.margin=margin;this.terms=this.drawing.v;
       this.garden.seed(this.seed.data,gen);
     }
-    encode(){
-      check(this.terms===this.drawing.v);
-      const format=this.source.kind||this.copies!==1||this.rule!==rules[0]?{version:2,copies:this.copies}:{version:1};
-      return JSON.stringify({type:'mathverse-line',...format,source:this.source,
+    encode(draft=false){
+      check(draft||this.terms===this.drawing.v);
+      const format=['weave','cube','post'].includes(this.source.kind)?{version:3,copies:this.copies}:this.source.kind||this.copies!==1||this.rule!==rules[0]?{version:2,copies:this.copies}:{version:1};
+      return JSON.stringify({type:'mathverse-line',...format,source:this.source.kind==='weave'?{...this.source,points:undefined}:this.source,
         closure:'segment',samples:192,terms:this.terms,margin:this.margin,
         rule:this.rule,wrap:true,generation:this.garden.generation,rate:this.garden.v});
     }
@@ -77,7 +101,8 @@
       check(typeof text==='string'&&text.length<=65536);
       let record;
       try{record=JSON.parse(text);}catch{throw Error('JSON 内容不完整。');}
-      check(record?.type==='mathverse-line'&&[1,2].includes(record.version)&&record.closure==='segment'&&record.samples===192);
+      check(record?.type==='mathverse-line'&&[1,2,3].includes(record.version)&&record.closure==='segment'&&record.samples===192);
+      check((record.version===3)===['cube','post','weave'].includes(record.source?.kind));
       if(record.version===1)check(record.rule===rules[0]&&record.copies===undefined&&record.source?.kind===undefined);
       else check(symmetries.includes(record.copies)&&rules.includes(record.rule));
       check(record.wrap===true&&integer(record.rate,1,20));
@@ -131,5 +156,5 @@
     g.addColorStop(0,['#183852','#30294a','#124339'][i]);g.addColorStop(1,'#0a1b29');
     c.fillStyle=g;c.fillRect(0,0,w,h);M.stars(c,w,h,190,i+12);
   }
-  Object.assign(M,{sources,pattern,symmetries,rules,Artwork,fit,rasterize,sketch,mosaic,triptych,skyForArt});
+  Object.assign(M,{weave,voice,sources,pattern,symmetries,rules,Artwork,fit,rasterize,sketch,mosaic,triptych,skyForArt});
 })(window.MV,window.CA);

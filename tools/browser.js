@@ -14,6 +14,11 @@ async function test(page, url) {
   await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
   await page.waitForFunction(() => !!window.app);
   await page.goto(url);
+  await page.waitForSelector('#explore[open]');
+  assert.equal(await page.locator('[data-entry]').count(),28);
+  await page.fill('#find-any','元胞棋盘');
+  await page.click('[data-entry="grid"]');
+  await page.evaluate(()=>{location.hash='grid';});
   if (fs.existsSync(path.join(root, 'version.json'))) {
     const { commit } = await (await page.request.get(url + '/version.json')).json();
     assert.match(commit, /^[a-f0-9]{40}$/);

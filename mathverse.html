@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b151e">
-  <title>数学宇宙博物馆 · Mathverse v0.21</title>
+  <title>数学宇宙博物馆 · Mathverse v0.22</title>
   <link rel="stylesheet" href="styles/mathverse.css">
 </head>
 <body>
@@ -13,6 +13,7 @@
     <svg viewBox="0 0 36 38" aria-hidden="true"><path d="M18 2 33 10.5V28L18 36 3 28V10.5ZM3 10.5 18 19 33 10.5M18 19V36"/><path d="m10 23 8-13 8 13z" stroke="#ffc384"/></svg>
     <div>数学宇宙博物馆<small>MATHVERSE</small></div>
   </div>
+  <button id="home" hidden title="探索所有实验与展馆 (/)">探索</button>
   <button id="atlas" data-icon="map">展馆导览</button>
   <nav class="worlds" aria-label="第一人称漫游">
     <button id="to-forest" data-world="forest" data-icon="tree" title="分形森林">森林</button>
@@ -46,7 +47,7 @@
   <div id="directions" hidden></div>
   <div id="gesture"></div>
   <div id="workbar" hidden>
-    <span id="workstage"></span><button id="leave-work">返回展馆</button>
+    <span id="workstage"></span><small id="autosave" role="status"></small><button id="leave-work">返回展馆</button>
   </div>
   <button id="exit" data-icon="exit" title="退出沉浸 (Esc)" aria-label="退出沉浸"></button>
   <div id="message" role="status"></div>
@@ -89,6 +90,7 @@
 <script src="src/mathverse/Connections.js"></script>
 <script src="src/mathverse/Panels.js"></script>
 <script src="src/mathverse/Artwork.js"></script>
+<script src="src/mathverse/Drafts.js"></script>
 <script src="src/mathverse/Journey.js"></script>
 <script src="src/mathverse/Visit.js"></script>
 </body>

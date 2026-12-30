@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 module.exports=async function growth(page){
-  const click=id=>page.click('#'+id);
+  const click=require('./controls')(page);
   const done=()=>page.waitForFunction(()=>app.lab.active&&app.lab.target==null);
   const read=()=>page.evaluate(()=>app.lab.study.export());
   await page.setViewportSize({width:1440,height:900});

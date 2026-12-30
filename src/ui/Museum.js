@@ -6,7 +6,7 @@
     const frame=document.getElementById('museum-frame');
     const cancel=document.getElementById('museum-cancel');
     const compact=document.getElementById('museum-compact');
-    let ready=false,loaded=false,atlas=false;
+    let ready=false,loaded=false,atlas=false,pending='';
     function send(){
       const target=location.protocol==='file:'?'*':location.origin;
       const post=data=>frame.contentWindow.postMessage(data,target);
@@ -23,18 +23,19 @@
         trace={points:points.reverse(),angle:s.params[side],end:s.t*.04,side};
       }
       post({type:'mv:lab',trace});
+      if(pending){post({type:'mv:open',key:pending});pending='';}
       if(atlas){post('mv:atlas');atlas=false;}
     }
-    const destination=location.hash.match(/^#mathverse(?:\/(loop|forest|maze|city))?$/);
-    const world=destination?.[1];
-    function enter(){
+    const destination=location.hash.match(/^#mathverse(?:\/([a-z]+))?$/);
+    function enter(key){
+      pending=typeof key==='string'?key:'';
       if(panel.open)return;
       app.pause();
       panel.showModal();
       if(!loaded){
         loaded=true;
         if(window.embeddedMuseum)frame.srcdoc=window.embeddedMuseum;
-        else frame.src='mathverse.html'+(world?'#'+world:'');
+        else frame.src='mathverse.html';
       }
       if(ready){send();frame.focus();}
     }
@@ -42,9 +43,11 @@
       if(e.source!==frame.contentWindow||location.protocol!=='file:'&&e.origin!==location.origin)return;
       if(e.data==='mv:ready'){
         ready=true;cancel.hidden=true;
-        if(window.embeddedMuseum&&world)frame.contentWindow.postMessage({type:'mv:world',key:world},'*');
         send();
         if(panel.open)frame.focus();
+      }
+      if(e.data==='mv:home'&&panel.open){
+        panel.close();home.show(true);
       }
       if(e.data==='mv:exit'&&panel.open)panel.close();
     });
@@ -58,6 +61,9 @@
       else loaded=false;
       if(!panel.open)(compact.clientWidth?compact:button).focus();
     };
-    if(destination)enter();
+    const home=CA.mountExplore(app,enter);
+    if(destination)enter(destination[1]);
+    else if(location.hash==='#journey')enter('journey');
+    else if(!location.hash||location.hash==='#explore')home.show(false,false,true);
   };
 })(window.CA);

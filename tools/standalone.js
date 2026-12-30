@@ -23,5 +23,5 @@ if(html.includes('<script src=')||html.includes('rel="stylesheet"'))throw Error(
 const museum=require('./mathverse')('index.html',false,root).replace(/<a id="planner".*?<\/a>/,'');
 const encoded=JSON.stringify(museum).replace(/</g,'\\u003c');
 html=html.replace('</head>',()=>'<script>window.embeddedMuseum='+encoded+'</script></head>');
-fs.writeFileSync(output,html.replace('<body>','<body data-initial="lorenz">'),{flag:'wx'});
+fs.writeFileSync(output,html,{flag:'wx'});
 console.log(output,commit);

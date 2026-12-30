@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 module.exports=async function texture(page){
-  const click=id=>page.click('#'+id);
+  const click=require('./controls')(page);
   const done=()=>page.waitForFunction(()=>app.lab.active&&app.lab.target==null,null,{timeout:30000});
   const read=()=>page.evaluate(()=>app.lab.study.export());
   const download=async id=>{

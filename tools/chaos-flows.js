@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 module.exports=async function chaos(page){
-  const click=id=>page.click('#'+id);
+  const click=require('./controls')(page);
   const ready=()=>page.waitForFunction(()=>app.lab.active&&app.lab.target==null,null,{timeout:30000});
   const read=()=>page.evaluate(()=>app.lab.study.export());
   const c=page.locator('#lab-canvas-b');

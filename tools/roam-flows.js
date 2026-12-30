@@ -11,7 +11,7 @@ module.exports=async function roamFlows(page,url){
     return fs.readFileSync(await d.path());
   };
   await page.goto(url+'/index.html#pendulum');
-  await click('lab-list');await click('lab-museum');
+  await require('./controls')(page)('lab-list');await click('lab-museum');
   const frame=page.frameLocator('#museum-frame');
   await frame.locator('.rooms button').first().waitFor();
   await frame.getByRole('button',{name:'3D 漫游',exact:true}).click();
@@ -20,7 +20,7 @@ module.exports=async function roamFlows(page,url){
   await frame.locator('#measure').filter({hasText:'距主树'}).waitFor();
   await frame.locator('#lab').click();
   await b('museum-window').waitFor({state:'hidden'});
-  await b('lab-go-pendulum').focus();await page.keyboard.press('ArrowRight');
+  await click('pick-study');await b('lab-go-pendulum').focus();await page.keyboard.press('ArrowRight');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-go-flow');
   await page.goto(url+'/mathverse.html#forest');
   await wait(/距主树 13.0/);

@@ -170,7 +170,7 @@ header{height:46px}footer{height:49px}
 }
 @media(max-width:1040px){.worlds svg,#save svg{display:none}.brand small{letter-spacing:.35em}}
 #trace{pointer-events:auto;font-size:13px;min-height:33px;border:1px solid #9370479a;background:#271f19e6;color:var(--gold);margin-top:12px}
-.traces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.traces{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
 .traces button{border-color:var(--edge);padding:0 0 8px;overflow:hidden;display:block;text-align:left}
 .traces canvas{margin-bottom:5px;border-radius:0}
 .traces strong,.traces small{display:block;padding-inline:10px;font-size:13px}
@@ -205,3 +205,41 @@ header{height:46px}footer{height:49px}
 #space:hover{background:#224759}
 .caption #space:not([hidden])~#trace{display:inline-flex}
 .immersive #space{display:none}
+#autosave{font-size:12px;color:var(--mint)}
+.drafts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
+.drafts button{align-items:flex-start;flex-direction:column;gap:5px;border-color:var(--edge);background:#102431}
+.drafts button:hover{border-color:var(--mint)}
+.drafts strong{font-size:13px;color:var(--ink)}
+.drafts small{font-size:11px;color:var(--muted)}
+.traces strong,.traces small{font-size:12px;padding-inline:6px}
+.art .choices span{width:auto}
+@media(max-height:800px){.art .chapters canvas{max-height:20vh}.traces small{font-size:11px}}
+.embedded header{height:48px;background:#0b1420}
+.embedded .brand{order:-5;font-size:15px;letter-spacing:.045em;border:none;padding:0 14px 0 0;margin:0}
+.embedded .brand small{font:9px ui-monospace,monospace;letter-spacing:.09em}
+.embedded #home{order:-4}
+ .embedded #lab{order:-3;gap:0;padding-inline:10px}
+.embedded .brand svg{width:25px}
+.embedded footer .spacer{display:block}
+
+.embedded #atlas{order:-2}
+.embedded #journey{order:-1}
+.embedded #atlas,.embedded #journey{color:#c0d5dc}
+.embedded #atlas,.embedded.creating #journey{background:#15302f;color:var(--mint)}
+.embedded.creating #atlas{background:none;color:#becfdb}
+.embedded header :is(button,a){min-height:32px;font-size:13px;padding:5px 10px}
+.embedded .worlds{margin-left:auto}
+.embedded #planner{margin-left:auto}
+.embedded header .spacer{display:none}
+.embedded .walking #guide{height:40px}
+.embedded .caption #trace,.embedded .caption #space{vertical-align:middle}
+.caption #space:not([hidden]),.caption #space:not([hidden])~#trace{display:inline-flex;margin-top:10px}
+.embedded #workbar{font-size:12px}
+@media(max-width:1240px){.embedded header :is(a,button){padding-inline:6px}.embedded .worlds{margin-inline:auto}.embedded .brand{padding-right:6px}}
+@media(max-width:1100px){.embedded #journey svg,.embedded .worlds svg,.embedded #save svg{display:none}}
+@media(min-width:941px) and (max-width:1360px){
+  .walking .caption{max-width:370px}
+  .walking #walkbar button{padding-inline:8px}
+  .walking #guide{padding-inline:8px}
+}
+@media(max-width:1120px){.embedded .brand svg{display:none}.embedded .worlds button{padding-inline:6px}}
