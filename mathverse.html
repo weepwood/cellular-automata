@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b151e">
+  <title>数学宇宙博物馆 · Mathverse</title>
+  <link rel="stylesheet" href="styles/mathverse.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 36 38" aria-hidden="true"><path d="M18 2 33 10.5V28L18 36 3 28V10.5ZM3 10.5 18 19 33 10.5M18 19V36"/><path d="m10 23 8-13 8 13z" stroke="#ffc384"/></svg>
+    <div>数学宇宙博物馆<small>MATHVERSE</small></div>
+  </div>
+  <button id="atlas" data-icon="map">展馆导览</button>
+  <button id="duo" data-icon="duo">双人同行</button>
+  <span class="spacer"></span>
+  <a id="lab" href="index.html#grid" target="_blank" rel="noopener" data-icon="lab">秩序与混沌 ↗</a>
+  <button id="save" data-icon="camera" title="保存纪念照 (PNG)" aria-label="保存纪念照">留影</button>
+  <button id="focus" data-icon="focus" title="沉浸模式 (F)" aria-label="沉浸模式" aria-pressed="false"></button>
+</header>
+<main>
+  <canvas id="stage" tabindex="0" aria-describedby="gesture keys"></canvas>
+  <section class="caption">
+    <div class="eyebrow"><span id="number"></span><i></i><span id="theme"></span></div>
+    <h1></h1><p id="question"></p>
+    <button id="guide" data-icon="book">读懂公式</button>
+  </section>
+  <div class="readout"><span id="measure"></span><div id="formula"></div></div>
+  <div id="gesture"></div>
+  <div class="paired" hidden><b></b><span></span><button id="swap" data-icon="swap">交换角色</button><button id="finish" data-icon="close" aria-label="结束同行"></button></div>
+  <button id="exit" data-icon="exit" title="退出沉浸 (Esc)" aria-label="退出沉浸"></button>
+  <div id="message" role="status"></div>
+</main>
+<footer>
+  <button id="run" title="播放或暂停 (空格)"></button>
+  <button id="step" data-icon="step" title="前进一步 (.)" aria-label="前进一步"></button>
+  <button id="restart" data-icon="reset" title="重置本馆 (R)" aria-label="重置本馆"></button>
+  <div class="tune"><label for="range"></label><input id="range" type="range"><output for="range"></output></div>
+  <button id="action"></button>
+  <span class="spacer"></span>
+  <button id="previous" data-icon="left" title="上一馆 (←)" aria-label="上一馆"></button>
+  <button id="next"><span>下一馆</span><strong></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+</footer>
+<dialog aria-labelledby="heading">
+  <div class="top"><h2 id="heading"></h2><button id="close" data-icon="close" aria-label="关闭"></button></div>
+  <div id="content"></div>
+</dialog>
+<p hidden id="keys">左右键换馆，空格控制播放，句号单步，R 重置，F 沉浸，M 导览。画布获得焦点后，方向键移动十字光标，回车点击，D 切换按住或松开。</p>
+<noscript>请打开浏览器的 JavaScript 功能，再进入展馆。</noscript>
+<script src="src/core/Grid.js"></script>
+<script src="src/lab/Experiments.js"></script>
+<script src="src/chaos/Systems.js"></script>
+<script src="src/mathverse/Core.js"></script>
+<script src="src/mathverse/Guide.js"></script>
+<script src="src/mathverse/Forest.js"></script>
+<script src="src/mathverse/Geometry.js"></script>
+<script src="src/mathverse/Projection.js"></script>
+<script src="src/mathverse/Dynamics.js"></script>
+<script src="src/mathverse/Drawing.js"></script>
+<script src="src/mathverse/Duet.js"></script>
+<script src="src/mathverse/Connections.js"></script>
+<script src="src/mathverse/Panels.js"></script>
+<script src="src/mathverse/Visit.js"></script>
+</body>
+</html>
