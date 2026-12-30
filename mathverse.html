@@ -14,7 +14,9 @@
     <div>数学宇宙博物馆<small>MATHVERSE</small></div>
   </div>
   <button id="atlas" data-icon="map">展馆导览</button>
-  <button id="duo" data-icon="duo">双人同行</button>
+  <button id="walk" data-icon="walk">莫比乌斯回廊</button>
+  <button id="journey" data-icon="path">一条线的旅行</button>
+  <a id="planner" href="mathverse-plan.html" target="_blank" rel="noopener">策展 ↗</a>
   <span class="spacer"></span>
   <a id="lab" href="index.html#grid" target="_blank" rel="noopener" data-icon="lab">秩序与混沌 ↗</a>
   <button id="save" data-icon="camera" title="保存纪念照 (PNG)" aria-label="保存纪念照">留影</button>
@@ -26,10 +28,17 @@
     <div class="eyebrow"><span id="number"></span><i></i><span id="theme"></span></div>
     <h1></h1><p id="question"></p>
     <button id="guide" data-icon="book">读懂公式</button>
+    <div id="walkbar" hidden>
+      <button id="perspective" title="切换视角 (V)">俯瞰全景</button>
+      <button id="face">回正视线</button>
+    </div>
+    <button id="capture" hidden data-icon="path">截取轨迹</button>
   </section>
   <div class="readout"><span id="measure"></span><div id="formula"></div></div>
   <div id="gesture"></div>
-  <div class="paired" hidden><b></b><span></span><button id="swap" data-icon="swap">交换角色</button><button id="finish" data-icon="close" aria-label="结束同行"></button></div>
+  <div id="workbar" hidden>
+    <span id="workstage"></span><button id="leave-work">返回展馆</button>
+  </div>
   <button id="exit" data-icon="exit" title="退出沉浸 (Esc)" aria-label="退出沉浸"></button>
   <div id="message" role="status"></div>
 </main>
@@ -43,6 +52,7 @@
   <button id="previous" data-icon="left" title="上一馆 (←)" aria-label="上一馆"></button>
   <button id="next"><span>下一馆</span><strong></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
 </footer>
+<input type="file" id="open-work" accept=".json" hidden>
 <dialog aria-labelledby="heading">
   <div class="top"><h2 id="heading"></h2><button id="close" data-icon="close" aria-label="关闭"></button></div>
   <div id="content"></div>
@@ -59,9 +69,13 @@
 <script src="src/mathverse/Projection.js"></script>
 <script src="src/mathverse/Dynamics.js"></script>
 <script src="src/mathverse/Drawing.js"></script>
-<script src="src/mathverse/Duet.js"></script>
+<script src="src/mathverse/Waves.js"></script>
+<script src="src/mathverse/Corridor.js"></script>
+<script src="src/mathverse/Walkway.js"></script>
 <script src="src/mathverse/Connections.js"></script>
 <script src="src/mathverse/Panels.js"></script>
+<script src="src/mathverse/Artwork.js"></script>
+<script src="src/mathverse/Journey.js"></script>
 <script src="src/mathverse/Visit.js"></script>
 </body>
 </html>

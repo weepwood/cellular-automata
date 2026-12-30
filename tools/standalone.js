@@ -19,5 +19,9 @@ for(const [type,pattern] of [
   });
 }
 if(html.includes('<script src=')||html.includes('rel="stylesheet"'))throw Error('存在未打包资源');
+// Escape the nested page as text. It is parsed only when the visitor opens the museum.
+const museum=require('./mathverse')('index.html',false,root).replace(/<a id="planner".*?<\/a>/,'');
+const encoded=JSON.stringify(museum).replace(/</g,'\\u003c');
+html=html.replace('</head>',()=>'<script>window.embeddedMuseum='+encoded+'</script></head>');
 fs.writeFileSync(output,html.replace('<body>','<body data-initial="lorenz">'),{flag:'wx'});
 console.log(output,commit);

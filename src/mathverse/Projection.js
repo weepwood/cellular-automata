@@ -9,7 +9,7 @@
     p[i]=u*cos(a)-v*sin(a);p[j]=v*cos(a)+u*sin(a);
   }
   M.makers.cube=()=>{
-    let axis=0,angle=.56,tilt=.36,start;
+    let axis=0,angle=.56,tilt=.36,start,selected=-1,hits=[];
     return {
       light:'#242d55',
       advance(dt){angle+=dt*.31;},
@@ -17,6 +17,10 @@
       pointer(kind,p){
         if(kind==='down')start=[angle,tilt];
         if(kind==='move'){angle=start[0]+p.dx*2;tilt=start[1]-p.dy*2;}
+        if(kind==='up'&&hypot(p.dx,p.dy)<.04){
+          const closest=hits.map(([x,y],i)=>[hypot(x-p.x,y-p.y),i]).sort((a,b)=>a[0]-b[0])[0];
+          selected=closest&&closest[0]<.095&&closest[1]!==selected?closest[1]:-1;
+        }
       },
       paint({c,x,y,r}){
         dial(c,x,y,r,80);
@@ -31,14 +35,22 @@
         });
         const scale=r*.88/Math.max(...pts.map(p=>hypot(p[0],p[1])));
         const screen=pts.map(([u,v])=>[x+scale*u,y+scale*v]);
+        hits=screen.map(([u,v])=>[(u-x)/r,(v-y)/r]);
         for(const [a,b,k] of edges){
+          c.globalAlpha=selected<0||a===selected||b===selected?1:.17;
           const col=a<8?mint:gold;
           if(k===3)c.setLineDash([6,6]);
           else line(c,[screen[a],screen[b]],col+'21',10);
           line(c,[screen[a],screen[b]],k===3?ice+'bd':col,k===3?1.5:2.3);
           c.setLineDash([]);
         }
+        c.globalAlpha=1;
         screen.forEach(([u,v],i)=>point(c,u,v,4.5,i<8?mint:gold));
+        if(selected>=0){
+          circle(c,...screen[selected],12+sin(this.t*3),null,'#fff',1.7);
+          for(let i=0;i<4;i++)circle(c,...screen[selected^(1<<i)],8,null,mint);
+          return '顶点 '+(selected+1)+'  ·  4 个近邻  ·  点击空白取消';
+        }
         return ['XW','YW','ZW'][axis]+' 平面  ·  16 顶点  ·  32 条棱';
       }
     };
@@ -95,7 +107,8 @@
         for(const p of [A,B]){
           point(c,...p,5,gold);circle(c,...p,10+sin(this.t*2),null,gold);
         }
-        const p=screen(chain[Math.floor(this.t*3)%chain.length]);
+        const travel=(this.t*3)%(chain.length-1),i=Math.floor(travel);
+        const p=screen(chain[i].map((q,j)=>q+(chain[i+1][j]-q)*(travel-i)));
         glow(c,...p,24,'#ffffff88');circle(c,...p,3,'#fff');
         c.restore();
         return this.v===0?'端点重合  ·  深度差依然存在':'水平缺口 '+Math.abs((B[0]-A[0])/s).toFixed(2)+' 个投影单位';

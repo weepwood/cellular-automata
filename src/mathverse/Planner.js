@@ -2,7 +2,7 @@
  'use strict';
 const halls=window.MV.halls.map((h,i)=>({...h,num:i+1}));
 const exhibit=document.querySelector('nav a:last-child').getAttribute('href');
-const $=s=>document.querySelector(s), presets=[[1,9,7,8,10,12],[6,5,7,3,4],[1,2,8,11],[10,11,12],halls.map(h=>h.num)];
+const $=s=>document.querySelector(s), presets=[[8,9,2,7,10,12],[6,5,7,3,4],[1,2,8,11],[10,11,12],halls.map(h=>h.num)];
 let chosen=presets[0].slice();
 function el(tag,text,parent){
  const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;
@@ -49,7 +49,7 @@ function render(){
 }
 $('select').onchange=e=>{chosen=presets[e.target.value].slice();render()};
 $('#export').onclick=()=>{
- const items=chosen.map((n,i)=>{const h=halls[n-1];return '## '+(i+1)+'　'+h.name+'\n\n'+[h.question,h.hint,h.try,h.pair].join('\n\n')});
+ const items=chosen.map((n,i)=>{const h=halls[n-1];return '## '+(i+1)+'　'+h.name+'\n\n'+[h.question,h.hint,h.try].join('\n\n')});
  const doc=['# Mathverse · '+$('select').selectedOptions[0].textContent,'[按路线参观]('+$('#visit').getAttribute('href')+')',...items,'## 策展笔记',$('#notes').value.trim()].join('\n\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/markdown;charset=utf-8'}));a.download='Mathverse-我的策展方案.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
  $('#feedback').textContent='已生成路线与笔记。把导出的文件与 '+exhibit+' 放在同一目录即可回访。';

@@ -10,6 +10,7 @@ const browser = require('playwright-core')[engine];
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 
 async function test(page, url) {
+  if(process.env.MUSEUM_ONLY==='1')return require('./museum-flows')(page,url);
   await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
   await page.waitForFunction(() => !!window.app);
   await page.goto(url);
@@ -41,14 +42,15 @@ async function test(page, url) {
   await require('./orbit-flows')(page);
   await require('./kinetic-flows')(page);
   await require('./chaos-flows')(page);
+  await require('./museum-flows')(page,url);
 }
 
 async function main() {
   const profile = fs.mkdtempSync(path.join(process.env.AI_BROWSER_PROFILE_ROOT || os.tmpdir(), 'ca-e2e-'));
   const server = http.createServer((req, res) => {
-    const url = req.url === '/' ? '/index.html' : req.url;
+    const url = req.url === '/' ? '/index.html' : req.url.split('?')[0];
     const file = path.resolve(root, '.' + url);
-    if (!/^\/(index\.html|version\.json|(?:styles|src)\/[\w./-]+)$/.test(url) ||
+    if (!/^\/(index\.html|mathverse(?:-plan)?\.html|version\.json|(?:styles|src)\/[\w./-]+)$/.test(url) ||
         !file.startsWith(root + path.sep) || !fs.statSync(file, {throwIfNoEntry:false})?.isFile()) {
       res.writeHead(404).end();
       return;

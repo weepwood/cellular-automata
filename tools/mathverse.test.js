@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','lab/Experiments','chaos/Systems'])require('../src/'+file);
-for(const file of ['Core','Guide','Forest','Geometry','Projection','Dynamics','Drawing','Duet','Connections'])
+for(const file of ['Core','Guide','Forest','Geometry','Projection','Dynamics','Drawing','Waves','Corridor','Walkway','Connections','Artwork'])
   require('../src/mathverse/'+file);
 const M=window.MV,{hypot,abs}=Math;
 const close=(x,y,eps=1e-8)=>assert.ok(abs(x-y)<eps,x+' vs '+y);
@@ -79,7 +79,7 @@ test('等距点反相相消。合拍后同步度为 1，强耦合能自行收敛
   const sources=[[-.49,0],[.49,0]];
   for(let i=0;i<100;i++)close(M.wave(0,.13*i,sources,Math.PI,i*.29),0);
   const s=scene('sync');
-  s.beat(0);s.beat(1);close(M.order(s.q).R,1);
+  s.q.fill(0);close(M.order(s.q).R,1);
   s.action();s.v=4;s.advance(8);assert.ok(M.order(s.q).R>.95);
 });
 test('任意添加一条联系不会增加最短路，直连终点只需一次',()=>{
@@ -92,4 +92,80 @@ test('参观顺序保留首次选择，忽略无效、重复或不足两站的�
   assert.deepEqual(M.route('forest,fourier,forest,unknown,loop'),[0,8,6]);
   assert.deepEqual(M.route('unknown,post'),[]);
   assert.deepEqual(M.route(null),[]);
+});
+
+test('曲面标架垂直归一，沿半扭转带行走一圈翻面、两圈复原，视角跟随带面',()=>{
+  const {dot,cross}=M.vector;
+  const near=(a,b)=>a.forEach((n,i)=>close(n,b[i]));
+  for(let n=0;n<=4;n++)for(const v of [0,.15,-.15])for(const t of [0,1.7,-.67,9]){
+    const {normal,forward,across,foot}=M.basis(t,v,n);
+    for(const q of [normal,forward,across])close(dot(q,q),1);
+    close(dot(normal,forward),0);close(dot(normal,across),0);close(dot(across,forward),0);
+    const sign=n%2?-1:1;
+    const one=M.basis(t+M.tau,v*sign,n),two=M.basis(t+2*M.tau,v,n);
+    near(foot,one.foot);near(one.normal,normal.map(x=>sign*x));
+    near(foot,two.foot);near(normal,two.normal);
+    const {eye,right,look,up}=M.camera({angle:t,lane:v,v:n,yaw:1.5,pitch:.4});
+    near(eye,foot.map((x,i)=>x+normal[i]*.063));near(cross(right,look),up);
+  }
+});
+test('键盘漫游限制横移和俯仰，视角恢复保留进度，跨近裁面不会发散',()=>{
+  const s=scene('loop');
+  s.travel(2,new Set(['w','a','arrowup','arrowright']));
+  close(s.lane,.165);close(s.pitch,1.34);
+  const angle=s.angle;s.face();close(s.angle,angle);close(s.lane,0);close(s.yaw,0);
+  s.action();close(s.angle,angle+M.tau);
+  s.wheel(120);assert.ok(s.angle<angle+M.tau);
+  const poly=M.clip([[0,0,-1],[1,1,1],[0,1,2]],true);
+  assert.equal(poly.length,4);assert.ok(poly.every(p=>p[2]>=.018&&p.every(Number.isFinite)));
+  assert.deepEqual(M.clip([[1,1,-2],[2,2,-1]],false),[]);
+});
+test('截取最近的摆迹，重建及播种不写回原场景，保存后恢复相同代数并继续',()=>{
+  const source=scene('pendulum'),trace=source.capture(4),original=JSON.stringify(trace);
+  assert.equal(trace.points.length,401);
+  const art=new M.Artwork(trace);
+  source.advance(.12);assert.equal(JSON.stringify(art.source),original);
+  assert.notDeepEqual(source.capture().points,trace.points);
+  const start=art.garden.grid.data.slice();
+  assert.ok(art.seed.count>0);
+  const err=art.drawing.error;
+  art.drawing.v=55;art.drawing.adjust();assert.ok(art.drawing.error<err);
+  const preview=art.preview(17);
+  assert.deepEqual(start,art.garden.grid.data);
+  art.sow(17);assert.deepEqual(preview.data,art.garden.grid.data);
+  assert.equal(art.garden.generation,0);
+  art.garden.advance(7);const saved=art.encode(),copy=M.Artwork.read(saved);
+  assert.equal(copy.garden.generation,42);assert.equal(saved,copy.encode());
+  assert.deepEqual(art.garden.grid.data,copy.garden.grid.data);
+  for(let i=0;i<100;i++){art.garden.advance(.04);copy.garden.advance(.04);}
+  assert.deepEqual(art.garden.grid.data,copy.garden.grid.data);
+  assert.equal(JSON.stringify(trace),original);
+  copy.garden.advance(200);assert.equal(copy.garden.generation,600);
+  copy.garden.action();assert.equal(copy.garden.generation,0);
+});
+test('创作文件拒绝畸形、越界、退化、超大及错误版本，防止无界回放',()=>{
+  const p=scene('pendulum');p.action();
+  assert.throws(()=>new M.Artwork(p.capture()));
+  p.advance(.04);assert.throws(()=>new M.Artwork(p.capture()));
+  p.advance(.36);assert.equal(new M.Artwork(p.capture()).source.points.length,41);
+  const art=new M.Artwork(scene('pendulum').capture(8));
+  assert.equal(art.source.points.length,801);
+  const base=JSON.parse(art.encode());
+  for(const patch of [{terms:0},{margin:null},{generation:601},{generation:-1},{rate:99},{wrap:false},{samples:180},
+    {terms:1.5},{version:2},{type:'other'},{closure:'other'},{rule:'B8/S4'},{source:null},
+    {source:{...base.source,points:Array(10).fill([0,0])}},
+    {source:{...base.source,points:Array(802).fill([0,1])}},
+    {source:{...base.source,points:[[100,0],...base.source.points.slice(1)]}}])
+    assert.throws(()=>M.Artwork.read(JSON.stringify({...base,...patch})));
+  for(const text of ['null','{',' '.repeat(65537)])assert.throws(()=>M.Artwork.read(text));
+  assert.equal(JSON.parse(art.encode()).generation,0);
+});
+test('单人测点与振子交互，展馆和策展内容不含旧的角色控制',()=>{
+  const w=scene('waves');w.pointer('down',{x:.2,y:.4});w.pointer('up',{x:.2,y:.4});
+  assert.deepEqual(w.sources,[[-.49,0],[.49,0]]);
+  const s=scene('sync'),before=s.q.slice();s.pointer('down',{x:0,y:.6});
+  assert.notDeepEqual(s.q,before);close(s.q[47],before[47]);
+  const html=require('./mathverse')();
+  assert.doesNotMatch(html,/双人同行|交换角色|甲先手|乙先手|\.beat\(|A \/ L/);
+  assert.equal(M.halls.some(h=>'pair' in h),false);
 });

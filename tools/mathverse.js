@@ -2,8 +2,9 @@
 // Standalone desktop prototype. Keep the main lab as a sibling to preserve its file origin.
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const read=file=>fs.readFileSync(path.join(root,file),'utf8');
-function pack(lab='index.html',planner=false){
+
+function pack(lab='index.html',planner=false,source=root){
+  const read=file=>fs.readFileSync(path.join(source,file),'utf8');
   if(!/^[\p{L}\p{N}·_. -]+\.html$/u.test(lab))throw Error('请提供实验台的 HTML 文件名');
   let html=read(planner?'mathverse-plan.html':'mathverse.html');
   for(const [tag,re] of [
@@ -21,7 +22,7 @@ function pack(lab='index.html',planner=false){
     const {execFileSync}=require('node:child_process');
     const doc=execFileSync('pandoc',['--from','gfm','--to','html5','--section-divs','docs/Mathverse.md'],
       {cwd:root,encoding:'utf8'}).replaceAll('../mathverse.html#',lab+'#');
-    return html.replace(/<article>.*?<\/article>/,()=>'<article>'+doc+'</article>')
+    return html.replace(/<article>[\s\S]*?<\/article>/,()=>'<article>'+doc+'</article>')
       .replace('href="mathverse.html"',()=>'href="'+lab+'"');
   }
   return html.replace('href="index.html#grid"',()=> 'href="'+lab+'#grid"');

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室 v0.13</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.18</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -13,6 +13,7 @@
 <body>
   <header id="header">
     <h1><svg width="23" height="23" viewBox="0 0 26 26" aria-hidden="true"><path fill="currentColor" d="M9 0h8v8H9zM18 9h8v8h-8zM0 18h8v8H0zM9 18h8v8H9zM18 18h8v8h-8z"/></svg><span>秩序与混沌</span></h1>
+    <button id="museum-compact" aria-haspopup="dialog">数学宇宙</button>
     <button id="open-lab" title="进入上次探索的实验">探索<span>自然规律</span></button>
     <nav class="tabs" aria-label="观察方式">
       <button id="mode-flat" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> 2D</button>
@@ -107,6 +108,7 @@
     <div id="lab" hidden>
       <div class="lab-top">
         <div id="lab-name"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2 28 9v14l-12 7-12-7V9zM4 9l12 7 12-7M16 16v14" stroke="currentColor" stroke-width="1.8"/><path d="m16 7 7 4-7 4-7-4z" fill="currentColor"/><path d="m19 18 6-3.5V21l-6 3.5z" fill="#ffa976"/></svg><strong>秩序与混沌<small>ORDER &amp; CHAOS</small></strong></div>
+        <button id="museum-open" aria-haspopup="dialog" aria-label="数学宇宙博物馆" title="进入 Mathverse 数学宇宙博物馆"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C6-1-2 12 5 16c7 4 8-12 14-8s-2 17-7 4z"/></svg><span>数学宇宙</span></button>
         <button id="lab-home" aria-label="返回元胞棋盘" title="返回元胞棋盘"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h5v5h-5zM17 9h5v5h-5zM3 16h5v5H3zM10 16h5v5h-5zM17 16h5v5h-5z"/></svg><span>元胞棋盘</span></button>
         <nav id="lab-nav" aria-label="实验切换"></nav>
         <div class="lab-tools">
@@ -480,6 +482,11 @@
   <script src="src/lab/LabView.js"></script>
   <script src="src/core/Plane.js"></script>
   <script src="src/ui/PlaneView.js"></script>
+  <dialog id="museum-window" aria-label="数学宇宙博物馆">
+    <iframe title="Mathverse 数学宇宙博物馆" name="mathverse" id="museum-frame"></iframe>
+    <button id="museum-cancel">返回实验台</button>
+  </dialog>
+  <script src="src/ui/Museum.js"></script>
   <script src="src/ui/App.js"></script>
 </body>
 </html>

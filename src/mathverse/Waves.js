@@ -8,7 +8,7 @@
   }
   function waves(){
     const sources=[[-.49,0],[.49,0]];
-    let held,surface,ctx,img,A,B,tag;
+    let probe=[0,0],held,surface,ctx,img,A,B,tag;
     // Separate phase and time. Only moving a source or changing phase rebuilds this grid.
     function field(view,phase){
       const {w,h,x,y,r}=view,W=min(700,Math.round(w)),H=Math.round(W*h/w);
@@ -26,16 +26,13 @@
     return {
       sources,
       action(){this.v=(this.v+180)%360;},
-      beat(i){
-        sources[i][1]+=i===0?-.1:.1;
-        if(Math.abs(sources[i][1])>.89)sources[i][1]=i===0?.8:-.8;
-      },
       pointer(kind,p){
         if(kind==='down'){
           const d=sources.map(([x,y])=>hypot(x-p.x,y-p.y));
-          held=d[0]<d[1]?0:1;
+          held=min(...d)<.133?(d[0]<d[1]?0:1):2;
         }
-        if(held!==undefined)sources[held]=[clamp(p.x),clamp(p.y)];
+        if(held===2)probe=[clamp(p.x),clamp(p.y)];
+        else if(held!==undefined)sources[held]=[clamp(p.x),clamp(p.y)];
         if(kind==='up')held=undefined;
       },
       paint(view){
@@ -55,10 +52,21 @@
         c.setLineDash([3,6]);line(c,pts,'#ffeab388',1.2);c.setLineDash([]);
         pts.forEach(([X,Y],i)=>{
           circle(c,X,Y,18,'#05141c',i?gold:mint,2);
-          c.fillStyle=i?gold:mint;c.font='600 16px system-ui';c.textAlign='center';c.fillText(i?'L':'A',X,Y+6);
+          c.fillStyle=i?gold:mint;c.font='600 16px system-ui';c.textAlign='center';c.fillText(i?'2':'1',X,Y+6);
         });
-        circle(c,x,y,5,null,'#fff');point(c,x,y,2);
-        return '中心位移 '+wave(0,0,sources,phase,t).toFixed(2)+'  ·  波源间距 '+(hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1])/r).toFixed(2);
+        const X=x+probe[0]*r,Y=y+probe[1]*r;
+        circle(c,X,Y,7,null,'#fff');point(c,X,Y,3);
+        const sample=dt=>wave(...probe,sources,phase,t-dt);
+        if(!view.small){
+          const u=w-254,v=68;
+          c.fillStyle='#071222bb';c.fillRect(u-10,v-40,232,83);
+          c.fillStyle='#d0ebf6';c.font='12px system-ui';c.textAlign='left';
+          c.fillText('测点位移  /  三个周期',u,v-21);
+          line(c,[[u,v+9],[u+208,v+9]],'#c9e9ff77');
+          line(c,range(181,i=>[u+208*i/180,v+9-12*sample((180-i)*tau/60)]),mint,1.9);
+          point(c,u+208,v+9-12*sample(0),3,gold);
+        }
+        return '测点位移 '+sample(0).toFixed(2)+'  ·  波源间距 '+(hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1])/r).toFixed(2);
       }
     };
   }
@@ -68,16 +76,18 @@
     return {angle:Math.atan2(v,u),R:hypot(u,v)/q.length};
   }
   function sync(){
-    const rand=random(122),n=48,q=range(n,()=>tau*rand()),omega=range(n,()=>1.1*rand()+.62);
-    let side=0;
-    function pulse(group,a){
-      for(let i=group;i<n;i+=2)q[i]=a;
-    }
+    const rand=random(122),n=48,q=range(n,()=>tau*rand()),omega=range(n,()=>1.1*rand()+.62).sort((a,b)=>a-b);
     return {
       q,light:'#1c2943',
-      beat(i){pulse(i,-PI/2);},
       action(){q.forEach((_,i)=>{q[i]=rand()*tau;});},
-      pointer(kind,p){if(kind==='down'){pulse(side,Math.atan2(p.y,p.x));side=1-side;}},
+      pointer(kind,p){
+        if(kind==='up')return;
+        const target=Math.atan2(p.y,p.x),radius=hypot(p.x,p.y);
+        for(let i=0;i<n;i++){
+          const strength=max(0,1-Math.abs(.39+.012*i-radius)/.2);
+          q[i]+=strength*Math.atan2(sin(target-q[i]),cos(target-q[i]));
+        }
+      },
       advance(dt){
         const steps=Math.ceil(dt*100);
         for(let k=0;k<steps;k++){
@@ -90,12 +100,12 @@
         dial(c,x,y,r);glow(c,x,y,r,'#4388aa32');
         const polar=(d,a)=>[x+d*cos(a),y+d*sin(a)];
         q.forEach((a,i)=>{
-          const d=r*(.39+i*.012),col=i%2?gold:mint;
+          const d=r*(.39+i*.012),col=i>=n/2?gold:mint;
           circle(c,x,y,d,null,col+'1b');
           c.beginPath();c.arc(x,y,d,a-.15-.35*omega[i],a);c.strokeStyle=col+'75';c.lineWidth=2;c.stroke();
           const pos=polar(d,a);
           line(c,[polar(d,a),polar(.34*r,angle)],col+'1b',1);
-          if(i%2){
+          if(i>=n/2){
             const [X,Y]=pos;
             glow(c,X,Y,15,gold+'80');
             line(c,[[X,Y-5],[X+5,Y],[X,Y+5],[X-5,Y]],gold,1,gold);
@@ -107,7 +117,7 @@
         c.textAlign='center';c.fillStyle='#efffff';
         c.font='500 '+r*.155+'px system-ui';c.fillText(Math.round(100*R)+'%',x,y+r*.025);
         if(!small){c.font='14px system-ui';c.fillStyle='#b1c7d9';c.fillText('相位同步度',x,y+r*.14);}
-        return 'A 圆点  ×  24  ·  L 菱形  ×  24  ·  下次点击 '+(side?'L':'A');
+        return '低频圆点  ·  高频菱形  ·  R = '+R.toFixed(3);
       }
     };
   }

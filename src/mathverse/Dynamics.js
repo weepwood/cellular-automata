@@ -27,10 +27,15 @@
     plant(60,45);evolve();
     return {
       grid,light:'#113c3e',
+      get generation(){return gen;},
+      seed(data,generation=0){
+        fraction=gen=0;grid.data.set(data);age.set(data);
+        while(gen<generation)evolve();
+      },
       get step(){return 1/this.v;},
       advance(dt){
         fraction+=dt*this.v;
-        while(fraction>=1-1e-9){evolve();fraction-=1;}
+        while(fraction>=1-1e-9&&gen<(this.limit??Infinity)){evolve();fraction-=1;}
       },
       action(){plant(14+gen%13,10);},
       pointer(kind,p){
@@ -82,6 +87,10 @@
     for(let i=0;i<205;i++)evolve();
     return {
       step:.04,light:'#192747',
+      capture(seconds=4){
+        const points=paths[0].slice(-1-round(seconds*100)).map(([,,x,y])=>[x,y]);
+        return {points,angle:start,end:round(elapsed*100)/100};
+      },
       adjust(){release(this.v);},action(){release(this.v);},
       pointer(kind,p){
         if(kind==='down'){start=round(Math.atan2(p.x,p.y)*180/PI);release(this.v);}

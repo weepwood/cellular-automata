@@ -2,53 +2,6 @@
   'use strict';
   const {line,circle,point,glow,dial,tau,range,gold,mint,ice}=M;
   const {sin,cos,hypot,PI}=Math;
-  function strip(theta,v,n,offset=0){
-    const a=n*theta/2,d=.76+v*cos(a)+offset*sin(a);
-    return [d*sin(theta),d*cos(theta),v*sin(a)+offset*cos(a)];
-  }
-  function loop(){
-    let angle=0,start;
-    return {
-      light:'#1a3047',
-      action(){angle+=tau;},
-      advance(dt){angle+=dt*.38;},
-      pointer(kind,p){
-        if(kind==='down')start=angle;
-        if(kind==='move')angle=start+p.dx*PI;
-      },
-      paint({c,x,y,r}){
-        const proj=([u,v,z])=>[x+r*u,y+r*(.56*v-.8285*z)];
-        const at=(t,v,d)=>proj(strip(t,v,this.v,d));
-        dial(c,x,y,r);
-        const tiles=[];
-        for(let i=0;i<160;i++){
-          const a=tau*i/160,b=tau*(i+1)/160;
-          for(let j=-3;j<3;j++){
-            const l=.075*j,h=l+.075;
-            const [,v,z]=strip((a+b)/2,(h+l)/2,this.v);
-            tiles.push({z:.83*v+.56*z,pts:[at(a,l),at(b,l),at(b,h),at(a,h)],i,j});
-          }
-        }
-        tiles.sort((a,b)=>a.z-b.z);
-        for(const t of tiles){
-          const {pts,i,j,z}=t;
-          const col=j<0?mint:ice;
-          line(c,pts,'#81d8d64d',.65,'hsl('+(j<0?174:201)+' 55% '+(30+z*20)+'%)');
-          if(j===-3||j===2)line(c,j===2?pts.slice(2):pts.slice(0,2),col,1.8);
-          if(i%8===0)line(c,[pts[0],pts[3]],'#e4ecff66',1);
-          if(j===0)line(c,pts.slice(0,2),'#c5fff1',1.2);
-        }
-        const p=at(angle,0),q=at(angle,0,.33);
-        c.setLineDash([5,4]);line(c,[at(0,0),at(0,0,.33)],'#f1fbff',2);c.setLineDash([]);
-        const dir=Math.atan2(q[1]-p[1],q[0]-p[0]);
-        const head=d=>[q[0]-r*.045*cos(dir+d),q[1]-r*.045*sin(dir+d)];
-        line(c,[p,q],gold,3);line(c,[head(.55),q,head(-.55)],gold,2.5);
-        point(c,...p,7,gold);
-        return (angle/tau).toFixed(2)+' 圈  ·  '+(this.v%2?'单侧曲面':'双侧曲面');
-      }
-    };
-  }
-
   const links=[];
   const nodes=range(24,i=>{
     const k=i%4,j=(i-k)/4,a=tau*j/6-PI/2,b=a+PI+k*PI/2;
@@ -72,15 +25,11 @@
     let bridge=[];
     return {
       light:'#182944',
-      action(){bridge=[];},
-      beat(i){
-        if(bridge.length<2)bridge=[1,12];
-        do{bridge[i]=(bridge[i]+1)%24;}while(bridge[i]===bridge[1-i]);
-      },
+      action(){bridge=[];this.t=0;},adjust(){this.t=0;},
       pointer(kind,p){
         if(kind!=='down')return;
         const i=nodes.findIndex(([u,v])=>hypot(u-p.x,v-p.y)<.116);
-        if(i<0)return;
+        if(i<0)return;this.t=0;
         if(bridge.length===2)bridge=[];
         if(i===bridge[0])bridge=[];else bridge.push(i);
       },
@@ -99,7 +48,9 @@
           c.setLineDash([7,6]);line(c,bridge.map(i=>pts[i]),mint,4);c.setLineDash([]);
         }
         const t=(this.t*.95)%(track.length-1),n=Math.floor(t);
-        point(c,...track[n].map((v,k)=>v+(track[n+1][k]-v)*(t-n)),5,gold);
+        const pos=track[n].map((v,k)=>v+(track[n+1][k]-v)*(t-n));
+        point(c,...pos,5,gold);
+        circle(c,...pos,8+sin(this.t*3),null,gold);
         pts.forEach(([X,Y],i)=>{
           const col=i===0?mint:to===i?gold:'#d3edff';
           const s=r*.06;
@@ -120,6 +71,6 @@
       }
     };
   }
-  Object.assign(M,{strip,shortest,links,nodes});
-  Object.assign(M.makers,{post,loop});
+  Object.assign(M,{shortest,links,nodes});
+  Object.assign(M.makers,{post});
 })(window.MV);

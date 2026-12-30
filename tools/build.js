@@ -13,12 +13,13 @@ if (fs.existsSync(target) && fs.readdirSync(target).length) {
   throw Error('请选择空的输出目录，避免混入上一版文件。');
 }
 fs.mkdirSync(target, { recursive: true });
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-for (const [,asset] of html.matchAll(/(?:href|src)="((?:src|styles)\/[\w./-]+)"/g)) {
-  fs.mkdirSync(path.dirname(path.join(target, asset)), { recursive: true });
-  fs.copyFileSync(path.join(root, asset), path.join(target, asset));
+for (const page of ['index.html','mathverse.html','mathverse-plan.html']) {
+  const html=fs.readFileSync(path.join(root,page),'utf8');
+  for (const [,asset] of html.matchAll(/(?:href|src)="((?:src|styles|docs)\/[\w./-]+)"/g)) {
+    fs.mkdirSync(path.dirname(path.join(target,asset)),{recursive:true});
+    fs.copyFileSync(path.join(root,asset),path.join(target,asset));
+  }
+  fs.writeFileSync(path.join(target,page),html.replace('<head>', '<head>\n  <meta name="build-commit" content="' + sha + '">'));
 }
-fs.writeFileSync(path.join(target, 'index.html'),
-  html.replace('<head>', '<head>\n  <meta name="build-commit" content="' + sha + '">'));
 fs.writeFileSync(path.join(target, 'version.json'), JSON.stringify({ commit: sha }) + '\n');
 console.log('Static preview:', target, sha);

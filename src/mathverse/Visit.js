@@ -1,10 +1,11 @@
 (function(M){
   'use strict';
   const $=id=>document.getElementById(id),canvas=$('stage'),slider=$('range');
+  const embedded=window.parent!==window&&window.name==='mathverse';
   const {halls,themes}=M,modal=document.querySelector('dialog'),title=document.querySelector('h1');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const stored=new Map(),number=i=>String(i+1).padStart(2,'0');
-  let view,index=-1,hall,scene,playing=!reduced.matches,dirty=true,paired=false,swapped=false;
+  let view,index=-1,hall,scene,playing=!reduced.matches,dirty=true,work=null,suspended=false;
   const route=M.route(new URLSearchParams(location.search).get('route'));
   function relative(step){
     const n=route.indexOf(index);
@@ -17,16 +18,21 @@
     canvas.width=w*d;canvas.height=h*d;view=M.frame(canvas,w,h);dirty=true;
   }
   function setPlaying(value){
-    playing=value;
+    playing=value;dirty=true;
     $('run').textContent=playing?'暂停':'播放';
     M.icon($('run'),playing?'pause':'play');
   }
-  function pair(){
-    const el=document.querySelector('.paired');
-    el.hidden=!paired;
-    $('duo').setAttribute('aria-pressed',paired);
-    el.querySelector('b').textContent=swapped?'乙先手':'甲先手';
-    el.querySelector('span').textContent=swapped?hall.pair.replace(/[甲乙]/g,k=>k==='甲'?'乙':'甲'):hall.pair;
+  const keys=new Set();
+  modal.addEventListener('close',()=>keys.clear());
+  const moving=()=>hall.key==='loop'&&scene.walk;
+  function perspective(){
+    document.body.classList.toggle('walking',moving());
+    $('walkbar').hidden=hall.key!=='loop';
+    $('face').hidden=!moving();
+    $('perspective').textContent=moving()?'俯瞰全景':'进入回廊';
+    $('walk').setAttribute('aria-pressed',hall.key==='loop');
+    $('gesture').textContent=hall.key==='loop'&&!moving()?'左右拖动绕行 · V 切回第一人称':hall.hint;
+    keys.clear();cursor=null;dirty=true;
   }
   function update(){
     slider.value=scene.v;
@@ -37,11 +43,11 @@
     slider.value=v;
     scene.v=Number(slider.value);scene.adjust?.();update();
   }
-  function visit(i,reset=false){
+  function visit(i,reset=false,draft=null){
     endGesture();
-    index=i;hall=halls[i];
+    work=draft;index=i;hall=work?.hall||halls[i];
     if(reset||!stored.has(i))stored.set(i,M.create(hall));
-    scene=stored.get(i);
+    scene=work?.scene||stored.get(i);
     document.title=hall.name+' · Mathverse 数学宇宙博物馆';
     title.textContent=hall.name;
     const stop=route.indexOf(i);
@@ -50,32 +56,52 @@
     $('theme').textContent=themes[hall.theme];
     $('formula').textContent=hall.formula;$('gesture').textContent=hall.hint;
     $('question').textContent=hall.question;$('action').textContent=hall.action;
-    $('lab').hash=hall.lab;
+    if(!embedded)$('lab').hash=hall.lab;
     $('next').querySelector('strong').textContent=halls[relative(1)].name;
     const [name,min,max,step]=hall.tune;
     Object.assign(slider,{min,max,step});
     document.querySelector('label').textContent=name;
-    $('lab').title='打开秩序与混沌 · '+({snow:'雪晶生长',grid:'元胞棋盘',fire:'萤火同步',traffic:'环路堵车',flow:'流场粒子',pendulum:'双摆',lorenz:'洛伦兹吸引子'})[hall.lab];
+    $('lab').title=embedded?'回到暂停的实验台':'打开秩序与混沌 · '+({snow:'雪晶生长',grid:'元胞棋盘',fire:'萤火同步',traffic:'环路堵车',flow:'流场粒子',pendulum:'双摆',lorenz:'洛伦兹吸引子'})[hall.lab];
     canvas.setAttribute('aria-label',hall.name+'互动区。'+hall.question);
-    cursor=null;swapped=false;pair();update();
+    document.body.classList.toggle('creating',!!work);
+    $('workbar').hidden=!work;$('capture').hidden=hall.key!=='pendulum';
+    $('journey').setAttribute('aria-pressed',!!work);
+    if(work){
+      $('workstage').textContent=work.label;
+      $('next').querySelector('span').textContent=work.step;
+      $('next').querySelector('strong').textContent=work.next;
+      $('number').textContent='创作 '+work.step;$('theme').textContent='一条线的旅行';
+    }
+    $('previous').title=work?'返回上一步':'上一馆 (←)';
+    $('previous').setAttribute('aria-label',$('previous').title);
+    $('restart').title=work?'重置当前创作步骤':'重置本馆 (R)';
+    perspective();update();
   }
   function go(i){
     if(modal.open)modal.close();
-    if(location.hash!=='#'+halls[i].key)location.hash=halls[i].key;
-    if(i!==index)visit(i);
+    if(!embedded&&location.hash!=='#'+halls[i].key)location.hash=halls[i].key;
+    if(work||i!==index)visit(i);
   }
   function fromURL(){
     const match=halls.findIndex(s=>'#'+s.key===location.hash);
     const i=match<0?(route[0]??0):match;
     if(i!==index){modal.close();visit(i);}
   }
-  function advance(dt){scene.t+=dt;scene.advance?.(dt);dirty=true;}
+  function advance(dt){
+    if(work&&scene.generation>=M.Artwork.limit){setPlaying(false);return;}
+    scene.t+=dt;scene.advance?.(dt);dirty=true;
+    if(work&&scene.generation>=M.Artwork.limit)setPlaying(false);
+  }
   function tick(time){
-    const running=playing&&!modal.open&&!document.hidden;
+    const active=!modal.open&&!document.hidden&&!suspended;
+    const running=playing&&active;
     const dt=Math.min(.08,(time-last)/1000);last=time;
+    if(active&&moving()&&keys.size){scene.travel(dt,keys);dirty=true;}
     if(running)advance(dt);
     if(dirty&&view){
-      $('measure').textContent=M.draw(scene,view);
+      scene.motion=running&&!reduced.matches;
+      const reading=M.draw(scene,view);
+      if($('measure').textContent!==reading)$('measure').textContent=reading;
       if(cursor&&document.activeElement===canvas){
         const {x,y}=cursor,c=view.c;
         M.circle(c,x,y,9,null,drag?M.gold:M.mint,2);
@@ -113,6 +139,7 @@
   canvas.onwheel=e=>{
     if(e.ctrlKey||e.metaKey)return;
     e.preventDefault();
+    if(moving())setPlaying(false);
     if(scene.wheel){scene.wheel(Math.sign(e.deltaY)*Math.min(120,Math.abs(e.deltaY)*(e.deltaMode?30:1)));update();}
     else set(scene.v-Math.sign(e.deltaY)*hall.tune[3]);
   };
@@ -130,28 +157,61 @@
   document.addEventListener('keydown',e=>{
     if(modal.open||e.ctrlKey||e.metaKey||e.altKey)return;
     const k=e.key.toLowerCase();
+    if(k==='v'&&hall.key==='loop'){if(!e.repeat)$('perspective').click();return;}
+    if(moving()&&!(e.target===slider&&k.startsWith('arrow'))&&['w','s','a','d','shift','arrowleft','arrowright','arrowup','arrowdown'].includes(k)){
+      if(k!=='shift')e.preventDefault();
+      if(k==='w'||k==='s')setPlaying(false);
+      if(!keys.has(k)&&k!=='shift')scene.travel(.035,new Set([k]));
+      keys.add(k);dirty=true;return;
+    }
     if(e.target===canvas&&(k.startsWith('arrow')||k==='enter'||k==='d')){
       e.preventDefault();if(!e.repeat||k.startsWith('arrow'))aim(k,e.shiftKey);return;
     }
     if(e.target===slider&&k.startsWith('arrow'))return;
     if(k===' '&&e.target.closest('button,a'))return;
-    if(k==='escape'&&document.body.classList.contains('immersive'))focusMode(false);
+    if(k==='escape'){
+      e.preventDefault();
+      if(document.body.classList.contains('immersive'))focusMode(false);
+      else if(embedded)$('lab').click();
+      return;
+    }
     const id=({' ':'run','.':'step',r:'restart',f:'focus',m:'atlas',arrowleft:'previous',arrowright:'next'})[k];
     if(id){e.preventDefault();if(!e.repeat||k==='.')$(id).click();}
-    if(k==='a'||k==='l'){scene.beat?.(k==='a'?0:1);update();}
+
   });
   $('focus').onclick=()=>focusMode(!document.body.classList.contains('immersive'));
   $('exit').onclick=()=>focusMode(false);
-  $('restart').onclick=()=>visit(index,true);
-  $('previous').onclick=()=>go(relative(-1));$('next').onclick=()=>go(relative(1));
+  document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+  window.addEventListener('blur',()=>keys.clear());
+  document.addEventListener('visibilitychange',()=>keys.clear());
+  $('walk').onclick=()=>{go(halls.findIndex(h=>h.key==='loop'));scene.walk=true;perspective();};
+  $('face').onclick=()=>{scene.face();update();};
+  $('perspective').onclick=()=>{scene.walk=!scene.walk;perspective();};
+  $('restart').onclick=()=>work?work.reset():visit(index,true);
+  $('previous').onclick=()=>work?work.back():go(relative(-1));$('next').onclick=()=>work?work.forward():go(relative(1));
   $('run').onclick=()=>setPlaying(!playing);
   $('step').onclick=()=>{setPlaying(false);advance(scene.step||.1);};
-  $('action').onclick=()=>{scene.action();update();};
-  $('swap').onclick=()=>{swapped=!swapped;pair();};
-  $('finish').onclick=()=>{paired=false;pair();$('duo').focus();};
+  $('action').onclick=()=>{
+    if(hall.key==='loop'||(work&&hall.key==='garden'))setPlaying(false);
+    scene.action();update();
+  };
   slider.oninput=()=>set(slider.value);
-  M.bindPanels({go,stored,route,pair:()=>{paired=!paired;swapped=false;pair();},
-    state:()=>({hall,index,scene,view,paired})});
+  const state=()=>({hall,index,scene,view,work,playing});
+  M.bindPanels({go,stored,route,state});
+  M.bindJourney({go,visit,state,setPlaying});
+  if(embedded){
+    const parent=window.parent;
+    $('lab').textContent='返回实验台';$('lab').removeAttribute('target');$('lab').href='#';
+    $('lab').onclick=e=>{e.preventDefault();parent.postMessage('mv:exit','*');};
+    window.addEventListener('message',e=>{
+      if(e.source!==parent)return;
+      if(e.data==='mv:pause'){suspended=true;keys.clear();endGesture();}
+      if(e.data?.type==='mv:lab')M.labTrace=e.data.trace;
+      if(e.data==='mv:loop')$('walk').click();
+      if(e.data==='mv:resume'){suspended=false;last=performance.now();resize();}
+    });
+    parent.postMessage('mv:ready','*');
+  }
   reduced.onchange=()=>{if(reduced.matches)setPlaying(false);};
   window.addEventListener('hashchange',fromURL);
   new ResizeObserver(resize).observe(canvas);

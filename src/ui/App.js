@@ -235,7 +235,7 @@
         this.render();
       };
       window.addEventListener('keydown', e => {
-        if (this.lab.modal) return;
+        if (this.lab.modal||$('museum-window').open) return;
         if (e.key==='Escape') {
           if (this.activeTab) this.closeSheet();
           else if (!$('exit-focus').hidden) focus(false);
@@ -460,6 +460,7 @@
     if(window.location)CA.studio.dock();
     window.app=new App();
     window.app.lab.start();
+    if(window.location)CA.mountMuseum(window.app);
   });
   CA.App = App;
 })(window.CA = window.CA || {});

@@ -65,7 +65,10 @@
     }
     load(example(0),initial);
     return {
-      light:'#252148',
+      light:'#252148',original:true,
+      loadTrace(path){load(path,this.v);this.t=0;},
+      get curve(){return curve;},
+      get error(){return error;},
       adjust(){take(this.v);},
       action(){preset=(preset+1)%3;load(example(preset),this.v);this.t=0;},
       pointer(kind,p){
@@ -82,7 +85,9 @@
           line(c,stroke.map(s),mint,2.5);return '绘制中 · 松手闭合';
         }
         const t=(this.t*.8+1.14)%tau;
-        c.setLineDash([4,6]);line(c,[...samples,samples[0]].map(s),'#fdc898ba',1.6);c.setLineDash([]);
+        if(this.original){
+          c.setLineDash([4,6]);line(c,[...samples,samples[0]].map(s),'#fdc898ba',1.6);c.setLineDash([]);
+        }
         const arms=[];
         const pen=sum(chosen,t,(a,b,d)=>{
           arms.push(s([a,b]));circle(c,...s([a,b]),d*r,null,'#c4b5ff76',1.2);

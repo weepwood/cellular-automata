@@ -32,7 +32,11 @@
     return {nodes,edges};
   }
   function disk(city){
-    let at=0,graph=streets(city?5:3,city),route=[0],targets=[];
+    let at=0,graph=streets(city?5:3,city),route=[0],targets=[],originView=origin,from=origin,progress=1;
+    function move(s,index){
+      at=index;from=originView;progress=s.motion?0:1;
+      if(progress===1)originView=graph.nodes[at];
+    }
     function adjacent(){
       const list=[];
       for(const [a,b] of graph.edges){
@@ -43,33 +47,42 @@
     }
     return {
       light:city?'#143546':'#122f4e',
+      advance(dt){
+        if(progress<1){
+          progress=min(1,progress+dt/.42);
+          originView=geodesic(from,graph.nodes[at],progress*(2-progress));
+        }
+      },
       adjust(){
-        if(city){graph=streets(this.v,true);if(at>=graph.nodes.length)at=0;}
+        if(city){graph=streets(this.v,true);if(at>=graph.nodes.length)move(this,0);}
       },
       action(){
-        if(city)at=0;
-        else{if(route.length>1)route.pop();at=route.at(-1);}
+        if(city)move(this,0);
+        else{if(route.length>1)route.pop();move(this,route.at(-1));}
       },
       pointer(kind,p){
         if(kind!=='down')return;
         const hit=targets.map(([x,y,id])=>[hypot(p.x-x,p.y-y),id]).sort((a,b)=>a[0]-b[0])[0];
         if(!hit||hit[0]>(city?.11:.17))return;
-        if(city)at=hit[1];
+        if(city)move(this,hit[1]);
         else if(adjacent().includes(hit[1])){
-          at=hit[1];
+          move(this,hit[1]);
           if(route.at(-2)===at)route.pop();else route.push(at);
         }
       },
       paint({c,x,y,r,small}){
         const {nodes,edges}=graph,adj=adjacent(),goal=12+this.v;
-        const coords=nodes.map(z=>center(z,nodes[at]));
+        if(!this.motion&&progress<1){progress=1;originView=nodes[at];}
+        const coords=nodes.map(z=>center(z,originView));
         const screen=([u,v])=>[x+u*r,y+v*r];
         const beat=sin(this.t*2);
         dial(c,x,y,r,120);circle(c,x,y,r,'#09223780','#88fce390',1.5);
         c.save();c.beginPath();c.arc(x,y,r,0,tau);c.clip();
         for(let i=1;i<6;i++)circle(c,x,y,r*tanh(.42*i),null,'#7ec5fe20');
         for(let i=0;i<16;i++)line(c,[[x,y],screen(polar(1,tau*i/16))],'#7ec5fe18');
-        if(!city){
+        if(city){
+          glow(c,x,y,r*.66,'#76f5c528');
+        }else{
           // The dim arches are walls. Only the radial tree edges are corridors.
           for(const [start,n] of [[1,4],[5,8],[13,16]]){
             for(let k=0;k<n;k++){
@@ -83,6 +96,7 @@
           const active=!city&&(a===at||b===at),used=!city&&route.includes(a)&&route.includes(b);
           line(c,path,city?'#65cbb649':'#040e1c',city?1:11);
           line(c,path,used?gold:active?mint:city?'#5eadaf98':'#49809a',city?.8:active?3:1.6);
+          if(city&&a%9===0)point(c,...screen(geodesic(coords[a],coords[b],(this.t*.21+b*.07)%1)),1.4,gold);
           if(active)point(c,...screen(geodesic(coords[a],coords[b],(this.t*.29)%1)),2.4);
         }
         targets=[];
@@ -97,7 +111,7 @@
             line(c,[[X-s,roof-s*.55],[X,roof-s],[X+s,roof-s*.55],[X,roof]],col,.9,col+'aa');
             if(s>3){
               for(let j=1;j<height/(s*.47);j++)line(c,[[X+.2*s,Y-j*s*.4],[X+s*.76,Y-j*s*.4-s*.28]],col+'95');
-              point(c,X,roof-s,max(1,s*.13),col);
+              point(c,X,roof-s,max(1,s*(.13+.03*sin(i+this.t*2))),col);
             }
             if(at===i)circle(c,X,Y,1.5*s+beat*2,null,mint);
             targets.push([u,v,i],[u,v-(height+s*.4)/r,i]);
@@ -118,9 +132,9 @@
           });
         }
         c.restore();
-        if(city)return nodes.length+' 座塔  ·  距原点 '+(2*atanh(hypot(...nodes[at]))).toFixed(2);
+        if(city)return nodes.length+' 座塔  ·  距原点 '+(2*atanh(hypot(...originView))).toFixed(2);
         const d=2*atanh(hypot(...coords[goal]));
-        return at===goal?'抵达出口 '+this.v:'距出口 '+d.toFixed(2)+'  ·  可走 '+adj.length+' 个方向';
+        return at===goal&&progress===1?'抵达出口 '+this.v:'距出口 '+d.toFixed(2)+'  ·  可走 '+adj.length+' 个方向';
       }
     };
   }
