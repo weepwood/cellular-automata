@@ -26,7 +26,11 @@ module.exports=async function exploreFlows(page,url){
   await click('close');await click('home');
   await select('walk',4);await select('lab',16);await select('museum',12);
   await page.fill('#find-any','双曲');assert.equal(await page.locator('[data-entry]').count(),2);
-  await page.fill('#find-any','非欧');await page.press('#find-any','Enter');
+  await page.fill('#find-any','非欧');
+  await page.locator('[data-entry="m:maze"]').waitFor();
+  await page.press('#find-any','Enter');
+  await page.locator('#museum-window[open]').waitFor();
+  await f.locator('h1').filter({hasText:'非欧几何迷宫'}).waitFor();
   await wait('measure','无限迷宫');
   await page.emulateMedia({reducedMotion:'reduce'});
   for(let i=0;i<8;i++)await f.locator('#directions button').nth(2).click();

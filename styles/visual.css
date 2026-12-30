@@ -16,7 +16,8 @@
 }
 :where(input,textarea)::placeholder{color:#93a9bd;opacity:1}
 :where(dialog,aside,section,div){scrollbar-width:thin}
-dialog:not(#explore,#museum-window)::backdrop{background:#020910b8;backdrop-filter:blur(6px)}
+dialog:not(#explore,#museum-window)::backdrop{background:#020910c9}
+dialog:not(#explore,#museum-window,#lab-dialog[data-page=map])::backdrop{backdrop-filter:blur(6px)}
 dialog:not(#explore,#museum-window){box-shadow:var(--lift);border-color:var(--keyline);border-radius:15px}
 @media(prefers-reduced-motion:no-preference){
   button,a,select{transition:background-color .16s,color .16s,border-color .16s}

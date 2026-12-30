@@ -155,7 +155,12 @@
       filter=topic='all';search.value='';render();search.focus();
     };
     search.oninput=render;
-    search.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)library.querySelector('button')?.click();};
+    search.onkeydown=e=>{
+      if(e.key!=='Enter'||e.isComposing)return;
+      // 切换焦点前消费回车，防止重新打开的展馆收到同一次按键。
+      e.preventDefault();
+      if(!e.repeat)library.querySelector('button')?.click();
+    };
     dialog.oncancel=e=>{e.preventDefault();if(search.value){search.value='';render();}else resume();};
     document.addEventListener('keydown',e=>{
       if(e.key!=='/'||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select,textarea')||

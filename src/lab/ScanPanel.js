@@ -39,15 +39,22 @@
           button.setAttribute('aria-label',row.label+'，'+run.spec.label+' '+x);
         }
       }
+      // 计算让出主线程，但不必等待整屏合成。仅当一个样本结束时更新分布和整张表。
+      let nextProgress=0;
       const tick=()=>{
-        run.step(10,(s,i)=>preview(this.cards[i].canvas,s));
-        this.draw();
-        if(run.running)this.frame=requestAnimationFrame(tick);
+        const i=run.cursor;
+        run.step(10,(s,index)=>preview(this.cards[index].canvas,s));
+        if(i!==run.cursor)this.draw();
+        else if(performance.now()>=nextProgress){
+          nextProgress=performance.now()+100;
+          this.cards[i].line.textContent='第 '+run.batch[i].step+' 步';
+        }
+        if(run.running)this.timer=setTimeout(tick,0);
       };
-      this.draw();this.frame=requestAnimationFrame(tick);
+      this.draw();this.timer=setTimeout(tick,0);
     }
     stop(){
-      cancelAnimationFrame(this.frame);this.run.stop();this.draw();
+      clearTimeout(this.timer);this.run.stop();this.draw();
     }
     fmt(x){
       return this.run.id==='rd'?(100*x).toFixed(1)+'%':Number(x.toPrecision(4)).toString();

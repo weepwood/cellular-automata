@@ -159,6 +159,10 @@
     if(active&&moving()&&keys.size){controls().travel(dt,keys);dirty=true;}
     if(active&&moving()&&scene.roam?.flying){scene.roam.tick(dt);dirty=true;}
     if(running)advance(dt);
+    paint(running);
+    requestAnimationFrame(tick);
+  }
+  function paint(running){
     if(dirty&&view){
       scene.motion=running&&!reduced.matches;
       if(moving())scene.record?.();
@@ -173,7 +177,6 @@
       if(work)M.flush?.(false);
       dirty=false;
     }
-    requestAnimationFrame(tick);
   }
   function focusMode(active){
     document.body.classList.toggle('immersive',active);
@@ -309,9 +312,15 @@
           if(document.body.classList.contains('immersive'))focusMode(false);
           go(i);
           if(M.worlds.includes(key)&&!scene.walk)$('perspective').click();
+          // 重进已隐藏的 iframe 后，先交接焦点并同步首帧，不等下一次动画调度。
+          canvas.focus({preventScroll:true});
+          paint(false);
         }
       }
-      if(e.data==='mv:resume'){suspended=false;last=performance.now();resize();}
+      if(e.data==='mv:resume'){
+        suspended=false;last=performance.now();resize();
+        if(!modal.open)canvas.focus({preventScroll:true});
+      }
     });
     parent.postMessage('mv:ready','*');
   }
