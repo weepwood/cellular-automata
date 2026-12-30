@@ -4,7 +4,8 @@
   const {line,circle,point,mint,gold,dial,random,tau}=M;
 
   function garden(){
-    const cols=121,rows=91,grid=new CA.Grid(cols,rows),life=new CA.BinaryKernel([3],[2,3]);
+    const cols=121,rows=91,grid=new CA.Grid(cols,rows);
+    let life=new CA.BinaryKernel([3],[2,3]);
     const rand=random(79),age=new Int8Array(cols*rows);
     let gen=0,fraction=0,prev;
     for(let i=0;i<16;i++){
@@ -28,6 +29,10 @@
     return {
       grid,light:'#113c3e',
       get generation(){return gen;},
+      setRule(rule){
+        if(!['B3/S23','B36/S23','B2/S'].includes(rule))throw Error('未知的生长规则');
+        life=rule==='B2/S'?new CA.BinaryKernel([2],[]):new CA.BinaryKernel(rule==='B36/S23'?[3,6]:[3],[2,3]);
+      },
       seed(data,generation=0){
         fraction=gen=0;grid.data.set(data);age.set(data);
         while(gen<generation)evolve();

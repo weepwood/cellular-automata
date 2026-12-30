@@ -46,24 +46,26 @@
         [...nav.children].forEach((el,i)=>el.setAttribute('aria-pressed',group===i-1));
         rooms.replaceChildren();
         M.halls.forEach((spec,i)=>{
-          if(group!==-1&&group!==spec.theme)return;
+          if(group===4?!M.worlds.includes(spec.key):group!==-1&&group!==spec.theme)return;
           const b=add('button','','',rooms);
           b.onclick=()=>go(i);
           if(i===state().index)b.setAttribute('aria-current','true');
-          if(!thumbs.has(i)){
+          const tag=group===4?'walk'+i:i;
+          if(!thumbs.has(tag)){
             const canvas=document.createElement('canvas');
             canvas.width=396;canvas.height=264;
-            const sample=stored.get(i)||M.create(spec);
-            M.draw(sample,M.frame(canvas,396,264,true));thumbs.set(i,canvas);
+            const sample=group===4?M.create(spec):stored.get(i)||M.create(spec);
+            M.draw(sample,M.frame(canvas,396,264,group!==4));thumbs.set(tag,canvas);
           }
-          b.append(thumbs.get(i));
+          b.append(thumbs.get(tag));
+          if(group===4)b.onclick=()=>{modal.close();document.querySelector('[data-world='+spec.key+']').click();};
           const text=add('span','','',b);
           add('b',String(i+1).padStart(2,'0'),'num',text);
           text.append(spec.name);
           if(M.worlds.includes(spec.key))add('em','3D 漫游','',text);
         });
       }
-      ['全部展馆',...M.themes].forEach((name,i)=>{add('button',name,'',nav).onclick=()=>select(i-1);});
+      ['全部展馆',...M.themes,'3D 漫游'].forEach((name,i)=>{add('button',name,'',nav).onclick=()=>select(i-1);});
       if(route.length){
         const leave=add('a','另开自由参观 ↗','',nav);
         leave.href=location.pathname+'#'+state().hall.key;

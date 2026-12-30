@@ -216,3 +216,61 @@ test('逐个走通十六个出口，只允许相邻门，中途可以停住、�
     assert.deepEqual(m.route,[0,via[1]]);
   }
 });
+
+test('四馆线条与手绘画稿均可以创建作品，原场景和取样保持独立',()=>{
+  for(const key of [...M.worlds,'fourier']){
+    const s=scene(key);
+    if(key==='loop'){for(let i=0;i<60;i++){s.advance(.2);s.record();}}
+    else if(s.roam){
+      for(const k of ['w','d','w'])for(let i=0;i<12;i++)s.roam.travel(.04,new Set([k]));
+    }
+    const src=s.ink?s.ink():{kind:key,points:s.trail};
+    const a=new M.Artwork(src);
+    const saved=a.encode();
+    assert.equal(JSON.parse(saved).version,2);
+    assert.equal(M.Artwork.read(saved).encode(),saved);
+    if(s.trail){
+      s.clearTrail();assert.equal(s.trail.length,1);
+      assert.equal(a.encode(),saved);
+    }
+  }
+});
+test('排布、种子与三种演化规则可逆，单线兼容第一版',()=>{
+  const a=new M.Artwork(scene('pendulum').capture(4));
+  const single=a.encode();
+  assert.equal(JSON.parse(single).version,1);
+  const snapshots=new Set();
+  for(const n of M.symmetries){
+    const preview=a.preview(9,n);
+    for(const rule of M.rules){
+      a.sow(9,0,n,rule);
+      assert.deepEqual(preview.data,a.garden.grid.data);
+      a.garden.advance(4);
+      const restored=M.Artwork.read(a.encode());
+      assert.equal(restored.copies,n);assert.equal(restored.rule,rule);
+      assert.deepEqual(a.garden.grid.data,restored.garden.grid.data);
+      snapshots.add(a.garden.grid.data.join(''));
+    }
+  }
+  assert.ok(snapshots.size>=9);
+  assert.equal(M.Artwork.read(single).encode(),single);
+});
+test('拒绝伪造来源、超长足迹及错误的规则和排布',()=>{
+  const doc=JSON.parse(new M.Artwork(scene('fourier').ink()).encode());
+  for(const patch of [{copies:0},{copies:7},{copies:'1'},{rule:'B3/S2'},{source:{...doc.source,kind:'constructor'}},
+    {source:{...doc.source,kind:'toString'}},{source:{...doc.source,points:Array(601).fill([1,0])}},{version:1},{version:3}]){
+    assert.throws(()=>M.Artwork.read(JSON.stringify({...doc,...patch})));
+  }
+});
+test('同一作品恢复相同林间曲线与种子，终点闭合，复位和回放不改写花园',()=>{
+  const a=new M.Artwork(scene('fourier').ink());
+  a.sow(12,19,3,'B36/S23');
+  const before=a.encode(),s=M.artForest(a),copy=M.artForest(M.Artwork.read(before));
+  assert.deepEqual(s.course,copy.course);assert.equal(s.seed,copy.seed);
+  assert.deepEqual(s.roam.p,s.course[0]);
+  for(let i=0;i<350;i++){
+    s.advance(.08);assert.ok(hypot(...s.roam.p)<17);assert.ok(Number.isFinite(s.roam.yaw));
+  }
+  assert.ok(s.finished);assert.deepEqual(s.roam.p,s.course[0]);
+  s.action();assert.equal(s.finished,false);assert.equal(s.trail.length,1);assert.equal(a.encode(),before);
+});

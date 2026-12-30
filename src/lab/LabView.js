@@ -40,6 +40,15 @@
         if(spec.field)b.className='nature';
         this.selections.set(id,b);
       }
+      $('nav').onkeydown=e=>{
+        if(e.metaKey||e.ctrlKey||e.altKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        const buttons=[...this.selections.values()].filter(b=>b.clientWidth);
+        const i=buttons.indexOf(e.target);
+        if(i<0)return;
+        e.preventDefault();e.stopPropagation();
+        const j=e.key==='Home'?0:e.key==='End'?buttons.length-1:i+(e.key==='ArrowRight'?1:-1);
+        buttons[(j+buttons.length)%buttons.length].focus();
+      };
       $('home').onclick=()=>{if(this.active)this.leave();};
       $('list').onclick=()=>this.dialog('catalog');
       $('guide').onclick=()=>this.dialog('settings');

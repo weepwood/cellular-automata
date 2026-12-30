@@ -166,7 +166,38 @@ header{height:46px}footer{height:49px}
  .brand svg{width:23px}
  header{padding:0 10px}
  .walking #directions{bottom:13%}
- .walking #guide{display:none}
  .tune{padding:0 8px;gap:8px}
 }
 @media(max-width:1040px){.worlds svg,#save svg{display:none}.brand small{letter-spacing:.35em}}
+#trace{pointer-events:auto;font-size:13px;min-height:33px;border:1px solid #9370479a;background:#271f19e6;color:var(--gold);margin-top:12px}
+.traces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.traces button{border-color:var(--edge);padding:0 0 8px;overflow:hidden;display:block;text-align:left}
+.traces canvas{margin-bottom:5px;border-radius:0}
+.traces strong,.traces small{display:block;padding-inline:10px;font-size:13px}
+.traces small{color:var(--mint);font-size:12px;margin-top:3px}
+.art .chapters canvas{max-height:28vh;object-fit:contain;background:#07131f}
+.art .buttons{gap:9px;flex-wrap:wrap;margin-top:16px}
+.art .choices{margin:8px 0;gap:8px}
+.art .choices span{font-size:13px;color:var(--muted);width:63px}
+.choices button{min-height:30px;padding:4px 14px}
+.art .seed-scale{margin:12px 0;gap:14px;font-size:13px}
+.art .seed-scale span{width:48px}
+.art:has(#margin) canvas{max-height:32vh;object-fit:contain;background:#0a1b29}
+.art .sample{max-height:46vh;object-fit:contain;background:#07131f}
+@media(max-height:700px){
+ .art .top{margin-bottom:8px}
+ .art canvas{margin-bottom:8px}
+ .art .hint{margin-top:6px}
+ .art .buttons{margin-top:10px}
+ .walking .caption{top:3%}
+ .walking #walkbar,.walking #guide,#trace{margin-top:7px}
+}
+.creating.walking #workbar{top:auto;bottom:4%;right:3.1%}
+.creating.walking #gesture{left:50%;right:auto;bottom:4%;transform:translateX(-50%)}
+@media(max-width:1180px){.creating.walking #gesture{display:none}}
+@media(max-width:1170px){.walking #question{max-width:310px}}
+@media(max-height:710px){.walking .caption{top:3.5%}.walking h1{margin-top:6px;font-size:26px}}
+@media(hover:hover) and (pointer:fine){
+  #trace:hover{background:#4b3623;color:#ffdaaa}
+  .traces button:hover{border-color:var(--mint)}
+}

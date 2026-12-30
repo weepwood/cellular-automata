@@ -61,7 +61,7 @@
     const {c}=view;
     c.save();c.lineCap=c.lineJoin='round';
     const street=scene.walk&&scene.roam&&!view.small;
-    if(!street&&!scene.backdrop)sky(view,scene.light);
+    if(!street&&!scene.backdrop&&!(scene.walk&&!view.small))sky(view,scene.light);
     const reading=street?scene.roam.paint(view):scene.paint(view);
     c.restore();
     return reading;

@@ -84,4 +84,5 @@ module.exports=async function museumFlows(page,url){
     await page.locator('h1').filter({hasText:name}).waitFor();await page.click('#next');
   }
   console.log('PASS twelve exhibits, guides, planner, custom route and wraparound');
+  await require('./roam-flows')(page,url);
 };

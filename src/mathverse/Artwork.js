@@ -4,13 +4,17 @@
   const W=121,H=91,LIMIT=600;
   const check=ok=>{if(!ok)throw Error('作品的版本、轨迹或参数无效。请使用本馆导出的 JSON。');};
   const integer=(n,l,h)=>Number.isSafeInteger(n)&&n>=l&&n<=h;
+  const sources={forest:'分形森林',city:'双曲城市',maze:'非欧迷宫',loop:'莫比乌斯回廊',fourier:'傅里叶画稿'};
+  const symmetries=[1,2,3,6],rules=['B3/S23','B36/S23','B2/S'];
   function validate(source){
     const {points,angle,end}=source||{};
-    check(Array.isArray(points)&&integer(points.length,5,801));
-    check(Number.isFinite(angle)&&Math.abs(angle)<=180&&Number.isFinite(end)&&end+1e-8>=(points.length-1)/100&&end<1e8);
+    const ink=source?.kind!==undefined;
+    check(Array.isArray(points)&&integer(points.length,ink?2:5,ink?600:801));
+    if(ink)check(typeof source.kind==='string'&&Object.hasOwn(sources,source.kind));
+    else check(Number.isFinite(angle)&&Math.abs(angle)<=180&&Number.isFinite(end)&&end+1e-8>=(points.length-1)/100&&end<1e8);
     check(points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.hypot(...p)<=2.00001));
     check(M.resample(points,192));
-    return {points:points.map(p=>p.slice()),angle,end};
+    return {points:points.map(p=>p.slice()),...(ink?{kind:source.kind}:{angle,end})};
   }
 
   function fit(path,w,h,pad){
@@ -18,16 +22,26 @@
     const factor=Math.min(...bounds.map(([l,u],i)=>((i?h:w)-pad*2)/Math.max(u-l,1e-9)));
     return path.map(p=>bounds.map(([l,u],i)=>((i?h:w)/2+(p[i]-(l+u)/2)*factor)));
   }
-  function rasterize(curve,margin){
+  // Rotate whole strokes. Joining the end of one to the start of the next would add false seeds.
+  function pattern(curve,copies){
+    check(symmetries.includes(copies));
+    if(copies===1)return [curve];
+    const size=Math.max(...curve.map(([x,y])=>Math.hypot(x,y)));
+    return M.range(copies,j=>{
+      const t=j*M.tau/copies,a=Math.cos(t),b=Math.sin(t);
+      return curve.map(([x,y])=>[a*(x+size*.72)-b*y,b*(x+size*.72)+a*y]);
+    });
+  }
+  function rasterize(curve,margin,copies=1){
     const grid=new CA.Grid(W,H);
-    const pts=fit(curve,W-1,H-1,margin).map(p=>p.map(x=>Math.round(Number(x.toFixed(7)))));
-    for(let i=1;i<pts.length;i++)grid.paintLine(...pts[i-1],...pts[i],1);
+    const pts=fit(pattern(curve,copies).flat(),W-1,H-1,margin).map(p=>p.map(x=>Math.round(Number(x.toFixed(7)))));
+    for(let i=1;i<pts.length;i++)if(i%curve.length)grid.paintLine(...pts[i-1],...pts[i],1);
     return {data:grid.data,count:grid.population(),overlap:pts.length-new Set(pts.map(p=>p.join())).size};
   }
   const make=key=>M.create(M.halls.find(h=>h.key===key));
   class Artwork{
     constructor(source,terms=18,margin=8){
-      this.source=validate(source);
+      this.source=validate(source);this.copies=1;this.rule=rules[0];
       check(integer(terms,1,96)&&integer(margin,3,26));
       this.margin=margin;
       this.drawing=make('fourier');
@@ -41,32 +55,36 @@
       this.garden.action=()=>this.sow();
       this.sow();
     }
-    preview(margin=this.margin){
+    preview(margin=this.margin,copies=this.copies){
       check(integer(margin,3,26));
-      return rasterize(this.drawing.curve,margin);
+      return rasterize(this.drawing.curve,margin,copies);
     }
-    sow(margin=this.margin,gen=0){
-      check(integer(gen,0,LIMIT));
-      this.seed=this.preview(margin);
+    sow(margin=this.margin,gen=0,copies=this.copies,rule=this.rule){
+      check(integer(gen,0,LIMIT)&&rules.includes(rule));
+      this.seed=this.preview(margin,copies);
+      this.copies=copies;this.rule=rule;this.garden.setRule(rule);
       this.margin=margin;this.terms=this.drawing.v;
       this.garden.seed(this.seed.data,gen);
     }
     encode(){
       check(this.terms===this.drawing.v);
-      return JSON.stringify({type:'mathverse-line',version:1,source:this.source,
+      const format=this.source.kind||this.copies!==1||this.rule!==rules[0]?{version:2,copies:this.copies}:{version:1};
+      return JSON.stringify({type:'mathverse-line',...format,source:this.source,
         closure:'segment',samples:192,terms:this.terms,margin:this.margin,
-        rule:'B3/S23',wrap:true,generation:this.garden.generation,rate:this.garden.v});
+        rule:this.rule,wrap:true,generation:this.garden.generation,rate:this.garden.v});
     }
     static read(text){
       check(typeof text==='string'&&text.length<=65536);
       let record;
       try{record=JSON.parse(text);}catch{throw Error('JSON 内容不完整。');}
-      check(record?.type==='mathverse-line'&&record.version===1&&record.closure==='segment'&&record.samples===192);
-      check(record.rule==='B3/S23'&&record.wrap===true&&integer(record.rate,1,20));
+      check(record?.type==='mathverse-line'&&[1,2].includes(record.version)&&record.closure==='segment'&&record.samples===192);
+      if(record.version===1)check(record.rule===rules[0]&&record.copies===undefined&&record.source?.kind===undefined);
+      else check(symmetries.includes(record.copies)&&rules.includes(record.rule));
+      check(record.wrap===true&&integer(record.rate,1,20));
       check(integer(record.generation,0,LIMIT)&&integer(record.terms,1,96)&&integer(record.margin,3,26));
       const art=new Artwork(record.source,record.terms,record.margin);
       art.garden.v=record.rate;
-      art.sow(record.margin,record.generation);
+      art.sow(record.margin,record.generation,record.copies??1,record.rule);
       return art;
     }
   }
@@ -92,11 +110,11 @@
     c.textAlign='right';c.font='500 24px system-ui';c.fillStyle=M.mint;c.fillText('M A T H V E R S E     /     数学宇宙博物馆',1742,82);
     c.textAlign='left';
     const subtitles=[
-      '初角 '+source.angle+'°   ·   '+((source.points.length-1)/100).toFixed(2)+' 秒   ·   '+source.points.length+' 点',
+      source.kind?sources[source.kind]+'   ·   '+source.points.length+' 点':'初角 '+source.angle+'°   ·   '+((source.points.length-1)/100).toFixed(2)+' 秒   ·   '+source.points.length+' 点',
       drawing.v+' 个频率项   ·   均方根误差 '+drawing.error.toFixed(4),
-      'B3/S23   ·   第 '+garden.generation+' 代   ·   '+garden.grid.population()+' 个活格'
+      art.rule+(art.copies>1?' × '+art.copies:'')+'   ·   第 '+garden.generation+' 代   ·   '+garden.grid.population()+' 个活格'
     ];
-    ['截取摆迹','旋转重建','元胞生长'].forEach((title,i)=>{
+    [source.kind?'采集线条':'截取摆迹','旋转重建','元胞生长'].forEach((title,i)=>{
       c.save();c.translate(54+i*570,138);
       M.skyForArt(c,552,540,i);
       if(i===2)mosaic(c,garden.grid.data,552,540);
@@ -113,5 +131,5 @@
     g.addColorStop(0,['#183852','#30294a','#124339'][i]);g.addColorStop(1,'#0a1b29');
     c.fillStyle=g;c.fillRect(0,0,w,h);M.stars(c,w,h,190,i+12);
   }
-  Object.assign(M,{Artwork,fit,rasterize,sketch,mosaic,triptych,skyForArt});
+  Object.assign(M,{sources,pattern,symmetries,rules,Artwork,fit,rasterize,sketch,mosaic,triptych,skyForArt});
 })(window.MV,window.CA);

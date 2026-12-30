@@ -68,6 +68,7 @@
       light:'#252148',original:true,
       loadTrace(path){load(path,this.v);this.t=0;},
       get curve(){return curve;},
+      ink(){return {kind:'fourier',points:samples.map(p=>p.slice())};},
       get error(){return error;},
       adjust(){take(this.v);},
       action(){preset=(preset+1)%3;load(example(preset),this.v);this.t=0;},

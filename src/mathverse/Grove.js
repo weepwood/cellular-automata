@@ -31,11 +31,14 @@
   }
   const flecks=range(520,i=>[sin(i*129.4)*17,cos(i*3.793)*17,cos(48.49*i)*.5+.5]);
   function grove(cam,s,r){
-    const {c,w,h,f,spot,local,project,path,horizon}=cam,[px,py]=r.p;
+    const {c,w,h,f,spot,local,project,path}=cam,[px,py]=r.p;
     const tag=s.v+'-'+s.seed;
     if(s.treeTag!==tag){
       s.treeTag=tag;
       s.trees=plants(s.seed);
+      if(s.course){
+        s.trees=s.trees.filter(t=>s.course.every(([x,y])=>hypot(x-t.x,y-t.y)>1.04));
+      }
       s.trees.forEach((tree,i)=>tree.parts=branches(s.seed+i*53,s.v,tree.main?11:i<18?8:7));
     }
     const stone=(x,y,radius,z,col)=>{
@@ -118,7 +121,45 @@
       const a=min(4,p[2]*.019)*(1+sin(s.t*1.55+x))*.61;
       glow(c,p[0],p[1],a*5+.01,'#ffb54779');circle(c,p[0],p[1],a,k>.3?gold:mint);
     }
+    if(s.course)return s.progress();
     return '距主树 '+hypot(px,py+4).toFixed(1)+' m  ·  种子 '+s.seed+'  ·  足迹 '+s.trail.length;
   }
-  Object.assign(M,{branches,grove});
+  // The reconstructed contour sets the path. The current garden determines the grove.
+  function artForest(art){
+    const s=M.create(M.halls.find(h=>h.key==='forest'));
+    let seed=42;
+    art.garden.grid.data.forEach((v,i)=>{if(v)seed=(seed*31+i+1)%65536;});
+    s.setSeed(seed);s.v=22+seed%17;
+    const samples=M.resample(art.drawing.curve,320);
+    const course=M.fit(samples,20,20,0).map(([x,y])=>[x-10,y-10]);
+    s.course=[...course,course[0]];
+    let cursor=0;
+    const at=n=>course[n%course.length];
+    function follow(dt){
+      cursor=min(course.length,cursor+dt*14);
+      const i=Math.floor(cursor),t=cursor-i;
+      const p=at(i).map((x,k)=>x+(at(i+1)[k]-x)*t);
+      const angle=M.bearing(at(i+6).map((x,k)=>x-p[k]));
+      const a=s.roam.yaw,d=Math.atan2(sin(angle-a),cos(angle-a));
+      s.roam.stand(p,dt?a+max(-dt*1.2,min(dt*1.2,d)):angle);
+      s.finished=cursor===course.length;
+    }
+    s.action=()=>{cursor=0;s.roam.pitch=.04;follow(0);s.clearTrail();};
+    s.progress=()=>'林间路线 '+Math.floor(100*cursor/course.length)+'%  ·  第 '+art.garden.generation+' 代  ·  种子 '+s.seed;
+    s.advance=follow;s.step=1/14;
+    s.paint=({c,x,y,r})=>{
+      const screen=([a,b])=>[x+a*r/16,y+b*r/16];
+      M.dial(c,x,y,r);
+      for(const tree of s.trees||plants(s.seed)){
+        const [u,v]=screen([tree.x,tree.y]);
+        circle(c,u,v,tree.size*r*.035,'#5debc221','#73efbc52');
+      }
+      line(c,s.course.map(screen),gold,2.4);
+      line(c,s.trail.map(screen),mint,1.4);
+      s.roam.heading(c,...screen(s.roam.p),16);
+      return s.progress();
+    };
+    s.backdrop=false;s.action();return s;
+  }
+  Object.assign(M,{branches,grove,artForest});
 })(window.MV);

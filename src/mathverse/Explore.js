@@ -109,6 +109,7 @@
         p=q;edge=null;lane=0;flight=null;
         r.yaw=forward();
       },
+      stand(q,a){if(forest){locate(q);this.yaw=a;}},
       heading(c,x,y,size){
         const at=(a,d)=>[x+sin(a+r.yaw)*size*d,y-cos(a+r.yaw)*size*d];
         M.line(c,[at(-2.48,.63),at(0,1.1),at(2.48,.63),[x,y]],'#062733',1.5,'#fff8dd');

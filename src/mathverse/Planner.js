@@ -2,7 +2,7 @@
  'use strict';
 const halls=window.MV.halls.map((h,i)=>({...h,num:i+1}));
 const exhibit=document.querySelector('nav a:last-child').getAttribute('href');
-const $=s=>document.querySelector(s), presets=[[8,9,2,7,10,12],[6,5,7,3,4],[1,2,8,11],[10,11,12],halls.map(h=>h.num)];
+const $=s=>document.querySelector(s), presets=[[8,9,2,7,10,12],[6,5,7,3,4],[1,2,8,11],[10,11,12],halls.map(h=>h.num),[1,3,4,7]];
 let chosen=presets[0].slice();
 function el(tag,text,parent){
  const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;
@@ -16,12 +16,13 @@ for(const h of halls){
  img.width=600;img.height=360;
  window.MV.draw(window.MV.create(h),window.MV.frame(img,600,360,true));
  photo.setAttribute('aria-label','试玩'+h.name);
- el('small',String(h.num).padStart(2,'0'),photo);
+ const walk=[1,3,4,7].includes(h.num);
+ el('small',String(h.num).padStart(2,'0')+(walk?' · 3D 漫游':''),photo);
  const row=el('div','',room);link(row,h,h.name);
  const b=el('button','',row);b.onclick=()=>{const i=chosen.indexOf(h.num);if(i<0)chosen.push(h.num);else chosen.splice(i,1);custom();};
  el('p',h.question,room);
 }
-function custom(){ $('select').value='5';render(); }
+function custom(){ $('select').value='6';render(); }
 function render(){
  $('.counter').textContent=chosen.length+' / 12';
  for(const h of halls){

@@ -6,7 +6,7 @@
     const frame=document.getElementById('museum-frame');
     const cancel=document.getElementById('museum-cancel');
     const compact=document.getElementById('museum-compact');
-    let ready=false,loaded=false;
+    let ready=false,loaded=false,atlas=false;
     function send(){
       const target=location.protocol==='file:'?'*':location.origin;
       const post=data=>frame.contentWindow.postMessage(data,target);
@@ -23,6 +23,7 @@
         trace={points:points.reverse(),angle:s.params[side],end:s.t*.04,side};
       }
       post({type:'mv:lab',trace});
+      if(atlas){post('mv:atlas');atlas=false;}
     }
     const destination=location.hash.match(/^#mathverse(?:\/(loop|forest|maze|city))?$/);
     const world=destination?.[1];
@@ -48,6 +49,9 @@
       if(e.data==='mv:exit'&&panel.open)panel.close();
     });
     compact.onclick=button.onclick=enter;
+    document.getElementById('lab-museum').onclick=()=>{
+      app.lab.close();atlas=true;enter();
+    };
     cancel.onclick=()=>panel.close();
     panel.onclose=()=>{
       if(ready)send();

@@ -260,3 +260,15 @@ body>.studio #museum-open:hover {background:#1e4942;border-color:var(--sea)}
   #header #museum-compact,.lab-top #museum-open {display:inline-flex;color:var(--sea);white-space:nowrap}
   #museum-open svg {display:none}
 }
+#lab-museum{display:none}
+@media(min-width:980px){
+  #lab-dialog[data-page=catalog] #lab-museum{display:inline-flex;align-items:center;margin-left:auto;margin-right:12px;color:#86ecd0;background:#15352f;border:1px solid #315b54;padding:6px 12px;font-size:13px;border-radius:6px}
+  #lab-dialog[data-page=catalog] .sheet-title{justify-content:flex-start}
+  body>.studio #lab-nav button{height:30px;align-self:center;border-radius:5px}
+  body>.studio #lab-nav button[aria-pressed=true]{color:#99ffe1;background:#153630}
+  body>.studio #lab-nav button[aria-pressed=true]::after{display:none}
+  body>.studio #lab-nav button:focus-visible{outline:2px solid var(--warm,#ffca8e);outline-offset:-2px}
+  body>.studio #lab-nav button:hover{background:#1b3c42}
+  body>.studio .lab-tools #lab-list{color:#bce6df;border:1px solid #314651;background:#152632}
+  body>.studio #lab-name svg{color:#86ecd0}
+}
