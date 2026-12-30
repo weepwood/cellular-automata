@@ -25,6 +25,9 @@ module.exports=async function exploreFlows(page,url){
   await click('home');await page.click('#return-scene');await wait('measure','归途 8 站');
   await click('trace');await click('to-drawing');await tune('range',27);
   await wait('autosave','已自动保存');await restore(true);
+  // The iframe initially exposes a native range at 50 before the resume message arrives.
+  await wait('workstage','02 / 03');
+  await wait('measure','均方根误差');
   assert.equal(await b('range').inputValue(),'27');
   await click('home');await page.click('[data-entry="m:cube"]');await click('trace');await click('mix-source');
   await tune('weight',42);await tune('offset',25);await click('reverse');await click('mix-accept');
