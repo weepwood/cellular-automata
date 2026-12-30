@@ -1,0 +1,54 @@
+/* 三个入口共用的桌面色阶、排版与交互状态。 */
+:root {
+  --night:#070f1a;--chrome:#0b1522;--surface:#101e2d;--raised:#192c3d;
+  --stroke:#24384a;--keyline:#3b566b;--paper-white:#f1f7fd;--secondary:#afc3d5;
+  --jade:#7ce8ce;--tide:#133734;--sun:#ffd098;
+  --font:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  --digits:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --lift:0 18px 65px #0007,0 2px 9px #0003;
+  --mint:var(--jade);--sea:var(--jade);--edge:var(--stroke);--line:var(--stroke);
+  --panel:var(--surface);--text:var(--paper-white);--muted:var(--secondary);
+  font-family:var(--font);font-variant-numeric:tabular-nums;
+  scrollbar-color:var(--keyline) var(--night);scrollbar-width:thin;
+}
+:where(button,a,select,textarea,input):focus-visible {
+  outline:2px solid var(--sun);outline-offset:2px
+}
+:where(input,textarea)::placeholder{color:#93a9bd;opacity:1}
+:where(dialog,aside,section,div){scrollbar-width:thin}
+dialog:not(#explore,#museum-window)::backdrop{background:#020910b8;backdrop-filter:blur(6px)}
+dialog:not(#explore,#museum-window){box-shadow:var(--lift);border-color:var(--keyline);border-radius:15px}
+@media(prefers-reduced-motion:no-preference){
+  button,a,select{transition:background-color .16s,color .16s,border-color .16s}
+  dialog[open]:not(#explore,#museum-window){animation:panel-in .16s ease-out}
+  @keyframes panel-in{from{opacity:.2;translate:0 4px}}
+}
+@media(min-width:980px){
+  .identity,.brand,body>.studio #lab-name{color:var(--paper-white);gap:10px}
+  .identity strong,.embedded .brand div,body>.studio #lab-name strong{font-weight:620;letter-spacing:.06em}
+  .identity small,.embedded .brand small,body>.studio #lab-name small{font:9px/1.2 var(--digits);letter-spacing:.13em;color:var(--secondary)}
+  .identity svg,.embedded .brand svg,body>.studio #lab-name svg{height:29px;width:29px}
+  .portal-bar nav button,body>.studio>.global,.embedded header>:is(#home,#lab,#atlas,#journey){position:relative}
+  #explore .portal-bar nav button[aria-pressed=true],body>.studio #pick-study,
+  .embedded:not(.creating) header #atlas,.embedded.creating header #journey{color:var(--jade);background:transparent;border-color:transparent;font-weight:600}
+  .portal-bar nav button[aria-pressed=true]::after,body>.studio #pick-study::after,
+  .embedded:not(.creating) header #atlas::after,.embedded.creating header #journey::after{
+    content:"";position:absolute;bottom:-8px;left:10px;right:10px;height:2px;background:var(--jade)
+  }
+  .portal-bar nav button[aria-pressed=true]::after{bottom:0;left:14px;right:14px}
+}
+/* 游标的填色随实验参数、重置和作品恢复一起更新。 */
+:is(#range,#lab-value,#field-feed){
+  --track:linear-gradient(to right,var(--accent,var(--jade)) var(--fill),#364c61 var(--fill));
+  appearance:none;height:24px;background:transparent
+}
+:is(#range,#lab-value,#field-feed)::-webkit-slider-runnable-track{height:4px;background:var(--track);border-radius:3px}
+:is(#range,#lab-value,#field-feed)::-moz-range-track{height:4px;background:var(--track);border-radius:3px}
+:is(#range,#lab-value,#field-feed)::-webkit-slider-thumb{
+  appearance:none;background:var(--accent,var(--jade));border-radius:50%;height:13px;width:13px;
+  margin-top:-4.5px;border:1px solid #ffffff7a;box-shadow:0 0 0 3px #0a182688
+}
+:is(#range,#lab-value,#field-feed)::-moz-range-thumb{
+  background:var(--accent,var(--jade));border-radius:50%;height:11px;width:11px;
+  border:1px solid #ffffff7a;box-shadow:0 0 0 3px #0a182688
+}

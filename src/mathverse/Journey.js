@@ -103,25 +103,36 @@
         try{newest=shelf.restore(rows[0]).art;}catch{/* An older draft may still be readable. */}
       }
       const sample=art||newest||new Artwork(M.create(M.halls[index('pendulum')]).capture());
-      const film=M.triptych(sample);
-      row.append(film);
-      add('p',art?'选第二条线，再点「与当前作品交织」。可以调整两条线的占比、起点和方向。':newest?'已找到本地草稿。恢复后可继续创作，或带上这条线到其他展馆。':
-        '选一段足迹、一笔画稿或双摆轨迹。用旋转的圆重画它，种进花园，再进入沿线生长的森林。');
+      const panels=add('div','','process',row);
+      ['采集线条','旋转重建','元胞生长'].forEach((label,i)=>{
+        const figure=add('figure','','',panels);
+        const image=add('canvas','','',figure),c=image.getContext('2d');
+        image.width=320;image.height=258;
+        M.skyForArt(c,320,258,i);
+        if(i===2)M.mosaic(c,sample.garden.grid.data,320,258);
+        else M.sketch(c,i?sample.drawing.curve:sample.source.points,320,258,i?M.gold:M.mint,i===0);
+        add('figcaption','0'+(i+1)+'　'+label,'',figure);
+      });
+      const notes=add('div','','notes',row);
+      add('h3',art?'继续这件作品':newest?'上次的作品':'从一条线开始','',notes);
+      add('p',art?'从下方选第二条线，点「与当前作品交织」，调整两条线的占比、起点和方向。':newest?'恢复上次进度，或把这条线带去其他展馆，和新的线条交织。':
+        '记录足迹、手绘线条或截取摆迹。用旋转的圆重画它，再把它种进花园。','',notes);
+      add('h3','从展馆取线','shelf-title');
       const traces=add('div','','traces');
       for(const key of [...M.worlds,'fourier','cube','post']){
         const s=stored.get(index(key));
         const source=s?.ink?s.ink().points:s?.trail;
         const ok=source?.length>1&&M.resample(source,192);
         const b=button('', 'source-'+key,()=>ok?take(key,s):go(index(key)),traces);
-        const canvas=add('canvas','','',b);canvas.width=220;canvas.height=100;
+        const canvas=add('canvas','','',b);canvas.width=320;canvas.height=184;
         const c=canvas.getContext('2d');
         if(ok){
-          M.skyForArt(c,220,100,0);M.sketch(c,source,220,100,M.mint,true);
-        }else M.draw(M.create(M.halls[index(key)]),M.frame(canvas,220,100,true));
+          M.skyForArt(c,320,184,0);M.sketch(c,source,320,184,M.mint,true);
+        }else M.cover(canvas,M.halls[index(key)]);
         add('strong',M.sources[key],'',b);
         add('small',ok?'取用 '+source.length+' 点':key==='fourier'?'去画一笔 ↗':M.worlds.includes(key)?'去漫游 ↗':'去取线 ↗','',b);
       }
-      const actions=add('div','','buttons');
+      const actions=add('div','','buttons',notes);
       if(art)button('继续创作','resume-work',()=>{
         if(phase==='park')walkPark(park);
         else if(phase==='drawing')draw();
@@ -137,7 +148,9 @@
       button(art?'重新取线':'从混沌摆开始','start-work',()=>go(index('pendulum')),actions,!art&&!rows.length);
       if(M.labTrace)button('截取实验台摆迹','from-lab',()=>capture(M.labTrace),actions);
       button('导入作品','import-work',()=>input.click(),actions);
-      add('p',shelf.error||'本机自动保留最近 6 件作品。跨设备或长期收藏，请另存 JSON。','hint');
+      const shelfHead=add('div','','shelf-title');
+      if(rows.length)add('h3','最近作品','',shelfHead);
+      add('p',shelf.error||'本机自动保留最近 6 件作品。跨设备或长期收藏，请另存 JSON。','hint',shelfHead);
       const list=add('div','','drafts');
       for(const row of rows){
         const b=add('button','','',list);

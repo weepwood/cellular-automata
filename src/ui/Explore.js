@@ -8,7 +8,7 @@
   ];
   const priority=['m:forest','lorenz','m:maze','fish','m:city','m:fourier','snow','m:loop','pendulum','m:cube','grid','rd'];
   const tags={lorenz:'混沌 洛伦兹',pendulum:'混沌 双摆',flow:'混沌',magnet:'混沌',dla:'生长 扩散',snow:'生长 雪花',rd:'豹纹 斑马纹',fish:'鱼群 3D',birds:'鸟群 3D'};
-  const walks=['maze','city','loop','forest'];
+  const walks=M.worlds;
   function entries(){
     const lab=['grid',...CA.studio.order].map(id=>{
       const spec=CA.models.get(id);
@@ -20,12 +20,7 @@
   }
   function thumbnail(canvas,item,live){
     const {h,id}=item;
-    if(h){
-      const scene=['maze','city'].includes(h.key)?M.infinite(h.key==='city'):M.create(h);
-      const view=M.frame(canvas,480,264,!item.walk);
-      view.preview=true;
-      scene.t=1.6;M.draw(scene,view);return;
-    }
+    if(h)return M.cover(canvas,h);
     if(id==='grid'){
       const c=canvas.getContext('2d');
       for(let i=0;i<30;i++)for(let j=0;j<16;j++){
@@ -47,7 +42,11 @@
   }
   CA.mountExplore=(app,enter)=>{
     const dialog=$('explore'),library=$('exhibits'),search=$('find-any'),catalog=entries();
-    const bar=$('lab-nav'),desktop=matchMedia('(min-width:980px) and (min-height:615px)');
+    const bar=$('lab-nav'),desktop=matchMedia('(min-width:980px) and (min-height:560px)');
+    for(const id of ['grid',...CA.studio.order]){
+      const b=$(id==='grid'?'lab-home':'lab-go-'+id);
+      b.prepend(CA.mark(id));
+    }
     function switcher(){
       if(desktop.matches){
         bar.setAttribute('popover','auto');
@@ -62,7 +61,11 @@
       if(bar.hasAttribute('popover')&&e.target.closest('button'))bar.hidePopover();
     },true);
     bar.onbeforetoggle=e=>{
-      if(e.newState==='open')bar.style.left=$('pick-study').getBoundingClientRect().left+'px';
+      if(e.newState==='open'){
+        const box=$('pick-study').getBoundingClientRect();
+        bar.style.left=box.left+'px';
+        bar.style.top=(box.bottom+8)+'px';
+      }
     };
     let slide=0,filter='all',back=false,topic='all';
     const topics={all:['全部',()=>true],walk:['3D 漫游',item=>item.walk],
@@ -84,7 +87,7 @@
     function renderSlide(n){
       slide=(n+slides.length)%slides.length;
       const [tag,name,text,first,a,second,b]=slides[slide];
-      $('feature-tag').textContent=tag+'    /    本期推荐';
+      $('feature-tag').textContent=tag+'  /  本期推荐';
       $('feature-title').textContent=name;$('feature-text').textContent=text;
       $('launch').textContent=first+'  ↗';$('alternate').textContent=second;
       $('launch').onclick=()=>open(a);$('alternate').onclick=()=>open(b);
@@ -101,7 +104,8 @@
     function render(){
       const q=search.value.trim().toLowerCase();
       observer.disconnect();library.replaceChildren();
-      const visible=filter==='all'&&!q;
+      const visible=filter==='all'&&topic==='all'&&!q;
+      $('section-title').textContent=q?'搜索结果':({all:'探索目录',lab:'实验台',museum:'数学宇宙'})[filter];
       dialog.querySelector('.feature').hidden=!visible;
       if(visible)renderSlide(slide);else feature.stop();
       const subset=catalog.filter(e=>(filter==='all'||(filter==='lab'?!e.h:e.h))&&topics[topic][1](e)&&
@@ -117,7 +121,12 @@
         b.dataset.entry=item.id;c.item=item;c.width=480;c.height=264;c.setAttribute('aria-hidden','true');
         b.append(c);library.append(b);observer.observe(c);
         const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;b.append(el);};
-        add('small',item.walk?'3D 漫游':item.group);add('strong',item.name);add('span',item.text);
+        if(item.walk)b.classList.add('walk');
+        if(filter==='all'||item.walk){
+          add('small',item.walk?'3D 漫游':item.group);
+          b.lastChild.prepend(CA.mark(item.walk?'walk':item.h?'museum':'lab'));
+        }
+        add('strong',item.name);add('span',item.text);
         b.onclick=()=>open(item.id);
       }
       scroll.scrollTop=0;
@@ -142,6 +151,9 @@
     $('return-scene').onclick=resume;
     $('compose').onclick=()=>enter('journey');$('open-art').onclick=()=>open('m:journey');
     $('prev-feature').onclick=()=>renderSlide(slide-1);$('next-feature').onclick=()=>renderSlide(slide+1);
+    $('clear-filters').onclick=()=>{
+      filter=topic='all';search.value='';render();search.focus();
+    };
     search.oninput=render;
     search.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)library.querySelector('button')?.click();};
     dialog.oncancel=e=>{e.preventDefault();if(search.value){search.value='';render();}else resume();};

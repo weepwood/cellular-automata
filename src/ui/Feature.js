@@ -1,4 +1,4 @@
-/** A ruled lemniscate, a Lorenz trajectory and a family of harmonic curves. */
+/** A hyperbolic skyline, a Lorenz trajectory and a family of harmonic curves. */
 (function(CA,M){
   'use strict';
   const {sin,cos,PI}=Math;
@@ -15,8 +15,8 @@
     return pts;
   }
   CA.feature=canvas=>{
-    let slide=0,t=0,last=0,frame=0,dx=0,dy=0;
-    const c=canvas.getContext('2d'),lorenz=orbit(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let visible=false,slide=0,t=0,last=0,frame=0,dx=0;
+    const c=canvas.getContext('2d'),skyline=CA.skyline(),lorenz=orbit(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
     function draw(){
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(!w||!h)return;
@@ -25,6 +25,7 @@
         canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
       }
       c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
+      if(!slide){skyline(c,w,h,t);return;}
       const X=w*.71,Y=h*.51,S=Math.min(w*.229,h*.9);
       for(const [a,b,k] of dust){
         const x=w*a,y=h*b,r=.35+1.2*k*k;
@@ -48,14 +49,9 @@
           let a,b,z;
           if(slide===1){
             [a,b]=lorenz[j];a=a*.94+q*.02;b=b*.44+q*.02+sin(t*.57)*a*.09;z=b;
-          }else if(slide===2){
+          }else{
             a=.68*cos(2*u)+.29*cos(5*u+phase);
             b=.32*sin(2*u)-.14*sin(5*u+phase);z=sin(u);
-          }else{
-            const twist=phase+3*u;
-            a=cos(u)*(.88+.09*q)+.075*q*cos(twist);
-            b=.32*sin(2*u)+.14*q*sin(twist)+dy*.06*cos(u);
-            z=sin(u)+q*.5;
           }
           c.lineTo(S*a,S*b);
           if(i%3===0&&(j+i)%11===0){
@@ -76,11 +72,18 @@
       frame=requestAnimationFrame(animate);
     }
     function stop(){cancelAnimationFrame(frame);}
-    function show(i=slide){slide=i;stop();draw();if(!reduced.matches)frame=requestAnimationFrame(animate);}
+    function show(i=slide){
+      slide=i;stop();draw();
+      if(visible&&!reduced.matches)frame=requestAnimationFrame(animate);
+    }
+    new IntersectionObserver(([entry])=>{
+      visible=entry.isIntersecting;
+      if(visible)show();else stop();
+    }).observe(canvas);
     canvas.parentElement.onpointermove=e=>{
       if(reduced.matches)return;
       const b=canvas.getBoundingClientRect();
-      dx=(e.clientX-b.left)/b.width-.5;dy=(e.clientY-b.top)/b.height-.5;
+      dx=(e.clientX-b.left)/b.width-.5;
     };
     new ResizeObserver(draw).observe(canvas);
     reduced.onchange=()=>{if(canvas.clientWidth)show();};

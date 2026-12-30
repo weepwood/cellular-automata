@@ -15,6 +15,15 @@ module.exports=async function exploreFlows(page,url){
     await page.click(key==='walk'?'[data-topic="walk"]':'[data-section="'+key+'"]');
     assert.equal(await page.locator('[data-entry]').count(),count);
   };
+  await page.fill('#find-any','no-such-exhibit');
+  await page.click('#clear-filters');
+  assert.equal(await page.locator('[data-entry]').count(),28);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'find-any');
+  await page.click('#open-art');
+  await b('source-cube').waitFor();
+  assert.equal(await f.locator('.process figcaption').count(),3);
+  assert.equal(await f.locator('.traces button').count(),7);
+  await click('close');await click('home');
   await select('walk',4);await select('lab',16);await select('museum',12);
   await page.fill('#find-any','双曲');assert.equal(await page.locator('[data-entry]').count(),2);
   await page.fill('#find-any','非欧');await page.press('#find-any','Enter');

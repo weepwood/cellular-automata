@@ -2,11 +2,12 @@
 <head><meta charset="utf-8"><title>Mathverse · 策展工作台</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="styles/mathverse-plan.css">
+  <link rel="stylesheet" href="styles/visual.css">
 </head><body>
-<header><nav><b>MATHVERSE</b><span>策展工作台</span><a href="#route" id="editorLink">编排路线</a><a href="#plan" id="planLink">参观手册</a><a href="mathverse.html" target="_blank" rel="noopener">自由参观 ↗</a></nav></header>
+<header><nav><b class="identity"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2 28 9v14l-12 7-12-7V9zM4 9l12 7 12-7M16 16v14" stroke="currentColor" stroke-width="1.8"/><path d="m16 7 7 4-7 4-7-4z" fill="currentColor"/><path d="m19 18 6-3.5V21l-6 3.5z" fill="#ffa976"/></svg><strong>秩序与混沌<small>ORDER &amp; CHAOS</small></strong></b><span>策展工作台</span><a href="#route" id="editorLink">编排路线</a><a href="#plan" id="planLink">参观手册</a><a href="mathverse.html" target="_blank" rel="noopener">自由参观 ↗</a></nav></header>
 <div class="wrap">
 <div id="editor">
-<div class="top"><div><h1>编排你的参观路线</h1><p>点画面试玩，点「加入」选馆。右侧可调整顺序，按自己的路线参观。</p></div><b>04 主题　/　12 展馆</b></div>
+<div class="top"><div><h1>编排你的参观路线</h1><p>点击画面预览展馆，用「加入」选择站点，再在右侧调整顺序。</p></div><b>04 主题　/　12 展馆</b></div>
 <main><div class="list"></div>
 <aside><div class="flex"><h2>我的参观路线</h2><span class="counter" aria-live="polite"></span></div>
 <select aria-label="选择预设路线"><option value="0">首展推荐 · 一条线的旅行</option><option value="1">空间为什么会骗人</option><option value="2">微小规则怎样组成世界</option><option value="3">节奏、干涉与网络</option><option value="4">全馆通览</option><option value="5">四馆漫游 · 从森林到回廊</option><option value="6" disabled>自选路线</option></select>
@@ -16,7 +17,7 @@
 <p id="feedback" role="status">改动保留在当前页面，离开前请导出。路线链接保留顺序，作品请单独保存。</p>
 </aside></main>
 </div>
-<div id="book" hidden><div id="toc"></div><article>
+<div id="book" hidden><div id="toc"></div><div class="reading"><div id="highlights"></div><article>
 <h1>数学宇宙博物馆</h1>
 <section><h2>01　第一人称漫游</h2>
 <p>走进<a href="mathverse.html#forest">分形森林</a>、<a href="mathverse.html#maze">非欧几何迷宫</a>、<a href="mathverse.html#city">双曲几何城市</a>或<a href="mathverse.html#loop">莫比乌斯回廊</a>按 W / S 前进或后退，A / D 横移，鼠标拖动环视，V 切换俯瞰。保持 1 次半扭转，回正视线，点击「再走一圈」，观察天际线怎样翻转。</p></section>
@@ -24,7 +25,7 @@
 <p>选择「沿途取线」，取用手绘轮廓，或从<a href="mathverse.html#pendulum">混沌摆装置</a>截取一段摆迹。确认闭合，调整重建所用的旋转向量数，然后预览播种。调整旋转排布和规则，种下新花园。完成作品后可进入线迹森林，另存三联画和可恢复的 JSON。</p></section>
 <section><h2>03　探索展馆</h2><p>M 打开导览，F 沉浸，句号单步，R 重置。当前页切换展馆时保留进度，最近六件创作自动保存在本机，跨设备请导出 JSON。路线笔记只保留参观顺序和文字。</p>
 <a href="docs/Mathverse.md">完整操作手册（Markdown）</a></section>
-</article></div>
+</article></div></div>
 </div>
 <script src="src/core/Grid.js"></script>
 <script src="src/lab/Experiments.js"></script>
@@ -38,6 +39,12 @@
 <script src="src/mathverse/Drawing.js"></script>
 <script src="src/mathverse/Waves.js"></script>
 <script src="src/mathverse/Corridor.js"></script>
+<script src="src/mathverse/Walkway.js"></script>
+<script src="src/mathverse/Explore.js"></script>
+<script src="src/mathverse/Infinite.js"></script>
+<script src="src/mathverse/Horizon.js"></script>
+<script src="src/mathverse/Grove.js"></script>
+<script src="src/mathverse/Spires.js"></script>
 <script src="src/mathverse/Connections.js"></script>
 <script src="src/mathverse/Planner.js"></script>
 </body></html>

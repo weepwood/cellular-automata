@@ -4,13 +4,13 @@
   const order=['eca','map','snow','dla','rd','sand','fish','birds','fire','traffic','particles','lorenz','pendulum','flow','magnet'];
   function dock(){
     const bar=$('lab-name').parentElement;
-    const desktop=window.matchMedia('(min-width: 980px) and (min-height: 615px)');
+    const desktop=window.matchMedia('(min-width: 980px) and (min-height: 560px)');
     function place(){
       if(desktop.matches)document.body.prepend(bar);
       else $('lab').prepend(bar);
       bar.classList.toggle('studio',desktop.matches);
     }
-    const wide=window.matchMedia('(min-width: 1320px) and (min-height: 615px)');
+    const wide=window.matchMedia('(min-width: 1320px) and (min-height: 560px)');
     function hint(){
       const label=$('lab-hint');
       if(wide.matches)$('lab-question').after(label);

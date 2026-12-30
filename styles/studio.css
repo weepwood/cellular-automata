@@ -48,7 +48,7 @@ body:has(>.studio) #lab-value {accent-color:var(--copper)}
   #lab-context #field-actions button {padding:4px 7px}
   .in-field #lab-hint {font-size:12px}
 }
-@media(max-width:979px),(max-height:614px){
+@media(max-width:979px),(max-height:559px){
   #lab.in-field .lab-line,#lab.in-field .lab-control-row,#lab.in-field #lab-context,#field-tools,#field-actions {flex-wrap:wrap}
   #lab.in-field #lab-context {position:static;display:flex}
   #lab.in-field #lab-controls {padding:5px 9px}

@@ -7,6 +7,10 @@
     b.textContent=text;b.onclick=fn;parent.append(b);
     return b;
   };
+  function fill(slider){
+    const at=(slider.valueAsNumber-slider.min)/(slider.max-slider.min);
+    slider.style.setProperty('--fill',100*at+'%');
+  }
   const fmt=(v,spec)=>Number(v).toFixed(spec.digits??(spec.step===1?0:2));
   class LabView {
     constructor(app) {
@@ -41,12 +45,16 @@
         this.selections.set(id,b);
       }
       $('nav').onkeydown=e=>{
-        if(e.metaKey||e.ctrlKey||e.altKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        const popup=$('nav').hasAttribute('popover');
+        const step={ArrowLeft:-1,ArrowRight:1};
+        if(popup)Object.assign(step,{ArrowUp:-4,ArrowDown:4});
+        if(e.metaKey||e.ctrlKey||e.altKey||!(e.key in step||e.key==='Home'||e.key==='End'))return;
         const buttons=[...this.selections.values()].filter(b=>b.clientWidth);
+        if(popup)buttons.unshift($('home'));
         const i=buttons.indexOf(e.target);
         if(i<0)return;
         e.preventDefault();e.stopPropagation();
-        const j=e.key==='Home'?0:e.key==='End'?buttons.length-1:i+(e.key==='ArrowRight'?1:-1);
+        const j=e.key==='Home'?0:e.key==='End'?buttons.length-1:i+step[e.key];
         buttons[(j+buttons.length)%buttons.length].focus();
       };
       $('home').onclick=()=>{if(this.active)this.leave();};
@@ -176,6 +184,7 @@
     sync() {
       const {spec,config,id}=this.study;
       $('value').value=config.b;
+      fill($('value'));
       $('number').textContent=fmt(config.b,spec);
       if(id==='eca') for(let i=0;i<8;i++) {
         const b=$('bits').children[7-i],on=config.b>>i&1;
@@ -184,6 +193,7 @@
       }
       if(id==='rd'){
         el('field-feed').value=config.feed;
+        fill(el('field-feed'));
         el('field-F').textContent=config.feed.toFixed(4);
         for(const [i,b] of Array.from($('presets').children).entries()){
           const [,feed,k,key,bias]=spec.styles[i];

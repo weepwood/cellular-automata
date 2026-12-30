@@ -3,15 +3,15 @@
 body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 [hidden]{display:none!important}
 header,footer,.brand,button,a,.tune,.eyebrow,.top,.path{display:flex;align-items:center;gap:8px}
-header,footer{padding:0 16px;background:#0e1721;z-index:1}
+header,footer{padding:0 16px;background:var(--chrome);z-index:1}
 header{height:50px;border-bottom:1px solid var(--edge)}
 footer{height:54px;border-top:1px solid var(--edge)}
 .spacer{flex:auto}
 .brand{font-size:15px;font-weight:620;line-height:1.2;letter-spacing:.05em;gap:11px;border-right:1px solid var(--edge);padding-right:24px;margin-right:8px}
-.brand svg{color:var(--mint);width:28px;height:30px}
+.brand svg{color:var(--mint);width:28px;height:30px;stroke:none}
 .brand small{display:block;font:600 9px/1.4 system-ui;letter-spacing:.47em;color:var(--muted);margin-top:3px}
 svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
-a,button{font:inherit;color:var(--muted);background:none;text-decoration:none;border:1px solid transparent;border-radius:6px;padding:7px 10px;cursor:pointer;justify-content:center;min-height:36px;white-space:nowrap}
+a,button{font:inherit;color:var(--muted);background:none;text-decoration:none;border:1px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;justify-content:center;min-height:34px;white-space:nowrap}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 button[aria-pressed=true]{color:var(--mint);background:#153630}
 #focus,#step,#restart,#previous,#exit,#close{padding:8px}
@@ -19,7 +19,7 @@ main{position:relative;flex:1;min-height:0;isolation:isolate}
 #stage{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none;outline-offset:-3px}
 main:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#04111e77,transparent 34%),linear-gradient(0deg,#030e1bbb,transparent 17%);z-index:0}
 .caption,.readout,#gesture,#exit,#message{position:absolute;z-index:1}
-.caption,.readout,#gesture{pointer-events:none;text-shadow:0 2px 12px #010d18}
+.caption,.readout,#gesture{pointer-events:none;text-shadow:0 1px 3px #020917,0 2px 12px #010d18}
 .caption,.readout{left:clamp(28px,4.3vw,96px)}
 .caption{top:8%}
 .eyebrow{color:var(--mint);font-size:13px;font-weight:550;gap:14px;letter-spacing:.14em}
@@ -27,9 +27,9 @@ main:after{content:"";position:absolute;inset:0;pointer-events:none;background:l
 #number,#measure,.num,output{font:500 13px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.05em}
 h1{font-size:clamp(34px,3.5vw,64px);letter-spacing:.045em;font-weight:600;line-height:1.22;margin:18px 0 12px}
 p{margin:0}
-#question{font-size:clamp(15px,1.1vw,18px);color:#d1e3ec;letter-spacing:.035em}
+#question{font-size:clamp(15px,1.1vw,18px);color:#e3f2ff;letter-spacing:.035em}
 #guide,#exit{pointer-events:auto;border:1px solid #93bac549;background:#0b1e2bcd;color:#d6eaee}
-#guide{margin-top:22px;font-size:13px;padding:7px 13px}
+#guide{font-size:13px;padding:7px 13px}
 .readout{bottom:5%;border-left:2px solid #66cfb9;padding-left:16px;line-height:1.65}
 #formula{font:italic 21px/1.5 Georgia,"Times New Roman",serif;letter-spacing:.04em}
 #measure{color:var(--mint)}
@@ -46,9 +46,9 @@ input[type=range]{width:clamp(120px,20vw,360px);accent-color:var(--mint);cursor:
 #exit{display:none;right:16px;top:16px}
 .immersive :is(header,footer,.caption,.readout,#gesture),.immersive main:after{display:none}
 .immersive #exit{display:flex}
-dialog{width:min(520px,90vw);background:var(--panel);border:1px solid #385260;border-radius:12px;color:var(--ink);padding:24px;max-height:90vh}
+dialog{width:min(568px,90vw);background:var(--panel);border:1px solid #385260;border-radius:12px;color:var(--ink);padding:24px;max-height:90vh}
 dialog::backdrop{background:#020910c9}
-dialog.wide{width:min(1100px,94vw);padding:20px}
+dialog.wide{width:min(1160px,94vw);padding:20px 24px}
 dialog.wide .top{margin-bottom:12px}
 dialog.wide .path{margin-bottom:12px}
 .top{justify-content:space-between;margin-bottom:20px}
@@ -58,7 +58,7 @@ h2{font-size:21px;margin:0;letter-spacing:.04em}
 .path [aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
 .rooms{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .rooms button{display:block;text-align:left;padding:0;overflow:hidden;background:var(--bg);border-color:var(--edge)}
-.rooms canvas{display:block;width:100%;aspect-ratio:1.5;max-height:clamp(88px,calc(30vh - 100px),200px);object-fit:contain}
+.rooms canvas{display:block;width:100%;aspect-ratio:1.5;max-height:clamp(88px,calc(30vh - 100px),200px);object-fit:cover}
 .rooms span{display:block;padding:10px 12px}
 .rooms [aria-current=true]{border-color:var(--mint);color:var(--mint)}
 .num{margin-right:10px;color:var(--mint)}
@@ -72,7 +72,7 @@ dialog .hint{font-size:12px;color:var(--muted);margin-bottom:0}
   #run:hover,.primary:hover{background:#b4ffe6;color:#041510}
 }
 @media(min-width:941px){
-  dialog.wide .hint{position:absolute;top:27px;left:136px;margin:0}
+  dialog.wide .hint{position:absolute;top:27px;left:142px;margin:0}
 }
 @media(max-width:1120px){
   .rooms{grid-template-columns:repeat(4,1fr)}
@@ -102,20 +102,19 @@ dialog .hint{font-size:12px;color:var(--muted);margin-bottom:0}
 }
 @media(max-height:650px){
   h1{margin:6px 0;font-size:28px}
-  #guide{margin-top:10px}
+
   .caption{top:4%}
 }
 header{gap:5px}
 #journey{color:var(--gold)}
 #workbar{position:absolute;z-index:1;right:20px;top:18px;color:var(--gold);padding-left:16px}
 #walkbar,#workbar{display:flex;gap:6px;background:#0a1625db;border:1px solid #74949b61;border-radius:7px;padding:4px;align-items:center}
-#walkbar,#capture{margin-top:12px;width:fit-content;pointer-events:auto}
-#walkbar button,#workbar button{padding:5px 10px;min-height:30px;font-size:13px}
+#walkbar,#capture{width:fit-content;pointer-events:auto}
+#walkbar button,#workbar button{padding:4px 9px;min-height:30px;font-size:13px}
 #perspective,#capture{background:var(--soft);color:var(--mint)}
 #capture{border-color:#396456}
 .walking .caption{top:6%}
-.walking h1{font-size:30px;margin:12px 0 6px}
-.walking #guide{margin-top:14px;background:#061a29ce}
+.walking h1{font-size:clamp(28px,2.45vw,42px);margin:10px 0 6px}
 .walking #stage{cursor:grab}
 .walking #stage:active{cursor:grabbing}
 .walking main:after{background:linear-gradient(90deg,#04111e8a,transparent 34%),linear-gradient(0deg,#030e1be3,transparent 19%)}
@@ -141,7 +140,7 @@ dialog.art{width:min(760px,92vw)}
 .warning:not(:empty){margin-top:10px;color:#ffc488}
 
 /* 桌面展馆共用的漫游入口和指标。 */
-.worlds,#directions{display:flex;align-items:center;gap:2px;background:#08141f;border:1px solid var(--edge);border-radius:8px;padding:3px}
+.worlds,#directions{display:flex;align-items:center;gap:2px;background:#07111e;border:1px solid var(--edge);border-radius:9px;padding:3px}
 .worlds button{font-size:13px;min-height:30px;gap:6px;padding:4px 10px}
 .worlds button[aria-pressed=true]{background:var(--soft);color:var(--mint)}
 .worlds svg{width:16px;height:16px}
@@ -152,14 +151,12 @@ dialog.art{width:min(760px,92vw)}
 .rooms em{float:right;color:#80d7c4;font:500 11px/21px system-ui;letter-spacing:.03em}
 .walking .caption{left:3.1%;top:4.7%}
 .walking #question{font-size:14px}
-.walking #guide,.walking #walkbar{display:inline-flex;vertical-align:middle;margin:14px 5px 0 0}
-.walking #guide{padding:6px 10px;height:40px}
 .walking .readout{left:3.1%;bottom:4%}
 .walking #gesture{right:3.1%;bottom:4%;font-size:12px}
 .walking #formula{font-size:17px}
-.walking main:after{background:linear-gradient(133deg,#020a19bc,transparent 37%),linear-gradient(0deg,#020c19da,transparent 18%)}
+.walking main:after{background:radial-gradient(ellipse 48% 53% at 0% 0%,#030e21de,transparent),linear-gradient(0deg,#020c19dc,transparent 18%)}
 .immersive :is(#directions,#trace){display:none}
-header{height:46px}footer{height:49px}
+header{height:48px}footer{height:50px}
 @media(max-width:1170px){
  .worlds button{padding:4px 7px}
  .brand{font-size:13px;gap:6px}
@@ -169,13 +166,12 @@ header{height:46px}footer{height:49px}
  .tune{padding:0 8px;gap:8px}
 }
 @media(max-width:1040px){.worlds svg,#save svg{display:none}.brand small{letter-spacing:.35em}}
-#trace{pointer-events:auto;font-size:13px;min-height:33px;border:1px solid #9370479a;background:#271f19e6;color:var(--gold);margin-top:12px}
+#trace{pointer-events:auto;font-size:13px;min-height:33px;border:1px solid #9370479a;background:#271f19e6;color:var(--gold)}
 .traces{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
 .traces button{border-color:var(--edge);padding:0 0 8px;overflow:hidden;display:block;text-align:left}
 .traces canvas{margin-bottom:5px;border-radius:0}
 .traces strong,.traces small{display:block;padding-inline:10px;font-size:13px}
 .traces small{color:var(--mint);font-size:12px;margin-top:3px}
-.art .chapters canvas{max-height:28vh;object-fit:contain;background:#07131f}
 .art .buttons{gap:9px;flex-wrap:wrap;margin-top:16px}
 .art .choices{margin:8px 0;gap:8px}
 .art .choices span{font-size:13px;color:var(--muted);width:63px}
@@ -190,7 +186,7 @@ header{height:46px}footer{height:49px}
  .art .hint{margin-top:6px}
  .art .buttons{margin-top:10px}
  .walking .caption{top:3%}
- .walking #walkbar,.walking #guide,#trace{margin-top:7px}
+ .hall-actions{margin-top:7px}
 }
 .creating.walking #workbar{top:auto;bottom:4%;right:3.1%}
 .creating.walking #gesture{left:50%;right:auto;bottom:4%;transform:translateX(-50%)}
@@ -201,9 +197,8 @@ header{height:46px}footer{height:49px}
   #trace:hover{background:#4b3623;color:#ffdaaa}
   .traces button:hover{border-color:var(--mint)}
 }
-#space{pointer-events:auto;margin:10px 5px 0 0;font-size:13px;background:#081b2ce0;border-color:#739aab85}
+#space{pointer-events:auto;border-left:1px solid var(--keyline);border-radius:0;color:#d2e4ef}
 #space:hover{background:#224759}
-.caption #space:not([hidden])~#trace{display:inline-flex}
 .immersive #space{display:none}
 #autosave{font-size:12px;color:var(--mint)}
 .drafts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
@@ -213,13 +208,13 @@ header{height:46px}footer{height:49px}
 .drafts small{font-size:11px;color:var(--muted)}
 .traces strong,.traces small{font-size:12px;padding-inline:6px}
 .art .choices span{width:auto}
-@media(max-height:800px){.art .chapters canvas{max-height:20vh}.traces small{font-size:11px}}
+@media(max-height:800px){.traces small{font-size:12px}}
 .embedded header{height:48px;background:#0b1420}
 .embedded .brand{order:-5;font-size:15px;letter-spacing:.045em;border:none;padding:0 14px 0 0;margin:0}
 .embedded .brand small{font:9px ui-monospace,monospace;letter-spacing:.09em}
 .embedded #home{order:-4}
  .embedded #lab{order:-3;gap:0;padding-inline:10px}
-.embedded .brand svg{width:25px}
+.embedded .brand svg{width:25px;stroke:none}
 .embedded footer .spacer{display:block}
 
 .embedded #atlas{order:-2}
@@ -231,9 +226,6 @@ header{height:46px}footer{height:49px}
 .embedded .worlds{margin-left:auto}
 .embedded #planner{margin-left:auto}
 .embedded header .spacer{display:none}
-.embedded .walking #guide{height:40px}
-.embedded .caption #trace,.embedded .caption #space{vertical-align:middle}
-.caption #space:not([hidden]),.caption #space:not([hidden])~#trace{display:inline-flex;margin-top:10px}
 .embedded #workbar{font-size:12px}
 @media(max-width:1240px){.embedded header :is(a,button){padding-inline:6px}.embedded .worlds{margin-inline:auto}.embedded .brand{padding-right:6px}}
 @media(max-width:1100px){.embedded #journey svg,.embedded .worlds svg,.embedded #save svg{display:none}}
@@ -242,4 +234,72 @@ header{height:46px}footer{height:49px}
   .walking #walkbar button{padding-inline:8px}
   .walking #guide{padding-inline:8px}
 }
-@media(max-width:1120px){.embedded .brand svg{display:none}.embedded .worlds button{padding-inline:6px}}
+@media(max-width:1120px){.embedded .worlds button{padding-inline:6px}}
+
+/* 展馆内的操作与视角分组，给中央留出通路。 */
+.hall-actions{display:flex;align-items:center;gap:8px;margin-top:18px}
+.hall-actions button{height:35px;padding:6px 12px;font-size:13px}
+#walkbar{gap:2px;margin-top:8px;padding:3px;background:#071424e8;border-color:#94bacc4f}
+#walkbar button{color:#dce9f3}
+#walkbar #perspective{color:var(--jade)}
+#guide,#capture,#trace,#directions,#workbar,#walkbar,#exit{backdrop-filter:blur(9px)}
+#guide,#trace,#capture{border-radius:8px}
+#directions{padding:4px 6px;border-color:#42637b9e;box-shadow:0 4px 16px #03091338}
+#directions button[aria-pressed=true]{color:var(--sun);background:#463427}
+#workbar{padding:4px 5px 4px 14px;gap:12px}
+#workbar button{border-left:1px solid var(--stroke);border-radius:0}
+#autosave:not(:empty)::before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;vertical-align:2px;margin-right:6px}
+#gesture kbd{font:12px var(--digits);letter-spacing:.06em;padding:3px 6px;border-radius:4px;background:#0b1727cc;border:1px solid #8eabb865;color:var(--paper-white)}
+.tune label{font-size:13px;color:var(--secondary)}
+.tune output{color:var(--jade)}
+#action,#previous,#next{font-size:13px;background:var(--surface);border-color:var(--stroke)}
+#next:hover,#action:hover,#previous:hover{border-color:var(--keyline);background:var(--raised)}
+#next svg{width:16px}
+#next strong{font-size:14px}
+.rooms button{border-radius:9px;color:var(--paper-white);background:#0b1726}
+.rooms [aria-current=true]{box-shadow:0 0 0 1px var(--jade) inset}
+.rooms button:is(:hover,:focus-visible) canvas{filter:brightness(1.16)}
+.rooms span{padding:10px 14px}
+dialog:not(.wide) .top{border-bottom:1px solid var(--stroke);padding-bottom:13px;margin-bottom:16px}
+dialog:not(.art) .math{border-radius:9px;background:var(--night);text-align:center;padding:16px}
+dialog .top #close{background:var(--raised);min-height:30px;padding:6px}
+dialog .top #close:hover{color:var(--paper-white);border-color:var(--keyline)}
+#content .warning{color:var(--sun)}
+@media(max-width:1120px),(max-height:710px){
+  #walkbar button{padding-inline:6px}.hall-actions{margin-top:10px}
+  .walking .readout{max-width:42%}
+}
+@media(max-height:680px){.rooms{gap:8px}.rooms span{padding-block:6px}}
+
+/* 创作总览与导出的三联画分开排版，确保标签始终按屏幕字号显示。 */
+dialog.art:has(.process){width:min(1000px,94vw);padding:20px 24px}
+.chapters{display:grid;grid-template-columns:1.55fr 1fr;align-items:center;gap:24px}
+.process{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.process figure{margin:0;background:var(--night);border-radius:10px;overflow:hidden}
+.process figcaption{font-size:13px;font-weight:540;padding:10px 12px;color:#b9e4fb}
+.process figure:nth-child(2) figcaption{color:var(--sun)}
+.process figure:last-child figcaption{color:var(--jade)}
+.process figure canvas{border-radius:0;margin:0}
+.art h3{font-size:16px;font-weight:600;letter-spacing:.03em;margin:0}
+.notes p{font-size:14px;line-height:1.7;margin:6px 0 0}
+.art .notes .buttons{margin-top:12px;gap:6px}
+.art .notes .buttons button{margin:0;padding:6px 11px;font-size:13px}
+.art .shelf-title{display:flex;align-items:center;gap:14px;margin:20px 0 12px;border-top:1px solid var(--stroke);padding-top:16px}
+.shelf-title .hint{margin:0}
+.traces button{background:#0a1726;border:1px solid var(--stroke);border-radius:9px;padding-bottom:11px}
+.traces button:is(:hover,:focus-visible),.drafts button:is(:hover,:focus-visible){background:var(--raised);border-color:#61b5a7}
+.traces strong,.traces small{padding-inline:10px}
+.traces strong{color:var(--paper-white);font-size:14px;font-weight:550}
+.traces canvas{margin-bottom:10px}
+.drafts:empty{display:none}
+.drafts button{background:var(--night);padding:10px 14px;border-radius:8px}
+.drafts small{font-size:12px}
+.art .choices span,.art .seed-scale label{color:var(--secondary)}
+@media(max-height:780px){
+  dialog.art:has(.process){padding:14px 20px}
+  .art:has(.process) .top{padding-bottom:8px;margin-bottom:12px}
+  .art .shelf-title{margin:12px 0 9px;padding-top:10px}
+  .drafts button{padding:7px 10px;gap:2px}
+  .traces canvas{margin-bottom:6px}
+  .process figure canvas{max-height:16vh;object-fit:contain;background:#0a1b29}
+}

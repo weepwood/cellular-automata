@@ -31,7 +31,7 @@
     $('heading').textContent=heading;content.replaceChildren();
     modal.classList.toggle('wide',wide);modal.classList.remove('art');if(!modal.open)modal.showModal();modal.scrollTop=0;
   }
-  function bindPanels({state,go,stored,route}){
+  function bindPanels({state,go,route}){
     let timeout;
     document.querySelectorAll('[data-icon]').forEach(el=>icon(el,el.dataset.icon));
     $('close').onclick=()=>modal.close();
@@ -50,12 +50,11 @@
           const b=add('button','','',rooms);
           b.onclick=()=>go(i);
           if(i===state().index)b.setAttribute('aria-current','true');
-          const tag=group===4?'walk'+i:i;
+          const tag=i;
           if(!thumbs.has(tag)){
             const canvas=document.createElement('canvas');
-            canvas.width=396;canvas.height=264;
-            const sample=group===4?M.create(spec):stored.get(i)||M.create(spec);
-            M.draw(sample,M.frame(canvas,396,264,group!==4));thumbs.set(tag,canvas);
+            canvas.width=480;canvas.height=270;
+            M.cover(canvas,spec);thumbs.set(tag,canvas);
           }
           b.append(thumbs.get(tag));
           if(group===4)b.onclick=()=>{modal.close();document.querySelector('[data-world='+spec.key+']').click();};

@@ -66,5 +66,13 @@
     c.restore();
     return reading;
   }
-  Object.assign(M,{tau,mint,gold,ice,random,range,line,circle,glow,point,stars,frame,dial,makers,create,draw});
+  // 共用预览视角，避免用主场景绘制缩略图时改变拾取坐标。
+  function cover(canvas,hall){
+    const {key}=hall,walk=M.worlds.includes(key);
+    const scene=['city','maze'].includes(key)?M.infinite(key==='city'):create(hall);
+    const view=frame(canvas,canvas.width,canvas.height,!walk);
+    view.preview=true;scene.t=1.6;
+    draw(scene,view);
+  }
+  Object.assign(M,{cover,tau,mint,gold,ice,random,range,line,circle,glow,point,stars,frame,dial,makers,create,draw});
 })(window.MV={});

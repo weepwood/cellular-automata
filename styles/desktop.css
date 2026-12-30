@@ -6,14 +6,14 @@
 #plane-note {color:#ffbf89}
 #plane-tools select {width:108px;height:30px;min-height:30px;font-size:12px;padding:3px 6px}
 #mode-plane span {font:21px/1 system-ui}
-@media(min-width:980px) and (min-height:615px){
+@media(min-width:980px) and (min-height:560px){
   #mode-plane,body:not(.spatial,.comparing,.unbounded) #board-double {display:inline-flex}
   #header #board-double {color:var(--sea)}
   #zoom-label {width:72px}
   #header .actions,.unbounded #plane-tools {gap:2px}
 }
 /* 桌面画布独占两条工具栏之间的可用空间。读数留在画面角落，点击穿透到画布。 */
-@media(min-width:980px) and (min-height:615px){
+@media(min-width:980px) and (min-height:560px){
   :root {--base:#081019;--line:#24323e;--sea:#85ecd1;--mint:#82e8cc;--ink:#ebf4fa}
   body>.lab-top {height:45px;padding:0 15px;background:#0e1721}
   body>.lab-top #lab-name {gap:9px;margin-right:10px;font-size:15px;letter-spacing:.045em}
@@ -68,7 +68,7 @@
   #lab-dialog .sheet-title {background:inherit}
   #lab-dialog[data-page=catalog] {background:#101b25}
 }
-@media(min-width:980px) and (max-width:1240px) and (min-height:615px){
+@media(min-width:980px) and (max-width:1240px) and (min-height:560px){
   body>.lab-top {padding-inline:9px}
   body>.lab-top #lab-name {margin-right:6px}
   .studio #lab-home,.studio #lab-nav button {padding-inline:6px;font-size:12px}
@@ -80,7 +80,7 @@
   .transport .bar {gap:0}
   .transport .bar button {padding-inline:6px}
 }
-@media(min-width:1320px) and (min-height:615px){
+@media(min-width:1320px) and (min-height:560px){
   body:has(>.studio) #lab #lab-question {margin-right:5px;white-space:nowrap}
   body:has(>.studio) #lab .lab-line #lab-hint {margin-right:auto;border-left:1px solid #354653;padding-left:12px;font-size:12px;color:#a1b9c7;min-width:60px}
   body:has(>.studio) #lab:not(:has(#lab-bits:not([hidden]))) #lab-controls {display:flex;align-items:center;gap:14px}
@@ -96,7 +96,7 @@
   #lab-controls:has(#lab-bits:not([hidden])) .lab-control-row {grid-column:1/-1}
   #lab #lab-bits {margin:0}
 }
-@media(min-width:980px) and (min-height:615px){
+@media(min-width:980px) and (min-height:560px){
   .studio #lab-home,.studio #lab-nav button {padding-inline:clamp(4px,.65vw,15px)}
   #lab-dialog[data-page=catalog] {width:min(1220px,96vw)}
   #lab-dialog[data-page=catalog] #lab-catalog {grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -108,7 +108,7 @@
   .studio #lab-list svg {display:none}
   #lab #herd-legend {display:none}
 }
-@media(max-width:979px),(max-height:614px){
+@media(max-width:979px),(max-height:559px){
   #herd-follow {display:none}
 }
 #lab-dialog:not([data-page=catalog]) #lab-paths {display:none}
@@ -119,12 +119,12 @@
 #lab-catalog button span {font-size:12px;color:#afc3d1;line-height:1.55}
 #lab-catalog button span strong {display:block;color:var(--ink);font-size:14px;margin-bottom:3px}
 #lab-catalog button:is(:hover,:focus-visible) strong {color:var(--sea)}
-@media(min-width:980px) and (min-height:615px){
+@media(min-width:980px) and (min-height:560px){
   #lab-dialog[data-page=catalog] #lab-catalog:has(button:nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))}
   #lab-catalog button canvas {height:clamp(100px,calc(34vh - 100px),215px)}
 }
 #herd-dimension {display:none}
-@media(min-width:980px) and (min-height:615px){
+@media(min-width:980px) and (min-height:560px){
   #herd-dimension {display:flex}
   #lab.collective #herd-tools {gap:4px}
   #lab.collective #herd-tools button {padding:3px 8px;font-size:12px;min-height:26px}
@@ -145,7 +145,7 @@
 #lab-rail #lab-clock {min-width:0}
 #lab-rail span,.interval {display:none}
 /* 在同一行内以分隔线区分规则、生长、群体与运动，所有入口始终可点。 */
-@media(min-width:980px) and (min-height:615px){
+@media(min-width:980px) and (min-height:560px){
   body>.studio #lab-nav {gap:1px}
   body>.studio #lab-nav button,body>.studio #lab-home {padding-inline:clamp(4px,.62vw,13px);font-size:13px}
   body>.studio #lab-nav :is(#lab-go-snow,#lab-go-fish,#lab-go-traffic) {margin-left:10px}
@@ -182,7 +182,7 @@
   #lab-catalog button span strong {font-weight:550}
   #lab-dialog #lab-catalog button:is(:focus-visible,:hover) {outline:1px solid var(--sea);outline-offset:1px}
 }
-@media(min-width:980px) and (max-width:1240px) and (min-height:615px){
+@media(min-width:980px) and (max-width:1240px) and (min-height:560px){
   body>.studio #lab-nav button,body>.studio #lab-home {font-size:12px;padding-inline:clamp(3px,.4vw,5px)}
   body>.studio #lab-nav :is(#lab-go-snow,#lab-go-fish,#lab-go-traffic) {margin-left:7px}
   body>.studio #lab-nav :is(#lab-go-snow,#lab-go-fish,#lab-go-traffic)::before {left:-4px}
@@ -202,7 +202,7 @@
   #lab .lab-line button,#lab-context button,#lab-controls button,.studio button,.interval button {transition:none}
 }
 #lab-plot {display:none}
-@media(min-width:980px) and (min-height:615px){
+@media(min-width:980px) and (min-height:560px){
   #lab-plot {display:flex}
   #lab-plot button {color:#a9c0d0;padding:3px 12px}
   #lab-plot button[aria-pressed=true] {color:var(--sea);background:#1d3937}
@@ -212,7 +212,7 @@
 }
 /* 收窄名称时保留完整的可访问名称，四个混沌实验与原实验都能直接打开。 */
 #lab-nav .brief {display:none}
-@media(min-width:980px) and (min-height:615px){
+@media(min-width:980px) and (min-height:560px){
   body>.studio #lab-nav #lab-go-lorenz {margin-left:10px}
   body>.studio #lab-nav #lab-go-lorenz::before {content:"";position:absolute;left:-6px;top:34%;bottom:34%;border-left:1px solid #394951}
   body>.studio #lab-nav button,body>.studio #lab-home {padding-inline:clamp(4px,calc(1vw - 8px),12px)}
@@ -220,12 +220,12 @@
   #lab-dialog #lab-catalog:has(button:nth-child(16)) canvas {height:clamp(83px,calc(22vh - 96px),166px)}
   #lab-dialog #lab-catalog:has(button:nth-child(16)) span {padding-block:5px}
 }
-@media(min-width:980px) and (max-width:1399px) and (min-height:615px){
+@media(min-width:980px) and (max-width:1399px) and (min-height:560px){
   body>.studio #lab-nav button span:not(.brief) {display:none}
   body>.studio #lab-nav .brief {display:inline}
   body>.studio #lab-nav button,body>.studio #lab-home {padding-inline:clamp(4px,calc(1.4vw - 9px),10px)}
 }
-@media(min-width:980px) and (max-width:1160px) and (min-height:615px){
+@media(min-width:980px) and (max-width:1160px) and (min-height:560px){
   body>.studio #lab-name strong,.studio #lab-scan span {display:none}
 }
 /* 保留原棋盘和实验现场，展馆首次打开时才加载。 */
@@ -256,7 +256,7 @@ body>.studio #museum-open:hover {background:#1e4942;border-color:var(--sea)}
   .studio #lab-list svg {display:none}
 }
 
-@media(min-width:980px) and (max-height:614px){
+@media(min-width:980px) and (max-height:559px){
   #header #museum-compact,.lab-top #museum-open {display:inline-flex;color:var(--sea);white-space:nowrap}
   #museum-open svg {display:none}
 }
@@ -271,4 +271,59 @@ body>.studio #museum-open:hover {background:#1e4942;border-color:var(--sea)}
   body>.studio #lab-nav button:hover{background:#1b3c42}
   body>.studio .lab-tools #lab-list{color:#bce6df;border:1px solid #314651;background:#152632}
   body>.studio #lab-name svg{color:#86ecd0}
+}
+
+/* 顶栏与控制区保持现有高度，颜色对应 A、B 组参数。 */
+@media(min-width:980px) and (min-height:560px){
+  body>.studio .lab-tools button{color:var(--secondary);font-size:13px}
+  body:has(>.studio) #header,body:has(>.studio) #lab .lab-line{background:var(--surface);border-bottom:1px solid var(--stroke)}
+  body:has(>.studio) #lab-question{font-weight:560;color:var(--paper-white)}
+  #lab #lab-boards{background:var(--keyline)}
+  #lab #lab-boards .lab-view .lab-cap b{
+    background:var(--ink);color:var(--night);border-radius:5px;
+    font:700 13px/21px var(--digits);text-align:center;flex:none
+  }
+  #lab #lab-boards .lab-view .lab-cap small{color:#c1d3e2}
+  #lab #lab-boards .lab-view :is(.lab-cap,.lab-data,.herd-why){
+    background:#091726ed;border-color:#bbdeff30;color:var(--paper-white);
+    font-variant-numeric:tabular-nums
+  }
+  #lab #lab-boards .lab-view .lab-data{color:var(--ink);font-weight:510}
+  #lab .lab-view .lab-data canvas{opacity:.95}
+  #lab:not(.collective,.in-field) .lab-view .lab-cap{border-bottom:1px solid var(--stroke)}
+  body:has(>.studio) #lab #lab-controls{background:var(--surface);border-top:1px solid var(--stroke)}
+  body:has(>.studio) #lab #lab-context button{background:var(--chrome);border-color:#304458;color:#cbdceb}
+  body:has(>.studio) #lab #lab-context button:not(:disabled):hover{border-color:var(--jade);color:var(--jade)}
+  #lab-presets button[aria-pressed=true]{background:#423124;color:var(--sun);box-shadow:inset 0 0 0 1px #ffc08e3d}
+  #lab-label,#lab-number,#field-F{color:var(--sun);font-weight:600}
+  #lab-value,#field-feed{--accent:var(--sun)}
+  #header .tabs,#lab .tabs,#panel .tabs{background:var(--night);border-color:var(--stroke)}
+  #header .tabs button[aria-pressed=true],#lab .tabs button[aria-pressed=true],#panel .tabs button[aria-pressed=true]{
+    background:var(--tide);color:var(--jade);box-shadow:inset 0 0 0 1px #7ce8ce2e
+  }
+  #lab #lab-views button[aria-pressed=true]:last-child{background:#423124;color:var(--sun)}
+  body:has(>.studio) .transport{background:var(--chrome);border-top:1px solid var(--stroke)}
+  .transport #btn-play{border-radius:7px;padding-inline:17px}
+  #lab-dialog[data-page=settings],#lab-dialog[data-page=storage]{width:min(550px,94vw);padding-inline:22px}
+  #lab-dialog .sheet-title,#panel .sheet-title{border-color:var(--stroke);background:inherit}
+  #lab-dialog h2{font-size:19px;font-weight:580;letter-spacing:.035em}
+  #lab-dialog #lab-close,#panel .sheet-title>button{background:var(--raised);color:var(--secondary)}
+  #lab-dialog #lab-help{font-size:15px;line-height:1.9;color:#d9e8f4;text-wrap:pretty}
+  #lab-dialog .hint{font-size:13px;color:var(--secondary);line-height:1.75}
+  #lab-settings>.hint{padding:12px 15px;background:var(--night);border-left:2px solid #518f90;border-radius:0 8px 8px 0}
+  #lab-dialog[data-page=catalog] #lab-catalog button{background:var(--night);border-color:var(--stroke)}
+  #lab-dialog #lab-catalog button span{font-size:13px}
+  #start,#voxel-help>.tabs,#stat-info:not(:empty){background:#091624ed;border-color:var(--keyline);backdrop-filter:blur(8px)}
+  #start{padding:5px;box-shadow:0 5px 20px #04091040}
+  #start #browse-patterns{background:var(--jade);color:#06251f;font-weight:600}
+  #start #browse-patterns:hover{background:#b4ffec}
+  #panel{border-color:var(--keyline);box-shadow:var(--lift)}
+  #panel :is(input[type=search],input[type=text],select){color:var(--paper-white);background:var(--night);border-color:var(--stroke)}
+  #panel .tabs button,#pattern-categories button{font-weight:500}
+  #pattern-list{gap:10px}
+  #pattern-list button[data-pattern]{background:var(--raised);border-radius:10px}
+  #pattern-list button[data-pattern]:is(:hover,:focus-visible){background:#1b3942}
+  #pattern-list canvas{display:block;background:radial-gradient(#264058 1px,transparent 1px) 0 0/10px 10px,#0a1624}
+  #pattern-list small{font:12px/1.45 var(--font);color:var(--secondary)}
+  #pattern-list strong{font-weight:590}
 }

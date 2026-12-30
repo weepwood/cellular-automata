@@ -78,6 +78,11 @@ module.exports=async function museumFlows(page,url){
   await page.selectOption('select','3');await page.click('#room1 button');
   await page.getByRole('button',{name:'上移分形森林'}).click();
   assert.deepEqual(await page.locator('.entry a').allTextContents(),['干涉海','共振剧场','分形森林','小世界邮局']);
+  assert.equal(await page.locator('#room1 .station').textContent(),'第 3 站');
+  await page.click('#planLink');
+  await page.locator('#highlights a').first().waitFor();
+  assert.equal(await page.locator('#highlights a').count(),4);
+  await page.click('#editorLink');
   const link=await page.locator('#visit').getAttribute('href');
   await page.goto(new URL(link,url).href);
   for(const name of ['干涉海','共振剧场','分形森林','小世界邮局','干涉海']){

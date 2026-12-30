@@ -70,14 +70,21 @@
     $('face').hidden=!moving();
     $('perspective').textContent=moving()?(scene.course?'路线全图':'俯瞰全景'):hall.key==='loop'?'进入回廊':'第一人称';
     for(const b of document.querySelectorAll('[data-world]'))b.setAttribute('aria-pressed',b.dataset.world===hall.key);
-    $('gesture').textContent=moving()?
+    const hint=moving()?
       (maze()?'W / S 沿桥 · 点击门或按 E · 拖动环视':'WASD 行走 · 拖动环视 · V 俯瞰 · F 沉浸'):
       scene.course?'金线为原路线 · 薄荷色为足迹 · V 回到森林':hall.key==='loop'?'左右拖动绕行 · V 切回第一人称':hall.hint;
+    const gesture=$('gesture');
+    gesture.replaceChildren();
+    for(const fragment of hint.split(/(WASD|W \/ S|\b[EFV]\b)/g)){
+      if(/^(WASD|W \/ S|[EFV])$/.test(fragment))M.add('kbd',fragment,'',gesture);
+      else gesture.append(fragment);
+    }
     directions();
     keys.clear();cursor=null;dirty=true;
   }
   function update(){
     slider.value=scene.v;
+    slider.style.setProperty('--fill',100*(slider.valueAsNumber-slider.min)/(slider.max-slider.min)+'%');
     document.querySelector('output').value=Number(scene.v).toFixed(hall.tune[3]<1?1:0)+hall.tune[5];
     dirty=true;
   }
@@ -272,7 +279,7 @@
   };
   slider.oninput=()=>{set(slider.value);if(work)M.flush();};
   const state=()=>({hall,index,scene,view,work,playing});
-  M.bindPanels({go,stored,route,state});
+  M.bindPanels({go,route,state});
   M.bindJourney({go,visit,state,stored,setPlaying});
   if(embedded){
     const parent=window.parent;

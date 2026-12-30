@@ -22,6 +22,11 @@ module.exports=async function roamFlows(page,url){
   await b('museum-window').waitFor({state:'hidden'});
   await click('pick-study');await b('lab-go-pendulum').focus();await page.keyboard.press('ArrowRight');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-go-flow');
+  await b('lab-home').focus();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-go-dla');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-home');
   await page.goto(url+'/mathverse.html#forest');
   await wait(/距主树 13.0/);
   await click('trace');await click('cancel-capture');

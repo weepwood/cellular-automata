@@ -13,26 +13,40 @@ function link(parent,h,text){
 for(const h of halls){
  const room=el('div','',$('.list'));room.className='room';room.id='room'+h.num;
  const photo=link(room,h,'');const img=el('canvas','',photo);
- img.width=600;img.height=360;
- window.MV.draw(window.MV.create(h),window.MV.frame(img,600,360,true));
+ img.width=480;img.height=270;
+ window.MV.cover(img,h);
  photo.setAttribute('aria-label','试玩'+h.name);
- const walk=[1,3,4,7].includes(h.num);
+ const walk=window.MV.worlds.includes(h.key);
  el('small',String(h.num).padStart(2,'0')+(walk?' · 3D 漫游':''),photo);
  const row=el('div','',room);link(row,h,h.name);
  const b=el('button','',row);b.onclick=()=>{const i=chosen.indexOf(h.num);if(i<0)chosen.push(h.num);else chosen.splice(i,1);custom();};
  el('p',h.question,room);
+ const station=el('span','',room);station.className='station';
+ if(walk){
+  const card=link($('#highlights'),h,'');
+  const preview=el('canvas','',card);
+  preview.width=img.width;preview.height=img.height;
+  preview.getContext('2d').drawImage(img,0,0);
+  el('span',h.name,card);
+ }
 }
 function custom(){ $('select').value='6';render(); }
 function render(){
  $('.counter').textContent=chosen.length+' / 12';
  for(const h of halls){
   const selected=chosen.includes(h.num),room=$('#room'+h.num),b=room.querySelector('button');
+  const station=room.querySelector('.station');
+  station.hidden=!selected;station.textContent=selected?'第 '+(chosen.indexOf(h.num)+1)+' 站':'';
   room.classList.toggle('in',selected);b.textContent=selected?'移出':'加入';b.setAttribute('aria-label',b.textContent+h.name);
  }
  const list=$('#sequence');list.replaceChildren();
  chosen.forEach((n,i)=>{
   const h=halls[n-1],row=el('div','',list);row.className='entry';
-  el('span',String(i+1).padStart(2,'0'),row);link(row,h,h.name);
+  el('span',String(i+1).padStart(2,'0'),row);
+  const thumbnail=el('canvas','',row);
+  thumbnail.width=96;thumbnail.height=60;thumbnail.setAttribute('aria-hidden','true');
+  thumbnail.getContext('2d').drawImage($('#room'+n+' canvas'),0,0,96,60);
+  link(row,h,h.name);
   for(const [symbol,name,d] of [['↑','上移',-1],['↓','下移',1],['×','移出',0]]){
    const b=el('button',symbol,row);b.setAttribute('aria-label',name+h.name);
    b.disabled=i+d<0||i+d>=chosen.length;
@@ -61,6 +75,10 @@ function show(){
  const book=location.hash==='#plan'||location.hash.startsWith('#part');
  $('#editor').hidden=book;$('#book').hidden=!book;
  $('#planLink').classList.toggle('sel',book);$('#editorLink').classList.toggle('sel',!book);
+ document.querySelectorAll('#toc a').forEach(a=>{
+  if(a.hash===location.hash)a.setAttribute('aria-current','location');
+  else a.removeAttribute('aria-current');
+ });
  const node=document.getElementById(location.hash.slice(1));if(node)node.scrollIntoView();else window.scrollTo(0,0);
 }
 window.onhashchange=show;render();show();
