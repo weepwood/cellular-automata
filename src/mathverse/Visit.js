@@ -24,14 +24,44 @@
   }
   const keys=new Set();
   modal.addEventListener('close',()=>keys.clear());
-  const moving=()=>hall.key==='loop'&&scene.walk;
+  const moving=()=>!!scene.walk;
+  const controls=()=>moving()&&scene.roam?scene.roam:scene;
+  const maze=()=>moving()&&hall.key==='maze';
+  let directionKey='';
+  function directions(){
+    const bar=$('directions');
+    bar.hidden=!maze();
+    if(!maze()){directionKey='';return;}
+    const r=scene.roam;
+    const id=[scene.at,scene.v,r.facing,r.edge?.id].join();
+    if(id===directionKey)return;
+    directionKey=id;
+    bar.replaceChildren();
+    if(scene.at===12+scene.v)M.add('span','已抵达出口 '+scene.v,'',bar);
+    else M.add('span',r.edge?'通道中':'相邻门','',bar);
+    for(const j of r.choices){
+      const button=M.add('button',(j===12+scene.v?'◆ ':j<scene.at?'↩ ':'')+String(j).padStart(2,'0'),'',bar);
+      button.disabled=!!r.edge&&r.edge.id!==j;
+      button.setAttribute('aria-pressed',j===r.facing);
+      button.title='穿过 '+j+' 号门';
+      button.onclick=()=>through(j);
+    }
+  }
+  function through(id){
+    if(!maze())return;
+    scene.roam.through(id,reduced.matches);dirty=true;
+  }
   function perspective(){
     document.body.classList.toggle('walking',moving());
-    $('walkbar').hidden=hall.key!=='loop';
+    $('walkbar').hidden=!M.worlds.includes(hall.key);
+    $('through').hidden=!maze();
     $('face').hidden=!moving();
-    $('perspective').textContent=moving()?'俯瞰全景':'进入回廊';
-    $('walk').setAttribute('aria-pressed',hall.key==='loop');
-    $('gesture').textContent=hall.key==='loop'&&!moving()?'左右拖动绕行 · V 切回第一人称':hall.hint;
+    $('perspective').textContent=moving()?'俯瞰全景':hall.key==='loop'?'进入回廊':'第一人称';
+    for(const b of document.querySelectorAll('[data-world]'))b.setAttribute('aria-pressed',b.dataset.world===hall.key);
+    $('gesture').textContent=moving()?
+      (maze()?'W / S 沿桥 · 点击门或按 E · 拖动环视':'WASD 行走 · 拖动环视 · V 俯瞰 · F 沉浸'):
+      hall.key==='loop'?'左右拖动绕行 · V 切回第一人称':hall.hint;
+    directions();
     keys.clear();cursor=null;dirty=true;
   }
   function update(){
@@ -41,7 +71,7 @@
   }
   function set(v){
     slider.value=v;
-    scene.v=Number(slider.value);scene.adjust?.();update();
+    scene.v=Number(slider.value);scene.adjust?.();scene.roam?.constrain();update();
   }
   function visit(i,reset=false,draft=null){
     endGesture();
@@ -96,10 +126,13 @@
     const active=!modal.open&&!document.hidden&&!suspended;
     const running=playing&&active;
     const dt=Math.min(.08,(time-last)/1000);last=time;
-    if(active&&moving()&&keys.size){scene.travel(dt,keys);dirty=true;}
+    if(active&&moving()&&keys.size){controls().travel(dt,keys);dirty=true;}
+    if(active&&moving()&&scene.roam?.flying){scene.roam.tick(dt);dirty=true;}
     if(running)advance(dt);
     if(dirty&&view){
       scene.motion=running&&!reduced.matches;
+      if(moving())scene.record?.();
+      directions();
       const reading=M.draw(scene,view);
       if($('measure').textContent!==reading)$('measure').textContent=reading;
       if(cursor&&document.activeElement===canvas){
@@ -121,7 +154,7 @@
     if(kind==='down')drag={x,y};
     if(!drag)return;
     const r=view.r;
-    scene.pointer?.(kind,{x:(x-view.x)/r,y:(y-view.y)/r,dx:(x-drag.x)/r,dy:(y-drag.y)/r});
+    controls().pointer?.(kind,{x:(x-view.x)/r,y:(y-view.y)/r,dx:(x-drag.x)/r,dy:(y-drag.y)/r});
     if(kind==='up')drag=null;
     update();
   }
@@ -134,13 +167,13 @@
   };
   canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))pointer('move',locate(e));};
   canvas.onpointerup=e=>{if(e.isPrimary)pointer('up',locate(e));};
-  canvas.onpointercancel=endGesture;
+  canvas.onpointercancel=()=>{if(moving())drag=null;else endGesture();};
   canvas.onblur=()=>{endGesture();cursor=null;dirty=true;};
   canvas.onwheel=e=>{
     if(e.ctrlKey||e.metaKey)return;
     e.preventDefault();
-    if(moving())setPlaying(false);
-    if(scene.wheel){scene.wheel(Math.sign(e.deltaY)*Math.min(120,Math.abs(e.deltaY)*(e.deltaMode?30:1)));update();}
+    if(moving()&&!scene.roam)setPlaying(false);
+    if(controls().wheel){controls().wheel(Math.sign(e.deltaY)*Math.min(120,Math.abs(e.deltaY)*(e.deltaMode?30:1)));update();}
     else set(scene.v-Math.sign(e.deltaY)*hall.tune[3]);
   };
   function aim(key,slow){
@@ -157,11 +190,13 @@
   document.addEventListener('keydown',e=>{
     if(modal.open||e.ctrlKey||e.metaKey||e.altKey)return;
     const k=e.key.toLowerCase();
-    if(k==='v'&&hall.key==='loop'){if(!e.repeat)$('perspective').click();return;}
+    if(k==='e'&&maze()){if(!e.repeat)through();return;}
+    if(k==='v'&&M.worlds.includes(hall.key)){if(!e.repeat)$('perspective').click();return;}
     if(moving()&&!(e.target===slider&&k.startsWith('arrow'))&&['w','s','a','d','shift','arrowleft','arrowright','arrowup','arrowdown'].includes(k)){
       if(k!=='shift')e.preventDefault();
-      if(k==='w'||k==='s')setPlaying(false);
-      if(!keys.has(k)&&k!=='shift')scene.travel(.035,new Set([k]));
+      if(!scene.roam&&(k==='w'||k==='s'))setPlaying(false);
+      if(maze()&&!e.repeat&&['w','s','a','d'].includes(k))scene.roam.stopped=false;
+      if(!keys.has(k)&&k!=='shift')controls().travel(.035,new Set([k]));
       keys.add(k);dirty=true;return;
     }
     if(e.target===canvas&&(k.startsWith('arrow')||k==='enter'||k==='d')){
@@ -184,9 +219,14 @@
   document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur',()=>keys.clear());
   document.addEventListener('visibilitychange',()=>keys.clear());
-  $('walk').onclick=()=>{go(halls.findIndex(h=>h.key==='loop'));scene.walk=true;perspective();};
-  $('face').onclick=()=>{scene.face();update();};
-  $('perspective').onclick=()=>{scene.walk=!scene.walk;perspective();};
+  for(const b of document.querySelectorAll('[data-world]'))b.onclick=()=>{
+    go(halls.findIndex(h=>h.key===b.dataset.world));scene.walk=true;if(scene.graph)scene.locate(scene.roam.p);perspective();
+  };
+  $('face').onclick=()=>{controls().face();update();};
+  $('through').onclick=()=>through();
+  $('perspective').onclick=()=>{
+    endGesture();scene.roam?.cancel();scene.walk=!scene.walk;if(scene.walk&&scene.graph)scene.locate(scene.roam.p);perspective();
+  };
   $('restart').onclick=()=>work?work.reset():visit(index,true);
   $('previous').onclick=()=>work?work.back():go(relative(-1));$('next').onclick=()=>work?work.forward():go(relative(1));
   $('run').onclick=()=>setPlaying(!playing);
@@ -207,7 +247,7 @@
       if(e.source!==parent)return;
       if(e.data==='mv:pause'){suspended=true;keys.clear();endGesture();}
       if(e.data?.type==='mv:lab')M.labTrace=e.data.trace;
-      if(e.data==='mv:loop')$('walk').click();
+      if(e.data?.type==='mv:world'&&M.worlds.includes(e.data.key))document.querySelector('[data-world='+e.data.key+']').click();
       if(e.data==='mv:resume'){suspended=false;last=performance.now();resize();}
     });
     parent.postMessage('mv:ready','*');

@@ -24,6 +24,8 @@
       }
       post({type:'mv:lab',trace});
     }
+    const destination=location.hash.match(/^#mathverse(?:\/(loop|forest|maze|city))?$/);
+    const world=destination?.[1];
     function enter(){
       if(panel.open)return;
       app.pause();
@@ -31,7 +33,7 @@
       if(!loaded){
         loaded=true;
         if(window.embeddedMuseum)frame.srcdoc=window.embeddedMuseum;
-        else frame.src='mathverse.html'+(location.hash==='#mathverse/loop'?'#loop':'');
+        else frame.src='mathverse.html'+(world?'#'+world:'');
       }
       if(ready){send();frame.focus();}
     }
@@ -39,7 +41,7 @@
       if(e.source!==frame.contentWindow||location.protocol!=='file:'&&e.origin!==location.origin)return;
       if(e.data==='mv:ready'){
         ready=true;cancel.hidden=true;
-        if(window.embeddedMuseum&&location.hash==='#mathverse/loop')frame.contentWindow.postMessage('mv:loop','*');
+        if(window.embeddedMuseum&&world)frame.contentWindow.postMessage({type:'mv:world',key:world},'*');
         send();
         if(panel.open)frame.focus();
       }
@@ -52,6 +54,6 @@
       else loaded=false;
       if(!panel.open)(compact.clientWidth?compact:button).focus();
     };
-    if(['#mathverse','#mathverse/loop'].includes(location.hash))enter();
+    if(destination)enter();
   };
 })(window.CA);

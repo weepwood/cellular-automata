@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','lab/Experiments','chaos/Systems'])require('../src/'+file);
-for(const file of ['Core','Guide','Forest','Geometry','Projection','Dynamics','Drawing','Waves','Corridor','Walkway','Connections','Artwork'])
+for(const file of ['Core','Guide','Forest','Geometry','Projection','Dynamics','Drawing','Waves','Corridor','Walkway','Explore','Horizon','Grove','Spires','Connections','Artwork'])
   require('../src/mathverse/'+file);
 const M=window.MV,{hypot,abs}=Math;
 const close=(x,y,eps=1e-8)=>assert.ok(abs(x-y)<eps,x+' vs '+y);
@@ -168,4 +168,51 @@ test('单人测点与振子交互，展馆和策展内容不含旧的角色控�
   const html=require('./mathverse')();
   assert.doesNotMatch(html,/双人同行|交换角色|甲先手|乙先手|\.beat\(|A \/ L/);
   assert.equal(M.halls.some(h=>'pair' in h),false);
+});
+
+test('三维分枝长度、种子稳定性及森林行走边界',()=>{
+  const wood=M.branches(42,26,8);
+  assert.deepEqual(wood,M.branches(42,26,8));
+  assert.notDeepEqual(wood,M.branches(43,26,8));
+  assert.equal(wood.length,255);
+  for(const {a,b,k} of wood)close(hypot(...b.map((x,i)=>x-a[i])),.74**k);
+  const f=scene('forest'),r=f.roam;
+  r.travel(50,new Set(['w','d','shift']));
+  close(hypot(...r.p),17);assert.ok(f.trail.length>1);
+  const old=r.p.slice();r.face();assert.deepEqual(r.p,old);
+  f.action();assert.notEqual(f.seed,42);assert.deepEqual(old,r.p);
+});
+test('双曲步长、平行移动与城市半径在换图和缩小后保持有效',()=>{
+  const c=scene('city'),r=c.roam;
+  for(const a of [[0,0],[.3,-.5],[-.38,.87]]){
+    const b=M.diskStep(a,1.25,.42);close(dist(a,b),.42);
+    const t=M.geodesic(a,b,.65);
+    close(M.bearing(M.center(b,t)),1.25+M.turn(a,t));
+    assert.deepEqual(M.ground([0,0]),[0,0]);
+  }
+  for(let j=0;j<50;j++)r.travel(.1,new Set(['w','shift']));
+  assert.ok(M.dist(r.p)<=.78*5+.361);
+  c.v=2;c.adjust();r.constrain();assert.ok(M.dist(r.p)<1.921);
+  c.choose(12,true);assert.deepEqual(r.p,c.graph.nodes[12]);
+  assert.deepEqual(c.position,r.p);c.action();close(M.dist(r.p),0);
+});
+test('逐个走通十六个出口，只允许相邻门，中途可以停住、后退和原路返回',()=>{
+  for(let target=13;target<=28;target++){
+    const m=scene('maze'),r=m.roam;
+    assert.equal(m.choose(target),false);r.through(target,true);assert.equal(m.at,0);
+    const via=[target];
+    while(via[0])via.unshift(m.graph.edges.find(([,j])=>j===via[0])[0]);
+    for(const id of via.slice(1)){
+      r.through(id);
+      r.tick(.05);assert.ok(r.edge.d>0);r.cancel();
+      const p=r.p;r.tick(.25);assert.deepEqual(r.p,p);
+      r.through(id);r.tick(3);assert.equal(m.at,id);assert.deepEqual(r.p,m.graph.nodes[id]);
+    }
+    assert.deepEqual(m.route,via);assert.ok(m.trail.length>=4);
+    m.action();m.action();m.action();assert.deepEqual(m.route,[0]);
+    r.through(via[1],true);assert.equal(m.at,via[1]);
+    r.stopped=false;r.travel(.1,new Set(['w']));assert.ok(r.edge);
+    r.travel(.2,new Set(['s']));assert.equal(r.edge,null);
+    assert.deepEqual(m.route,[0,via[1]]);
+  }
 });

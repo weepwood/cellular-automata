@@ -54,13 +54,15 @@
   function create(spec){
     const scene=makers[spec.key](spec.tune[4]);
     scene.v=spec.tune[4];scene.t=0;
+    M.explore?.(spec.key,scene);
     return scene;
   }
   function draw(scene,view){
     const {c}=view;
     c.save();c.lineCap=c.lineJoin='round';
-    if(!scene.backdrop)sky(view,scene.light);
-    const reading=scene.paint(view);
+    const street=scene.walk&&scene.roam&&!view.small;
+    if(!street&&!scene.backdrop)sky(view,scene.light);
+    const reading=street?scene.roam.paint(view):scene.paint(view);
     c.restore();
     return reading;
   }

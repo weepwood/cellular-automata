@@ -1,6 +1,6 @@
 # 秩序与混沌 · Order & Chaos
 
-用原生 JavaScript 和 Canvas 探索晶体生长、反应扩散、群体运动、混沌映射、二维棋盘和三维元胞。v0.18 保留 36 个二维图案、12 个三维种子与旧存档。浏览器运行时无需依赖或构建。
+用原生 JavaScript 和 Canvas 探索晶体生长、反应扩散、群体运动、混沌映射、二维棋盘和三维元胞。v0.19 保留 36 个二维图案、12 个三维种子与旧存档。浏览器运行时无需依赖或构建。
 
 ## 启动
 
@@ -11,6 +11,10 @@ python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
 打开 [本地实验台](http://127.0.0.1:8080/)。[在线预览](https://cellular-automata-348.netlify.app/) 由站点独立发布，可能落后于本分支。浏览器存储按来源隔离，切换域名、端口或打开方式时不会自动同步。
+
+## v0.19 · 四座漫游展馆
+
+[分形森林](mathverse.html#forest)、[非欧几何迷宫](mathverse.html#maze)、[双曲几何城市](mathverse.html#city)和[莫比乌斯回廊](mathverse.html#loop)可以直接进入第一人称。WASD 移动，Shift 加速，拖动环视，V 俯瞰，F 沉浸。迷宫按 E 或点相邻门穿行，城市可点塔楼移动。地图和街面共享位置，滑杆与相机相互独立。主站可用 `#mathverse/forest`、`#mathverse/maze`、`#mathverse/city`、`#mathverse/loop` 直达。
 
 ## v0.18 · 数学宇宙博物馆 Mathverse
 

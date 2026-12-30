@@ -139,3 +139,34 @@ dialog.art{width:min(760px,92vw)}
 .buttons button:disabled{opacity:.45;cursor:default}
 .seed-scale input{flex:1}.seed-scale span{font-variant-numeric:tabular-nums;color:var(--gold);width:55px}
 .warning:not(:empty){margin-top:10px;color:#ffc488}
+
+/* 桌面展馆共用的漫游入口和指标。 */
+.worlds,#directions{display:flex;align-items:center;gap:2px;background:#08141f;border:1px solid var(--edge);border-radius:8px;padding:3px}
+.worlds button{font-size:13px;min-height:30px;gap:6px;padding:4px 10px}
+.worlds button[aria-pressed=true]{background:var(--soft);color:var(--mint)}
+.worlds svg{width:16px;height:16px}
+#directions{position:absolute;bottom:4.5%;left:50%;transform:translateX(-50%);color:#bed2dc;z-index:1;font-size:13px;background:#0a1826ef}
+#directions span{padding:0 10px}
+#directions button{font:600 13px ui-monospace,monospace;min-height:30px}
+#directions button:disabled{opacity:.4;cursor:default}
+.rooms em{float:right;color:#80d7c4;font:500 11px/21px system-ui;letter-spacing:.03em}
+.walking .caption{left:3.1%;top:4.7%}
+.walking #question{font-size:14px}
+.walking #guide,.walking #walkbar{display:inline-flex;vertical-align:middle;margin:14px 5px 0 0}
+.walking #guide{padding:6px 10px;height:40px}
+.walking .readout{left:3.1%;bottom:4%}
+.walking #gesture{right:3.1%;bottom:4%;font-size:12px}
+.walking #formula{font-size:17px}
+.walking main:after{background:linear-gradient(133deg,#020a19bc,transparent 37%),linear-gradient(0deg,#020c19da,transparent 18%)}
+.immersive :is(#directions,#trace){display:none}
+header{height:46px}footer{height:49px}
+@media(max-width:1170px){
+ .worlds button{padding:4px 7px}
+ .brand{font-size:13px;gap:6px}
+ .brand svg{width:23px}
+ header{padding:0 10px}
+ .walking #directions{bottom:13%}
+ .walking #guide{display:none}
+ .tune{padding:0 8px;gap:8px}
+}
+@media(max-width:1040px){.worlds svg,#save svg{display:none}.brand small{letter-spacing:.35em}}

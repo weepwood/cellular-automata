@@ -2,6 +2,9 @@
   'use strict';
   const $=id=>document.getElementById(id),modal=document.querySelector('dialog'),content=$('content');
   const icons={
+    tree:'M12 21V6m0 6L6 7m6 9 6-6M12 2 3 12h4l-4 5h18l-4-5h4z',
+    gate:'M3 21V11a9 9 0 1 1 18 0v10h-4V11a5 5 0 1 0-10 0v10zM9 21l3-4 3 4',
+    city:'M2 21V10l6-3v14m0 0V5l7-3v19m0-12 7 3v9M1 21h22M11 7v6',
     map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',
     path:'M4 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9M16 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0',
     walk:'M12 12C6-1-2 12 5 16c7 4 8-12 14-8s-2 17-7 4z',
@@ -57,6 +60,7 @@
           const text=add('span','','',b);
           add('b',String(i+1).padStart(2,'0'),'num',text);
           text.append(spec.name);
+          if(M.worlds.includes(spec.key))add('em','3D 漫游','',text);
         });
       }
       ['全部展馆',...M.themes].forEach((name,i)=>{add('button',name,'',nav).onclick=()=>select(i-1);});
@@ -73,7 +77,7 @@
       open(hall.name+' · 读懂公式');
       add('div',hall.formula,'math');add('p',hall.story);
       add('b','试试看');add('p',hall.try);
-      add('p',$('keys').textContent+' 按住 Shift 可微调光标。','hint');
+      add('p',state().scene.walk?'W / S 前后，A / D 横移，按住 Shift 加速。拖动或用方向键环视，V 切换俯瞰，F 沉浸，Esc 返回。'+(hall.key==='maze'?'点击相邻门或按 E 穿过正前方的门。':''):$('keys').textContent+' 按住 Shift 可微调光标。','hint');
       add('button','回到展品','primary').onclick=()=>modal.close();
     };
     $('save').onclick=()=>{

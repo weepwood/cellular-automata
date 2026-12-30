@@ -76,7 +76,7 @@
   M.makers.forest=()=>{
     let seed=42,zoom=1,bg,key,trees,stamp;
     return {
-      backdrop:true,
+      backdrop:true,get seed(){return seed;},
       action(){seed=(seed+1709)%65536;},
       wheel(d){zoom=min(2.3,max(.72,zoom*Math.exp(-d*.001)));},
       pointer(kind,p){
