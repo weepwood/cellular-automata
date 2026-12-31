@@ -2,18 +2,20 @@
 
 用原生 JavaScript 和 Canvas 探索元胞自动机、晶体生长、群体运动、混沌动力学与十二座数学宇宙展馆。**运行时零依赖、免构建**：双击 `index.html`、离线解压包、单文件 HTML 或静态服务器都能运行。
 
-[在线探索](https://cellular-automata-348.netlify.app/) · [先猜后看挑战卡](https://cellular-automata-348.netlify.app/#challenges) · [数学宇宙](https://cellular-automata-348.netlify.app/mathverse.html) · [策展工作台](https://cellular-automata-348.netlify.app/mathverse-plan.html) · [下载 v0.22.0](https://github.com/weepwood/cellular-automata/releases/tag/v0.22.0)
+[在线探索（v0.22.0）](https://cellular-automata-348.netlify.app/) · [先猜后看挑战卡](#v023--先猜后看挑战卡) · [数学宇宙](https://cellular-automata-348.netlify.app/mathverse.html) · [策展工作台](https://cellular-automata-348.netlify.app/mathverse-plan.html) · [变更记录](docs/CHANGELOG.md) · [下载最新 Release v0.22.0](https://github.com/weepwood/cellular-automata/releases/tag/v0.22.0)
 
-> 当前 `main` 正在开发 **v0.23 · 先猜后看挑战卡**；线上站点与最新 Release 仍为 v0.22.0，直到正式发布。
+> 当前仓库 `main` 为 **v0.23.0**（新增先猜后看挑战卡，并完成全站视觉与多尺寸布局打磨）。线上演示站点与最新 GitHub Release 仍为 v0.22.0；推送 `main` 不会自动部署线上站点。
 
 ## 使用与下载
 
 按 `/` 打开统一探索目录并搜索实验或展馆；在探索页或实验台点击「先猜后看 / 挑战」进入挑战卡。支持桌面键盘、鼠标和触屏；开启系统「减少动态效果」时揭晓动画直接跳到关键帧。
 
+下表为当前最新 Release（v0.22.0）附带的下载文件；想立即体验 v0.23.0 的挑战卡，可直接双击仓库里的 `index.html`，或按下一节从源码生成离线单文件。
+
 | 文件 | 如何使用 |
 |---|---|
-| `order-chaos-v0.22.0-offline.zip` | 完整解压后打开 `index.html`。含策展工作台、手册和可编辑示例作品。 |
-| `order-chaos-v0.22.0.html` | 浏览器直接打开的单文件版本，含实验台、十二馆、挑战卡与跨馆创作（不含策展工作台）。 |
+| `order-chaos-v0.22.0-offline.zip` | 完整解压后打开 `index.html`。含策展工作台、手册和可编辑示例作品（v0.22.0 不含挑战卡）。 |
+| `order-chaos-v0.22.0.html` | 浏览器直接打开的单文件版本，含实验台、十二馆与跨馆创作（不含策展工作台与挑战卡）。 |
 | `SHA256SUMS.txt` | 在 macOS 上用 `shasum -a 256 -c SHA256SUMS.txt` 核对下载。 |
 
 收藏实验或挑战时请导出 JSON。作品只按浏览器来源在本机保留最近 6 件，换端口、路径或设备后需重新导入。
@@ -33,9 +35,16 @@ npm run serve
 
 不安装任何包时，也可以直接双击 `index.html`，或运行 `python3 -m http.server 8080 --bind 127.0.0.1`。固定使用同一个 URL 打开，可避免浏览器按来源隔离本地存储。
 
+需要 v0.23.0 离线包或单文件时，在干净的提交上执行（输出目录须不存在或为空）：
+
+```sh
+node tools/build.js dist
+node tools/standalone.js dist order-chaos-v0.23.0.html
+```
+
 挑战卡的单元测试覆盖真值、判分、JSON 校验与往返；目录测试校验实验注册与脚本加载顺序。修改目录或新增脚本后，这两个测试和 `node tools/dom_smoke.js` 会先拦住漏挂脚本、错序依赖和重复 DOM id。
 
-## v0.23 · 先猜后看挑战卡（开发分支）
+## v0.23 · 先猜后看挑战卡
 
 不用先读完说明书，也能和朋友互相出一道可验证的数学题。入口在探索首页导航「先猜后看」和实验台工具栏「挑战」，也可直接打开 `#challenges`。
 
@@ -214,4 +223,4 @@ BROWSER=webkit node tools/browser.js dist
 
 从干净的提交打包。默认输出到空目录 `dist/`，也可指定新目录，例如 `node tools/build.js dist/preview-2`。预览的 `version.json` 和 HTML 的 `build-commit` 记录目标提交。只发布本次输出目录，发布后应重新核对提交号和静态资源。构建及回归测试本身不会发布站点。
 
-完成站点构建后，运行 `node tools/standalone.js dist order-chaos-v0.22.0.html` 可生成从探索首页打开的单文件。输出位置应为新文件。
+完成站点构建后，运行 `node tools/standalone.js dist order-chaos-v0.23.0.html` 可生成从探索首页打开的单文件。输出位置应为新文件。
