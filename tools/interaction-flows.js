@@ -10,7 +10,7 @@ module.exports=async function interactions(page) {
   await page.waitForFunction(()=>!!window.app);
   const initial=await state();
   await click('patterns-toggle');
-  assert.equal(await page.locator('[data-pattern]').count(),36);
+  assert.equal(await page.locator('[data-pattern]').count(),await page.evaluate(()=>CA.Templates.length));
   assert.ok(await page.evaluate(()=>[...document.querySelectorAll('[data-pattern] canvas')].every(c=>
     c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x>0))));
   const list=page.locator('#pattern-list');

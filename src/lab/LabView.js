@@ -34,7 +34,7 @@
         const spec=CA.models.get(id);
         const b=button($('nav'),spec.name,()=>this.open(id));
         b.id='lab-go-'+id;
-        const short=spec.short||({eca:'一维',map:'映射',snow:'雪晶',dla:'聚集',rd:'反应',sand:'沙堆',fire:'萤火',traffic:'环路',particles:'粒子',flow:'流场'})[id];
+        const short=spec.short||CA.catalog.short[id];
         if(short){
           b.setAttribute('aria-label',spec.name);b.title=spec.name;
           const full=document.createElement('span'),brief=document.createElement('span');

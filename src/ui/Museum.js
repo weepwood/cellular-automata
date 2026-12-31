@@ -61,7 +61,7 @@
       else loaded=false;
       if(!panel.open)(compact.clientWidth?compact:button).focus();
     };
-    const home=CA.mountExplore(app,enter);
+    const home=CA.mountExplore(app,enter,()=>app.challenges?.open());
     if(destination)enter(destination[1]);
     else if(location.hash==='#journey')enter('journey');
     else if(!location.hash||location.hash==='#explore')home.show(false,false,true);

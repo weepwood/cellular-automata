@@ -10,7 +10,7 @@ module.exports=async function nature(page){
   await click('lab-list');
   const paths=page.locator('#lab-paths button');
   const cards=page.locator('#lab-catalog button');
-  assert.equal(await cards.count(),16);
+  assert.equal(await cards.count(),await page.evaluate(()=>CA.catalog.labOrder.length+1));
   for(const i of [2,3,4,5,1]){
     await paths.nth(i).click();
     const groups=[[],['fish','birds','fire','traffic','particles'],['snow','dla','sand'],['grid','eca','rd','particles'],['eca','map','sand','traffic'],['lorenz','pendulum','flow','magnet']];

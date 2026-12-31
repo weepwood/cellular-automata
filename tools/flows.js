@@ -207,7 +207,7 @@ module.exports = async function flows(page) {
   await page.click('.remove-pattern');
   await page.reload();
   await tab('patterns');
-  assert.equal(await page.locator('[data-pattern]').count(),36);
+  assert.equal(await page.locator('[data-pattern]').count(),await page.evaluate(()=>CA.Templates.length));
   ok('multicolor template save, incompatible rejection, restore and delete');
 
   await page.evaluate(()=>localStorage.setItem('ca_templates_v2','null'));

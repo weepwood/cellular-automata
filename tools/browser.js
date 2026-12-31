@@ -15,7 +15,7 @@ async function test(page, url) {
   await page.waitForFunction(() => !!window.app);
   await page.goto(url);
   await page.waitForSelector('#explore[open]');
-  assert.equal(await page.locator('[data-entry]').count(),28);
+  assert.equal(await page.locator('[data-entry]').count(),await page.evaluate(()=>CA.catalog.labOrder.length+1+MV.halls.length));
   await page.fill('#find-any','元胞棋盘');
   await page.click('[data-entry="grid"]');
   await page.evaluate(()=>{location.hash='grid';});
@@ -25,10 +25,10 @@ async function test(page, url) {
     assert.equal(await page.locator('meta[name="build-commit"]').getAttribute('content'), commit);
     if (process.env.GITHUB_SHA) assert.equal(commit, process.env.GITHUB_SHA);
   }
-  assert.equal(await page.locator('#rule-select option').count(), 5);
+  assert.equal(await page.locator('#rule-select option').count(),await page.evaluate(()=>CA.RuleRegistry.all().length));
   assert.equal(await page.locator('#template-select').count(),0);
   await page.click('#patterns-toggle');
-  assert.equal(await page.locator('[data-pattern]').count(),36);
+  assert.equal(await page.locator('[data-pattern]').count(),await page.evaluate(()=>CA.Templates.length));
   await page.click('[data-pattern="b:glider"]');
   await page.click('#btn-step');
   assert.equal(await page.textContent('#stat-pop'), '5');
@@ -47,6 +47,7 @@ async function test(page, url) {
   await require('./orbit-flows')(page);
   await require('./kinetic-flows')(page);
   await require('./chaos-flows')(page);
+  await require('./challenge-flows')(page,url);
   await require('./museum-flows')(page,url);
 }
 

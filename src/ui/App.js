@@ -25,6 +25,7 @@
       this.plane=new CA.PlaneView(this);
       this.input = new CA.Pointer(this);
       this.lab=new CA.LabView(this);
+      this.challenges=CA.mountChallenges?CA.mountChallenges(this):null;
       this.resize();
       this.observer = new ResizeObserver(() => this.resize());
       this.observer.observe($('stage'));
@@ -442,7 +443,7 @@
     }
 
     loop(ts) {
-      if($('explore').open||$('museum-window').open){
+      if($('explore').open||$('museum-window').open||$('challenge-window').open){
         this.lastTime=ts;requestAnimationFrame(this.loop);return;
       }
       let repaint = this.lab.active ? this.lab.tick(ts) : this.spatial.tick(ts);

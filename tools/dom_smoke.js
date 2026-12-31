@@ -7,7 +7,8 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const noop = () => {};
-const ctx = {fillRect:noop, beginPath:noop, moveTo:noop, lineTo:noop, stroke:noop, setTransform:noop};
+const ctx = {fillRect:noop,strokeRect:noop,clearRect:noop,beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
+  arc:noop,stroke:noop,fill:noop,save:noop,restore:noop,translate:noop,scale:noop,setLineDash:noop,fillText:noop,setTransform:noop};
 class Element {
   constructor() {
     this.children = [];
@@ -35,7 +36,9 @@ const $ = id => {
 };
 $('speed').value = '12';
 const handlers = {};
-let frame;
+let rafSeq=0;
+const rafs=new Map();
+const runFrames=ts=>{const batch=[...rafs.values()];rafs.clear();for(const cb of batch)cb(ts);};
 const box = vm.createContext({
   document: {body:new Element(),getElementById:$, createElement:()=>new Element()},
   window: {devicePixelRatio:2, matchMedia:()=>({matches:false,addEventListener:noop}),
@@ -43,7 +46,8 @@ const box = vm.createContext({
   Option: class { constructor(text, value) { this.text=text; this.value=value; } },
   ResizeObserver: class { observe() {} },
   localStorage: {getItem:()=>null},
-  requestAnimationFrame: cb => { frame=cb; },
+  requestAnimationFrame: cb => {const id=++rafSeq;rafs.set(id,cb);return id;},
+  cancelAnimationFrame: id=>rafs.delete(id),
 });
 for (const [,src] of html.matchAll(/<script src="([^"]+)"/g)) {
   vm.runInContext(fs.readFileSync(path.join(root,src), 'utf8'),box,{filename:src});
@@ -74,9 +78,9 @@ assert.equal($('pattern-list').children.length,36);
 $('pattern-list').children[0].children[0].onclick();
 assert.equal(app.automaton.population,5);
 $('btn-play').onclick();
-frame(0); frame(84);
+runFrames(0); runFrames(84);
 assert.equal(app.automaton.generation,1);
-frame(60000);
+runFrames(60000);
 assert.equal(app.automaton.generation,2, '后台恢复限制补算');
 $('btn-step').onclick();
 assert.equal(app.running,false);
@@ -90,4 +94,33 @@ $('rule-select').onchange();
 $('btn-step').onclick();
 assert.equal(app.automaton.generation,4);
 assert.match($('stat-info').textContent,/蚂蚁/);
-console.log('PASS DOM: index scripts, drawing, cancellation, playback, resume, zoom, rule switch');
+
+// 挑战卡：盲测遮罩、锁定揭晓、错误导入保护、取消确认与纯文本附言。
+app.challenges.open('life-split','default');
+assert.equal($('challenge-window').open,true);
+assert.equal($('challenge-clock').disabled,true);
+assert.equal($('challenge-result').hidden,true);
+$('challenge-guess-number').value='3';
+$('challenge-predict-form').onsubmit({preventDefault:noop});
+assert.equal($('challenge-result').hidden,false);
+assert.equal($('challenge-clock').disabled,false);
+$('challenge-clock').value='3';
+$('challenge-clock').oninput();
+assert.equal($('challenge-clock').value,3);
+assert.equal($('challenge-paste').value!==undefined,true);
+const beforeNote=$('challenge-status').textContent;
+assert.equal(app.challenges.previewImportText('{broken'),false);
+assert.equal(app.challenges.session.id,'life-split');
+const good=box.window.CA.Challenge.serialize({cardId:'pendulum-split',variantKey:'counter',senderGuess:120,note:'<img src=x onerror=1>'});
+assert.equal(app.challenges.previewImportText(good),true);
+assert.equal(app.challenges.session.id,'life-split','确认前不替换当前挑战');
+$('challenge-import-cancel').onclick();
+assert.equal(app.challenges.locked,true);
+app.challenges.previewImportText(good);
+$('challenge-import-accept').onclick();
+assert.equal(app.challenges.session.id,'pendulum-split');
+assert.equal(app.challenges.locked,false);
+assert.equal($('challenge-sender-note').textContent,'对方留言：“<img src=x onerror=1>”');
+$('challenge-close').onclick();
+assert.equal($('challenge-window').open,false);
+console.log('PASS DOM: index scripts, drawing, cancellation, playback, resume, zoom, rule switch, challenge blind and import guard');

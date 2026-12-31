@@ -1,0 +1,251 @@
+/** 先猜后看挑战卡：纯模型、确定性推演、判分与接力 JSON 校验。不访问 DOM 或本地存储。 */
+(function(CA){
+  'use strict';
+  const FORMAT='oc-challenge',VERSION=1,MAX_TEXT=16384,MAX_NOTE=120;
+  const RPENT=[[5,6],[6,6],[7,6],[6,5],[7,4]];
+  const check=ok=>{if(!ok)throw Error('挑战文件格式、版本或字段无效。');};
+  const keys=['card','format','guess','note','variant','version'];
+
+  function validGuess(card,g) {
+    return typeof g==='number'&&Number.isFinite(g)&&g>=card.min&&g<=card.max&&
+      Math.abs(g/card.step-Math.round(g/card.step))<1e-6;
+  }
+
+  function evolvePair(id,cfg,horizon) {
+    const spec=CA.models.get(id);
+    const params=[cfg.a??spec.a,cfg.b];
+    if(spec.validate)spec.validate(cfg);
+    const series=params.map((p,i)=>[spec.init(cfg,p,i)]);
+    for(let t=1;t<=horizon;t++) {
+      for(let i=0;i<2;i++) {
+        const f=series[i][t-1];
+        series[i].push(spec.next(f,params[i],cfg,t,i,[]));
+      }
+    }
+    return series;
+  }
+
+  function lifeSession(card,variant) {
+    const [w,h]=variant.six?[9,9]:[13,13];
+    const make=rule=>{
+      const a=new CA.Automaton(w,h,CA.RuleRegistry.create('life',{rule,wrap:false}));
+      const cells=variant.six?[[3,3],[4,3],[5,3],[3,5],[4,5],[5,5]]:RPENT;
+      for(const [x,y] of cells)a.grid.set(x,y,1);
+      return a;
+    };
+    const A=make(variant.ruleA),B=make(variant.ruleB),frames=[];
+    for(let t=0;t<=card.horizon;t++) {
+      if(t){A.step();B.step();}
+      const da=A.grid.data.slice(),db=B.grid.data.slice(),mask=new Uint8Array(w*h);
+      let popA=0,popB=0,diff=0;
+      for(let i=0;i<w*h;i++){popA+=da[i];popB+=db[i];mask[i]=da[i]^db[i];diff+=mask[i];}
+      frames.push({a:da,b:db,mask,popA,popB,diff,w,h});
+    }
+    const first=frames.findIndex(f=>f.diff>0),answer=first>0?first:0;
+    return {
+      ...baseSession(card,variant),
+      w,h,frames,
+      frame:t=>frames[Math.max(0,Math.min(card.horizon,Math.trunc(t)))],
+      evaluate() {
+        const at=answer>0?frames[answer]:frames[card.horizon];
+        return {
+          answer,
+          answerText:answer?`第 ${answer} 代`:'0（12 代内未分叉）',
+          summary:answer?`两侧在第 ${answer} 代首次出现不同，此时共有 ${at.diff} 格不同（A 活格 ${at.popA}，B 活格 ${at.popB}）。`:`两侧到第 12 代仍逐格一致（活格均为 ${at.popA}）。`,
+          explain:answer?`HighLife 只比生命游戏多了 B6：六个活邻居会出生。前几代共同的局部结构先触发 B6 时，B 侧多出中心细胞，随后两幅图各自演化。`:`决定这次结果的不是混沌，而是规则输入完全相同：A 与 B 使用同一条 B/S 规则，相同初态在确定性规则下必然步步一致。`,
+          boundary:'“首次分叉代数”只对这组初态、边界和规则对成立；换一组初态或改成环绕边界，答案可能改变。'
+        };
+      }
+    };
+  }
+
+  function pendulumSession(card,variant) {
+    const cfg={...CA.models.get('pendulum').defaults,a:120,b:variant.b,start:'fold',events:[]};
+    const [A,B]=evolvePair('pendulum',cfg,card.horizon);
+    const tip=q=>[Math.sin(q[0])+Math.sin(q[1]),Math.cos(q[0])+Math.cos(q[1])];
+    const frames=A.map((f,t)=>{
+      const qa=f.q,qb=B[t].q,pa=tip(qa),pb=tip(qb);
+      return {qa,qb,tipA:pa,tipB:pb,distance:Math.hypot(pa[0]-pb[0],pa[1]-pb[1])};
+    });
+    const found=frames.findIndex((f,t)=>t>0&&f.distance>0.5),answer=found>0?found:0;
+    return {
+      ...baseSession(card,variant),
+      frames,
+      frame(t) {
+        const i=Math.max(0,Math.min(card.horizon,Math.trunc(t))),start=Math.max(0,i-80);
+        return {...frames[i],trailA:frames.slice(start,i+1).map(f=>f.tipA),trailB:frames.slice(start,i+1).map(f=>f.tipB)};
+      },
+      evaluate() {
+        const sec=n=>(n*0.04).toFixed(2)+' 秒';
+        return {
+          answer,
+          answerText:answer?`第 ${answer} 步（${sec(answer)}）`:'0（12 秒内未分离）',
+          summary:answer?`首摆初角差 ${(variant.b-120).toFixed(2)}°，末端间距在第 ${answer} 步（${sec(answer)}）首次超过 0.5 m。`:`两侧初角完全相同，300 步（12 秒）内间距始终为 0。`,
+          explain:answer?`确定性双摆对初值敏感：从角度上只差 ${(variant.b-120).toFixed(2)}° 出发，误差被非线性运动逐圈放大，直到两条轨迹彻底分开。`:`A 与 B 的初角差为 0°。确定性模型没有外加随机量，相同起点永远走出相同轨道。`,
+          boundary:'“分离步数”依赖 0.5 m 阈值和积分步长（每步 0.04 s、16 次子步）；缩小初始误差只会推迟分离，不会按同一比例推迟。'
+        };
+      }
+    };
+  }
+
+  function fishSession(card,variant) {
+    const spec=CA.models.get('fish'),cfg={...spec.defaults,b:115,seed:variant.seed,formation:'ring'};
+    const [A,B]=evolvePair('fish',cfg,card.horizon);
+    return {
+      ...baseSession(card,variant),
+      count:cfg.count,
+      frame(t) {
+        const i=Math.max(0,Math.min(card.horizon,Math.trunc(t)));
+        return {a:A[i],b:B[i]};
+      },
+      evaluate() {
+        const b=B[card.horizon],a=A[card.horizon],answer=Math.round(b.P*100);
+        return {
+          answer,
+          answerText:`${answer}%（精确 P = ${b.P.toFixed(3)}）`,
+          summary:`第 120 步，B 侧对齐半径 115、种子 ${variant.seed}：同向度 P = ${b.P.toFixed(3)}，环游度 M = ${b.M.toFixed(3)}；A 侧基准（对齐半径 22）P = ${a.P.toFixed(3)}、M = ${a.M.toFixed(3)}。`,
+          explain:`对齐半径拉大到 115 后，鱼群不再只是“绕圈”，而是可能转成同向游动。但环形起点和随机种子仍会影响结局：同一参数换种子，环游可能重新占上风。`,
+          boundary:'P 衡量方向一致，M 衡量绕群心旋转的一致程度；两项都高或都低都不代表唯一“秩序”。一次种子结果不能当作普遍定律。'
+        };
+      }
+    };
+  }
+
+  function lorenzSession(card,variant) {
+    const spec=CA.models.get('lorenz'),cfg={...spec.defaults,a:24,b:variant.b,start:variant.start,events:[]};
+    const [,B]=evolvePair('lorenz',cfg,card.horizon);
+    const frames=B.map(f=>({q:f.q,twin:f.twin,distance:Math.hypot(...f.q.map((x,i)=>x-f.twin[i]))}));
+    const found=frames.findIndex((f,t)=>t>0&&f.distance>1),answer=found>0?found:0;
+    const xz=list=>list.map(f=>[f.q[0],f.q[2]]);
+    const polyB=frames.map(f=>[f.q[0],f.q[2]]),polyTwin=frames.map(f=>[f.twin[0],f.twin[2]]);
+    return {
+      ...baseSession(card,variant),
+      frames,
+      frame(t) {
+        const i=Math.max(0,Math.min(card.horizon,Math.trunc(t)));
+        return {...frames[i],polyB:polyB.slice(0,i+1),polyTwin:polyTwin.slice(0,i+1)};
+      },
+      evaluate() {
+        const sec=n=>(n/10).toFixed(1)+' 时间单位';
+        return {
+          answer,
+          answerText:answer?`第 ${answer} 步（${sec(answer)}）`:'0（40 时间单位内未超过 1）',
+          summary:answer?`ρ = ${variant.b}、起点 ${variant.start==='west'?'左翼':'近原点'}：两条仅差 0.0001 的轨道在第 ${answer} 步间距首次超过 1；到第 400 步间距为 ${frames[400].distance.toFixed(2)}。`:`ρ = ${variant.b} 时轨道收敛到平衡或简单结构，400 步内近邻间距始终不超过 1（第 400 步为 ${frames[400].distance.toFixed(3)}）。`,
+          explain:answer?`同一条洛伦兹方程里，ρ 决定系统的驱动力，起点位置也会改变暂态长短。两条轨道起初贴在一起，之后指数放大微差并落到蝴蝶形吸引子的不同翼上。`:`不是参数越大或看起来越乱就越敏感：在 ρ = ${variant.b} 这组条件下，两条轨道没有发散分离。`,
+          boundary:'洛伦兹积分对长程数值误差敏感；这里比较的是同一积分器、同一参数与固定步长下的两条近邻轨道。'
+        };
+      }
+    };
+  }
+
+  function baseSession(card,variant) {
+    return {
+      id:card.id,card,variant,horizon:card.horizon,t:0,
+      seek(t){this.t=Math.max(0,Math.min(card.horizon,Math.trunc(Number(t)||0)));return this.t;},
+      score(guess) {
+        const {answer}=this.evaluate();
+        if(!validGuess(card,guess))throw Error('预测值超出允许范围或步长不正确。');
+        const error=guess-answer,abs=Math.abs(error),tol=card.tolerance;
+        let verdict;
+        if(abs===0)verdict='精确命中';
+        else if(abs<=tol)verdict='非常接近';
+        else if(abs<=tol*4)verdict='方向有感，数值偏了一点';
+        else if(answer===0)verdict='你预期它会发生，但这次没有发生';
+        else if(guess===0)verdict='你认为它不会发生，但它确实发生了';
+        else verdict='直觉与实测相差较远，正好看看原因';
+        const unit=card.unit;
+        return {guess,answer,error,abs,verdict,
+          text:`你的预测 ${guess} ${unit} · 实测 ${this.evaluate().answerText} · 偏差 ${error>0?'+':''}${Number(error.toFixed(4))} ${unit}（${verdict}）`};
+      },
+    };
+  }
+
+  const cards=[
+    {
+      id:'life-split',modelId:null,name:'规则分歧',tag:'元胞棋盘 · B/S 规则',unit:'代',
+      question:'同一颗种子，哪一代开始走向不同？',
+      prompt:'A 使用生命游戏 B3/S23，B 使用 HighLife B36/S23（若变体注明对照则另算）。初态完全相同，两侧棋盘固定边界。第几代首次出现至少一格不同？',
+      min:0,max:12,step:1,tolerance:1,horizon:12,zeroLabel:'0 = 12 代内不分叉',
+      variants:[
+        {key:'default',label:'R-pentomino 五格种子',ruleA:'B3/S23',ruleB:'B36/S23',summary:'13 × 13 固定边界 · 五格斜角种子 · A = B3/S23，B = B36/S23'},
+        {key:'six',label:'六邻居经典对照',six:true,ruleA:'B3/S23',ruleB:'B36/S23',summary:'9 × 9 固定边界 · 上下两组三连格 · A = B3/S23，B = B36/S23'},
+        {key:'counter',label:'反例：把 B 改回同一规则',ruleA:'B3/S23',ruleB:'B3/S23',summary:'与默认相同的五格种子，但这次 A 与 B 都是 B3/S23'}
+      ]
+    },
+    {
+      id:'pendulum-split',modelId:'pendulum',name:'混沌摆分离',tag:'混沌动力学 · 初值敏感性',unit:'步',
+      question:'初角差缩小十倍，分离会慢十倍吗？',
+      prompt:'A 首摆初角固定 120°，B 侧初角按变体给出；次摆初角均为 −10°，两杆长各 1 m。预测 B 末端与 A 末端间距首次超过 0.5 m 的步数（1 步 = 0.04 秒）。',
+      min:0,max:300,step:1,tolerance:12,horizon:300,zeroLabel:'0 = 300 步（12 秒）内未超过 0.5 m',
+      variants:[
+        {key:'default',label:'初角差 0.1°',b:120.1,summary:'A = 120°，B = 120.1°（初角差 0.1°）· 次摆均为 −10°'},
+        {key:'closer',label:'初角差缩小到 0.01°',b:120.01,summary:'A = 120°，B = 120.01°（初角差缩小十倍至 0.01°）'},
+        {key:'counter',label:'反例：初角差为 0°',b:120,summary:'A 与 B 首摆初角都是 120°，初角差 0°'}
+      ]
+    },
+    {
+      id:'fish-order',modelId:'fish',name:'鱼群的秩序指标',tag:'群体运动 · P 与 M',unit:'%',
+      question:'同向度 P 很高，鱼群就是绕圈吗？',
+      prompt:'两组鱼从同一枚随机种子的环形队列出发，A 对齐半径固定 22，B 对齐半径扩大到 115。预测第 120 步 B 侧同向度 P 的整数百分比（0–100）。',
+      min:0,max:100,step:1,tolerance:5,horizon:120,zeroLabel:'0% = 所有鱼的方向矢量恰好相互抵消',
+      variants:[
+        {key:'default',label:'种子 42',seed:42,summary:'B 对齐半径 115 · 种子 42 · 76 条鱼，环形起点'},
+        {key:'counter',label:'反例：只把种子换成 33',seed:33,summary:'B 对齐半径仍为 115，只把随机种子从 42 换成 33'},
+        {key:'mid',label:'第三枚种子：7 号',seed:7,summary:'B 对齐半径仍为 115，随机种子 7'}
+      ]
+    },
+    {
+      id:'lorenz-threshold',modelId:'lorenz',name:'蝴蝶何时分家',tag:'洛伦兹吸引子 · 微差放大',unit:'步',
+      question:'只差万分之一的起点，何时不再贴着走？',
+      prompt:'在 B 组内部，同时积分两条洛伦兹轨道：起点 x 坐标只差 0.0001。预测它们的三维间距首次超过 1 是在第几步（1 步 = 0.1 时间单位）。',
+      min:0,max:400,step:1,tolerance:20,horizon:400,zeroLabel:'0 = 400 步（40 时间单位）内未超过 1',
+      variants:[
+        {key:'default',label:'ρ = 28，近原点出发',b:28,start:'near',summary:'ρ = 28 · 初始点 (1, 1, 1) · 两轨 x 初值相差 0.0001'},
+        {key:'west',label:'换起点：从左翼出发',b:28,start:'west',summary:'ρ = 28 不变，只把初始点移到左翼 (-9, -10, 21)'},
+        {key:'counter',label:'反例：ρ 降到 16',b:16,start:'near',summary:'起点仍近原点，ρ 从 28 改为 16'}
+      ]
+    }
+  ].map(card=>Object.freeze(card));
+  const byId=new Map(cards.map(c=>[c.id,c]));
+
+  function create(cardId,variantKey) {
+    const card=byId.get(cardId);
+    if(!card)throw Error('未知挑战卡。');
+    const variant=card.variants.find(v=>v.key===(variantKey||'default'));
+    if(!variant)throw Error('该挑战卡没有这个变体。');
+    let session;
+    if(card.id==='life-split')session=lifeSession(card,variant);
+    else if(card.id==='pendulum-split')session=pendulumSession(card,variant);
+    else if(card.id==='fish-order')session=fishSession(card,variant);
+    else session=lorenzSession(card,variant);
+    const evaluate=session.evaluate.bind(session);
+    let cache=null;
+    session.evaluate=()=>cache||(cache=evaluate());
+    return session;
+  }
+
+  function serialize({cardId,variantKey='default',senderGuess=null,note=''}) {
+    const card=byId.get(cardId);
+    if(!card)throw Error('未知挑战卡。');
+    if(!card.variants.some(v=>v.key===variantKey))throw Error('未知挑战变体。');
+    if(senderGuess!==null&&!validGuess(card,senderGuess))throw Error('预测值超出允许范围或步长不正确。');
+    if(typeof note!=='string'||note.length>MAX_NOTE)throw Error(`附言请控制在 ${MAX_NOTE} 字以内。`);
+    return JSON.stringify({format:FORMAT,version:VERSION,card:cardId,variant:variantKey,guess:senderGuess,note},null,2);
+  }
+
+  function read(text) {
+    if(typeof text!=='string'||!text.trim()||text.length>MAX_TEXT)throw Error('请选择 32 KiB 以内的挑战 JSON 文件。');
+    let f;
+    try{f=JSON.parse(text);}catch{throw Error('JSON 无法解析，已保留当前挑战。');}
+    check(f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).length===keys.length&&
+      keys.every(k=>Object.hasOwn(f,k)));
+    check(f.format===FORMAT&&f.version===VERSION);
+    const card=byId.get(f.card);
+    check(card&&card.variants.some(v=>v.key===f.variant));
+    if(f.guess!==null)check(validGuess(card,f.guess));
+    check(typeof f.note==='string'&&f.note.length<=MAX_NOTE);
+    return {cardId:f.card,variantKey:f.variant,senderGuess:f.guess,note:f.note};
+  }
+
+  CA.Challenge={cards,create,serialize,read,validGuess};
+})(window.CA=window.CA||{});

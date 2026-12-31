@@ -1,0 +1,72 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.join(__dirname,'..');
+
+global.window={};
+require('../src/lab/Catalog.js');
+const catalog=window.CA.catalog;
+
+function sourceFiles(dir){
+  return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?sourceFiles(path.join(dir,e.name)):[path.join(dir,e.name)]);
+}
+
+test('目录中的实验顺序与源码模型注册完全对应，主题分组无悬空 ID',()=>{
+  const valid=new Set(['grid',...catalog.labOrder]);
+  assert.equal(catalog.labOrder.length,new Set(catalog.labOrder).size);
+  const found=new Set();
+  for(const file of sourceFiles(path.join(root,'src'))){
+    const code=fs.readFileSync(file,'utf8');
+    for(const m of code.matchAll(/\b(?:models\.set|register)\(\s*['"]([\w-]+)['"]/g))found.add(m[1]);
+  }
+  assert.deepEqual([...found].sort(),[...catalog.labOrder].sort());
+  const themed=new Set();
+  for(const {ids} of catalog.categories)for(const id of ids){
+    assert.ok(valid.has(id),'未知实验 ID: '+id);
+    if(id!=='grid')themed.add(id);
+  }
+  assert.deepEqual([...themed].sort(),[...catalog.labOrder].sort(),'每个实验都应至少归入一个主题分组');
+  assert.ok(Object.keys(catalog.exploreTopics).length>=4);
+});
+
+test('index.html 脚本与样式表均可被构建/单文件工具收集，且依赖顺序正确',()=>{
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const tags=[...html.matchAll(/<script\b[^>]*><\/script>/g)].map(m=>m[0]);
+  const scripts=tags.map(tag=>{
+    const m=tag.match(/^<script src="(src\/[\w./-]+\.js)"><\/script>$/);
+    assert.ok(m,'脚本标签必须使用可被单文件工具识别的标准格式: '+tag);
+    return m[1];
+  });
+  assert.equal(scripts.length,tags.length,'不允许出现无 src 的内联脚本或漏配脚本');
+  assert.equal(scripts.length,new Set(scripts).size,'脚本不得重复引入');
+  for(const src of scripts)assert.ok(fs.existsSync(path.join(root,src)),'缺少脚本文件: '+src);
+
+  const cssTags=[...html.matchAll(/<link\b[^>]*>/g)].map(m=>m[0]).filter(t=>t.includes('rel="stylesheet"'));
+  for(const tag of cssTags){
+    const m=tag.match(/^<link rel="stylesheet" href="(styles\/[\w./-]+\.css)">$/);
+    assert.ok(m,'样式标签必须使用标准格式: '+tag);
+    assert.ok(fs.existsSync(path.join(root,m[1])));
+  }
+
+  const order=Object.fromEntries(scripts.map((s,i)=>[s,i]));
+  const before=(a,b)=>assert.ok(order[a]<order[b],`${a} 必须在 ${b} 之前加载`);
+  before('src/core/Grid.js','src/core/Automaton.js');
+  before('src/rules/registry.js','src/rules/LifeGameRule.js');
+  before('src/lab/Experiments.js','src/fields/History.js');
+  before('src/lab/Experiments.js','src/lab/Catalog.js');
+  before('src/lab/Catalog.js','src/fields/Studio.js');
+  before('src/lab/Catalog.js','src/lab/LabView.js');
+  before('src/lab/Catalog.js','src/ui/Explore.js');
+  before('src/chaos/Systems.js','src/lab/Challenge.js');
+  before('src/lab/Challenge.js','src/ui/ChallengeView.js');
+  before('src/ui/ChallengeView.js','src/ui/App.js');
+  assert.equal(scripts.at(-1),'src/ui/App.js');
+
+  require('../src/fields/Studio.js');
+  assert.equal(window.CA.studio.order,window.CA.catalog.labOrder,'Studio 直接复用目录配置数组');
+
+  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(ids.length,new Set(ids).size,'页面不允许重复 DOM id');
+});

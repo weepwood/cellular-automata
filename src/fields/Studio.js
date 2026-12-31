@@ -1,7 +1,7 @@
 (function(CA){
   'use strict';
   const $=id=>document.getElementById(id);
-  const order=['eca','map','snow','dla','rd','sand','fish','birds','fire','traffic','particles','lorenz','pendulum','flow','magnet'];
+  const order=CA.catalog.labOrder;
   function dock(){
     const bar=$('lab-name').parentElement;
     const desktop=window.matchMedia('(min-width: 980px) and (min-height: 560px)');
@@ -27,14 +27,7 @@
   function catalog(lab){
     const paths=$('lab-paths');
     paths.replaceChildren();
-    for(const [name,ids] of [
-      ['全部',['grid',...order]],
-      ['群体协作',['fish','birds','fire','traffic','particles']],
-      ['晶体与生长',['snow','dla','sand']],
-      ['图案形成',['grid','eca','rd','particles']],
-      ['秩序与突变',['eca','map','sand','traffic']],
-      ['混沌动力学',['lorenz','pendulum','flow','magnet']]
-    ]){
+    for(const {label:name,ids} of CA.catalog.categories){
       const button=document.createElement('button');
       button.textContent=name;
       button.onclick=()=>{

@@ -1,0 +1,15 @@
+{
+  "name": "order-chaos-lab",
+  "version": "0.23.0-dev",
+  "private": true,
+  "description": "秩序与混沌 Order & Chaos：原生 Canvas 的实验台、数学宇宙与先猜后看挑战卡（运行时零依赖）",
+  "scripts": {
+    "serve": "node tools/serve.js",
+    "test": "node tools/selftest.js && node --test tools/*.test.js && node tools/dom_smoke.js",
+    "build": "node tools/build.js",
+    "test:browser": "node tools/browser.js dist"
+  },
+  "devDependencies": {
+    "playwright-core": "1.55.0"
+  }
+}

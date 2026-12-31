@@ -1,0 +1,373 @@
+/** 挑战卡桌面与移动界面。只通过 textContent 写入外部文本，盲测期间不渲染 B 侧读数。 */
+(function(CA){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const INKS=['#79e8c5','#ffb26b'];
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+  function mount(app){
+    const dialog=$('challenge-window'),canvas=$('challenge-canvas');
+    const tabs=[],tabBox=$('challenge-tabs');
+    let cardId=CA.Challenge.cards[0].id,session=null,locked=false,guess=null;
+    let senderGuess=null,senderNote='',raf=null,token=0,pendingImport=null,fileTicket=0;
+
+    const setHidden=(el,on)=>{el.hidden=on;};
+    const setText=(id,text)=>{const el=$(id);el.textContent=text;return el;};
+    const noteValue=()=>String($('challenge-note').value||'').trim();
+
+    for(const card of CA.Challenge.cards){
+      const b=document.createElement('button');
+      b.type='button';b.id='challenge-tab-'+card.id;b.textContent=card.name;
+      b.className='challenge-tab';b.setAttribute('aria-pressed','false');
+      b.onclick=()=>selectCard(card.id,'default');
+      tabBox.append(b);tabs.push([card.id,b]);
+    }
+
+    function currentCard(){return CA.Challenge.cards.find(c=>c.id===cardId);}
+
+    function rebuildVariants(){
+      const select=$('challenge-variant');
+      select.replaceChildren();
+      for(const v of session.card.variants)select.add(new Option(v.label,v.key));
+      select.value=session.variant.key;
+    }
+
+    function defaultGuess(card){
+      return Math.round((card.min+card.max)/2/card.step)*card.step;
+    }
+
+    function selectCard(id,variantKey,incoming=null){
+      stop();
+      const card=CA.Challenge.cards.find(c=>c.id===id);
+      if(!card)return;
+      cardId=card.id;
+      session=CA.Challenge.create(cardId,variantKey);
+      locked=false;guess=null;
+      senderGuess=incoming?incoming.senderGuess:null;
+      senderNote=incoming?incoming.note:'';
+      pendingImport=null;fileTicket++;
+      setHidden($('challenge-import-preview'),true);
+      const g=defaultGuess(card);
+      $('challenge-guess').min=card.min;$('challenge-guess').max=card.max;$('challenge-guess').step=card.step;
+      $('challenge-guess').value=g;
+      $('challenge-guess-number').min=card.min;$('challenge-guess-number').max=card.max;$('challenge-guess-number').step=card.step;
+      $('challenge-guess-number').value=g;
+      $('challenge-note').value='';
+      setText('challenge-status','');
+      sync();
+    }
+
+    function syncJSON(){
+      $('challenge-json').value=CA.Challenge.serialize({
+        cardId,variantKey:session.variant.key,senderGuess:locked?guess:null,note:noteValue()
+      });
+    }
+
+    function sync(){
+      const card=session.card;
+      for(const [id,b] of tabs)b.setAttribute('aria-pressed',String(id===cardId));
+      setText('challenge-heading',card.name);
+      setText('challenge-tag',card.tag);
+      setText('challenge-question',card.question);
+      setText('challenge-prompt',card.prompt);
+      setText('challenge-variant-summary',session.variant.summary);
+      setText('challenge-unit',card.unit);
+      setText('challenge-zero-label',card.zeroLabel);
+      rebuildVariants();
+      $('challenge-clock').max=card.horizon;
+      $('challenge-clock').disabled=!locked;
+      $('challenge-step-btn').disabled=!locked||session.t>=card.horizon;
+      const cv=session.card.variants,vi=cv.findIndex(v=>v.key===session.variant.key);
+      $('challenge-counter').textContent='换一组：'+cv[(vi+1)%cv.length].label;
+      $('challenge-replay').disabled=!locked;
+      $('challenge-replay').textContent=locked?'重播揭晓过程':'锁定后重播';
+      setHidden($('challenge-predict-form'),locked);
+      setHidden($('challenge-blind'),locked);
+      setHidden($('challenge-result'),!locked);
+      $('challenge-guess').disabled=locked;
+      $('challenge-guess-number').disabled=locked;
+      $('challenge-lock').disabled=locked;
+
+      const sb=$('challenge-sender-box'),sn=$('challenge-sender-note');
+      if(senderGuess!==null){sb.textContent=`对方猜了 ${senderGuess} ${card.unit}。那是他的判断，请写下你自己的预测。`;setHidden(sb,false);}
+      else setHidden(sb,true);
+      if(senderNote){sn.textContent='对方留言：“'+senderNote+'”';setHidden(sn,false);}
+      else setHidden(sn,true);
+
+      if(locked){
+        const r=session.score(guess),ev=session.evaluate();
+        setText('challenge-verdict',r.verdict);
+        setText('challenge-score',r.text);
+        setText('challenge-summary',ev.summary);
+        setText('challenge-explain',ev.explain);
+        setText('challenge-boundary','边界提醒：'+ev.boundary);
+      }
+      syncJSON();
+      syncProgress();
+    }
+
+    function liveMetricText(){
+      const t=session.t,f=session.frame(t);
+      if(session.id==='life-split')return `第 ${t} 代：A 活格 ${f.popA}，B 活格 ${f.popB}，不同格数 ${f.diff}`;
+      if(session.id==='pendulum-split')return `${t} 步（${(t*.04).toFixed(2)} 秒）：当前末端间距 ${f.distance.toFixed(3)} m`;
+      if(session.id==='fish-order')return `${t} 步：A 侧 P=${f.a.P.toFixed(3)}、M=${f.a.M.toFixed(3)}；B 侧 P=${f.b.P.toFixed(3)}、M=${f.b.M.toFixed(3)}`;
+      return `${t} 步（${(t/10).toFixed(1)} 时间单位）：B 内两轨当前间距 ${f.distance.toFixed(4)}`;
+    }
+
+    function syncProgress(){
+      const t=session.t;
+      $('challenge-clock').value=t;
+      setText('challenge-step-label',locked?`第 ${t} 步`:`初态预览 · 第 ${t} 步`);
+      setText('challenge-time-note',locked?`${t} / ${session.horizon} 步`:'锁定后可回看');
+      setText('challenge-step-btn',session.id==='life-split'?'前进一代':'前进一步');
+      if(locked)setText('challenge-live-metric',liveMetricText());
+      draw();
+    }
+
+    function readGuess(){
+      const raw=String($('challenge-guess-number').value).trim();
+      if(!raw)return null;
+      const n=Number(raw);
+      return CA.Challenge.validGuess(session.card,n)?n:null;
+    }
+
+    function lock(){
+      if(locked)return;
+      const g=readGuess();
+      if(g===null){setText('challenge-status','请输入允许范围内的预测数值，注意步长间隔。');return;}
+      guess=g;locked=true;session.seek(0);
+      setText('challenge-status','预测已锁定，正在从初态重播揭晓。');
+      sync();
+      play();
+    }
+
+    function play(){
+      stop();
+      if(!locked)return;
+      const target=session.evaluate().answer>0?session.evaluate().answer:session.horizon;
+      const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if(reduced||target<=0){session.seek(target);syncProgress();return;}
+      session.seek(0);syncProgress();
+      const nowMs=()=>typeof performance!=='undefined'?performance.now():Date.now();
+      const duration=clamp(target*22,1200,6500),start=nowMs(),ticket=token;
+      const tick=()=>{
+        if(ticket!==token||!dialog.open)return;
+        const ratio=clamp((nowMs()-start)/duration,0,1);
+        session.seek(Math.round(target*ratio));syncProgress();
+        if(ratio<1)raf=requestAnimationFrame(tick);
+        else {raf=null;setText('challenge-status','已到关键帧。可拖动时间游标继续观察后续变化。');}
+      };
+      raf=requestAnimationFrame(tick);
+    }
+
+    function stop(){token++;if(raf!==null){if(typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);raf=null;}}
+
+    function open(card,variant){
+      app.pause();
+      if(card)selectCard(card,variant||'default');
+      else if(!session)selectCard(cardId,'default');
+      else {sync();}
+      if(typeof dialog.showModal==='function')dialog.showModal();
+      else {dialog.setAttribute('open','');dialog.open=true;}
+      syncProgress();
+      if(locked)$('challenge-clock').focus();else $('challenge-guess-number').focus();
+    }
+
+    function close(){
+      stop();fileTicket++;pendingImport=null;
+      setHidden($('challenge-import-preview'),true);
+      if(typeof dialog.close==='function')dialog.close();
+      else {dialog.removeAttribute('open');dialog.open=false;}
+      dialog.open=false;
+    }
+
+    function previewImportText(text){
+      try{
+        const data=CA.Challenge.read(text);
+        const card=CA.Challenge.cards.find(c=>c.id===data.cardId);
+        const variant=card.variants.find(v=>v.key===data.variantKey);
+        pendingImport=data;
+        setText('challenge-pending-text',`准备打开「${card.name} · ${variant.label}」${data.senderGuess!==null?`，对方预测 ${data.senderGuess} ${card.unit}`:''}。确认前不会替换当前挑战。`);
+        setHidden($('challenge-import-preview'),false);
+        setText('challenge-status','已解析挑战文件，等待确认。');
+        $('challenge-import-preview').scrollIntoView?.({block:'nearest'});
+        return true;
+      }catch(e){
+        setText('challenge-status',e.message||'挑战文件无效，已保留当前挑战。');
+        return false;
+      }
+    }
+
+    function acceptImport(){
+      if(!pendingImport)return;
+      const data=pendingImport;pendingImport=null;
+      selectCard(data.cardId,data.variantKey,data);
+      setText('challenge-status','已打开朋友寄来的挑战，请先锁定你的预测。');
+    }
+
+    function cancelImport(){
+      pendingImport=null;setHidden($('challenge-import-preview'),true);
+      setText('challenge-status','已取消导入，当前挑战保持不变。');
+    }
+
+    function syncJSONDraft(){if(session)syncJSON();}
+
+    // 控件接线
+    $('lab-challenge').onclick=()=>open();
+    $('challenge-close').onclick=close;
+    dialog.oncancel=e=>{e.preventDefault();close();};
+    $('challenge-variant').onchange=()=>{const keepNote=$('challenge-note').value;selectCard(cardId,$('challenge-variant').value);$('challenge-note').value=keepNote;syncJSON();};
+    $('challenge-predict-form').onsubmit=e=>{e?.preventDefault?.();lock();};
+    $('challenge-lock').onclick=e=>{e?.preventDefault?.();lock();};
+    $('challenge-guess').oninput=()=>{$('challenge-guess-number').value=$('challenge-guess').value;};
+    $('challenge-guess-number').oninput=()=>{if(String($('challenge-guess-number').value).trim())$('challenge-guess').value=$('challenge-guess-number').value;};
+    $('challenge-clock').oninput=()=>{if(locked){stop();session.seek(Number($('challenge-clock').value));syncProgress();}};
+    $('challenge-step-btn').onclick=()=>{if(locked){stop();session.seek(session.t+1);syncProgress();}};
+    $('challenge-replay').onclick=play;
+    $('challenge-counter').onclick=()=>{
+      const vs=session.card.variants,i=vs.findIndex(v=>v.key===session.variant.key);
+      const next=vs[(i+1)%vs.length];
+      selectCard(cardId,next.key);
+      setText('challenge-status',`已切换到「${next.label}」。请先观察条件变化，再提交新的预测。`);
+    };
+    $('challenge-open-model').onclick=()=>{
+      const modelId=session.card.modelId;
+      close();
+      if(modelId){if(!app.lab.active||app.lab.study?.id!==modelId)app.lab.open(modelId);}
+      else {if(app.lab.active)app.lab.leave();if(app.mode!=='compare')app.changeMode('compare');}
+    };
+    $('challenge-note').oninput=syncJSONDraft;
+    $('challenge-export').onclick=()=>{
+      syncJSON();
+      CA.download(`oc-challenge-${cardId}-${session.variant.key}.json`,$('challenge-json').value,'application/json');
+      setText('challenge-status',locked?'已导出挑战（含你的预测），朋友导入后会先盲猜再看答案。':'已导出未附预测的挑战，朋友打开后先独立作答。');
+    };
+    $('challenge-copy').onclick=()=>{
+      const text=$('challenge-json').value;
+      const done=()=>setText('challenge-status','挑战 JSON 已复制。');
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(done,()=>{
+        $('challenge-json').select?.();setText('challenge-status','已选中 JSON 文本，请手动复制。');
+      });
+      else {$('challenge-json').select?.();setText('challenge-status','当前环境未开放剪贴板，已选中 JSON 文本供手动复制。');}
+    };
+    $('challenge-import-btn').onclick=()=>$('challenge-upload').click?.();
+    $('challenge-upload').onchange=async e=>{
+      const input=e?.target||$('challenge-upload'),file=input.files?.[0];
+      input.value='';
+      if(!file)return;
+      const ticket=++fileTicket;
+      try{
+        if(file.size>65536)throw Error('挑战文件超过 64 KiB，已拒绝读取。');
+        const text=await file.text();
+        if(ticket===fileTicket)previewImportText(text);
+      }catch(err){if(ticket===fileTicket)setText('challenge-status',err.message||'读取文件失败。');}
+    };
+    $('challenge-read-text').onclick=()=>previewImportText($('challenge-paste').value);
+    $('challenge-import-accept').onclick=acceptImport;
+    $('challenge-import-cancel').onclick=cancelImport;
+
+    // 画布绘制：固定 960×600 逻辑坐标，按 DPR 缩放。
+    function setupCtx(){
+      const rect=canvas.getBoundingClientRect(),w=rect.width||960,h=rect.height||600;
+      const dpr=window.devicePixelRatio||1;
+      const pw=Math.max(1,Math.round(w*dpr)),ph=Math.max(1,Math.round(h*dpr));
+      if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
+      const ctx=canvas.getContext('2d');
+      ctx.setTransform(pw/960,0,0,ph/600,0,0);
+      ctx.fillStyle='#0b141c';ctx.fillRect(0,0,960,600);
+      return ctx;
+    }
+
+    function drawLife(ctx){
+      const f=session.frame(session.t),n=session.w,cell=n===13?28:36,size=n*cell;
+      const boxes=[{x:64,label:'A · '+session.variant.ruleA,data:f.a,pop:f.popA,color:INKS[0]},
+        {x:496,label:'B · '+session.variant.ruleB,data:f.b,pop:f.popB,color:INKS[1]}];
+      ctx.font='600 20px system-ui,sans-serif';
+      for(const b of boxes){
+        ctx.fillStyle=b.color;ctx.fillText(b.label,b.x,64);
+        ctx.fillStyle='#132433';ctx.fillRect(b.x,86,size,size);
+        ctx.fillStyle=b.color;
+        for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(b.data[y*n+x])ctx.fillRect(b.x+x*cell+2,86+y*cell+2,cell-4,cell-4);
+        if(locked){
+          ctx.strokeStyle='#ffd166';ctx.lineWidth=2;
+          for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(f.mask[y*n+x])ctx.strokeRect(b.x+x*cell+1,86+y*cell+1,cell-2,cell-2);
+        }
+        ctx.fillStyle='#b8cbd6';ctx.font='15px system-ui,sans-serif';
+        ctx.fillText(locked?`活格 ${b.pop}`:'初态活格已固定',b.x,88+size+30);
+        ctx.font='600 20px system-ui,sans-serif';
+      }
+      ctx.fillStyle='#8fa9b8';ctx.font='15px system-ui,sans-serif';
+      ctx.fillText(locked?'金色方框标记两侧不同的格子；拖动下方时间游标逐代回看。':'B 侧差异读数已遮住。锁定预测后自动重播至首次分叉或第 12 代。',64,572);
+    }
+
+    function drawPendulum(ctx){
+      const f=session.frame(session.t),scale=112;
+      const panels=[{cx:245,pivotY:160,qa:f.qa,trail:f.trailA,color:INKS[0],label:'A · 首摆 120°'},
+        {cx:715,pivotY:160,qa:f.qb,trail:f.trailB,color:INKS[1],label:'B · 首摆 '+session.variant.b+'°'}];
+      ctx.font='600 18px system-ui,sans-serif';
+      for(const p of panels){
+        ctx.strokeStyle='#2c4557';ctx.lineWidth=1;ctx.strokeRect(p.cx-210,56,420,478);
+        ctx.fillStyle=p.color;ctx.fillText(p.label,p.cx-185,88);
+        const pt=(r,ang)=>[p.cx+r*Math.sin(ang),p.pivotY+r*Math.cos(ang)];
+        ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();
+        p.trail.forEach((q,i)=>{const y=p.pivotY+q[1]*scale,x=p.cx+q[0]*scale;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.stroke();
+        const [x1,y1]=pt(scale,p.qa[0]),[x2,y2]=[p.cx+(Math.sin(p.qa[0])+Math.sin(p.qa[1]))*scale,p.pivotY+(Math.cos(p.qa[0])+Math.cos(p.qa[1]))*scale];
+        ctx.strokeStyle='#d8e6ef';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(p.cx,p.pivotY);ctx.lineTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+        ctx.fillStyle=p.color;
+        for(const [x,y] of [[p.cx,p.pivotY],[x1,y1],[x2,y2]]){ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();}
+      }
+      ctx.fillStyle='#b8cbd6';ctx.font='15px system-ui,sans-serif';
+      const msg=locked?`当前末端间距 ${f.distance.toFixed(3)} m · 间距首次超过 0.5 m 为第 ${session.evaluate().answer||'—'} 步`:'末端轨迹与间距读数将在锁定后播放揭晓';
+      ctx.fillText(msg,64,572);
+    }
+
+    function drawFish(ctx){
+      const f=session.frame(session.t);
+      const panels=[{x:50,data:f.a,label:'A · 对齐半径 22',color:INKS[0]},{x:500,data:f.b,label:'B · 对齐半径 115',color:INKS[1]}];
+      const w=410,h=246,scale=w/500;
+      ctx.font='600 18px system-ui,sans-serif';
+      for(const p of panels){
+        ctx.fillStyle='#10212c';ctx.fillRect(p.x,100,w,w*.6);
+        ctx.strokeStyle='#2c4557';ctx.lineWidth=1;ctx.strokeRect(p.x,100,w,h);
+        ctx.fillStyle=p.color;ctx.fillText(p.label,p.x,82);
+        ctx.strokeStyle=p.color;ctx.lineWidth=2.2;ctx.beginPath();
+        for(let i=0;i<session.count;i++){
+          const x=p.data.data[i]*scale+p.x,y=p.data.data[i+session.count]*scale+100,a=p.data.data[i+2*session.count];
+          const c=Math.cos(a)*5,s=Math.sin(a)*5;
+          ctx.moveTo(x-c,y-s);ctx.lineTo(x+c,y+s);
+        }
+        ctx.stroke();
+        ctx.fillStyle='#b8cbd6';ctx.font='15px system-ui,sans-serif';
+        ctx.fillText(locked?`P = ${p.data.P.toFixed(3)} · M = ${p.data.M.toFixed(3)}`:'P / M 读数已遮住',p.x,380);
+        ctx.font='600 18px system-ui,sans-serif';
+      }
+      ctx.fillStyle='#8fa9b8';ctx.font='15px system-ui,sans-serif';
+      ctx.fillText('青色箭头是鱼的朝向。第 120 步是统一揭晓时刻；锁定后可拖动游标观察相变过程。',50,572);
+    }
+
+    function drawLorenz(ctx){
+      const f=session.frame(session.t);
+      const px=x=>110+(x+25)/50*740,py=z=>510-(z+2)/56*440;
+      ctx.strokeStyle='#22394a';ctx.lineWidth=1;ctx.strokeRect(110,70,740,440);
+      const line=(pts,color)=>{ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.beginPath();pts.forEach(([x,z],i)=>{if(i)ctx.lineTo(px(x),py(z));else ctx.moveTo(px(x),py(z));});ctx.stroke();};
+      line(f.polyB,INKS[1]);line(f.polyTwin,'#eef7ff');
+      ctx.fillStyle=INKS[1];ctx.fillText('彩色：B 主轨道',130,96);
+      ctx.fillStyle='#eef7ff';ctx.fillText('白色：初值仅多 0.0001 的轨道',290,96);
+      ctx.fillStyle='#8fa9b8';ctx.font='15px system-ui,sans-serif';
+      ctx.fillText(locked?`B 内两轨间距 ${f.distance.toFixed(4)}（阈值 1）`:'间距曲线读数已遮住。先预测它们何时分开。',110,572);
+    }
+
+    function draw(){
+      const ctx=setupCtx();
+      if(session.id==='life-split')drawLife(ctx);
+      else if(session.id==='pendulum-split')drawPendulum(ctx);
+      else if(session.id==='fish-order')drawFish(ctx);
+      else drawLorenz(ctx);
+    }
+
+    if(window.location?.hash==='#challenges')open();
+    return {open,close,selectCard,get session(){return session;},get locked(){return locked;},previewImportText};
+  }
+
+  CA.mountChallenges=mount;
+})(window.CA=window.CA||{});

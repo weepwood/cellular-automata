@@ -6,8 +6,7 @@
     ['实验台','洛伦兹吸引子','让两条起点几乎相同的轨迹同时出发，看它们何时分开。','对照轨迹','lorenz','试试双摆','pendulum'],
     ['创作','一条线的旅行','收集足迹与手绘线条，交织成图案，种进一座会生长的花园。','开始创作','m:journey','画一条线','m:fourier']
   ];
-  const priority=['m:forest','lorenz','m:maze','fish','m:city','m:fourier','snow','m:loop','pendulum','m:cube','grid','rd'];
-  const tags={lorenz:'混沌 洛伦兹',pendulum:'混沌 双摆',flow:'混沌',magnet:'混沌',dla:'生长 扩散',snow:'生长 雪花',rd:'豹纹 斑马纹',fish:'鱼群 3D',birds:'鸟群 3D'};
+  const {explorePriority:priority,exploreTags:tags,exploreTopics:topics}=CA.catalog;
   const walks=M.worlds;
   function entries(){
     const lab=['grid',...CA.studio.order].map(id=>{
@@ -40,7 +39,7 @@
     }
     build();
   }
-  CA.mountExplore=(app,enter)=>{
+  CA.mountExplore=(app,enter,openChallenges)=>{
     const dialog=$('explore'),library=$('exhibits'),search=$('find-any'),catalog=entries();
     const bar=$('lab-nav'),desktop=matchMedia('(min-width:980px) and (min-height:560px)');
     for(const id of ['grid',...CA.studio.order]){
@@ -68,11 +67,6 @@
       }
     };
     let slide=0,filter='all',back=false,topic='all';
-    const topics={all:['全部',()=>true],walk:['3D 漫游',item=>item.walk],
-      growth:['自然生长',item=>item.h?.theme===0||['snow','dla','rd','sand','grid'].includes(item.id)],
-      chaos:['混沌动力学',item=>item.h?.key==='pendulum'||item.tags.includes('混沌')],
-      space:['几何空间',item=>item.h?.theme===1],
-      flock:['群体行为',item=>['birds','fish','fire','traffic','particles','m:sync','m:post'].includes(item.id)]};
     const feature=CA.feature($('ribbon')),scroll=dialog.querySelector('.portal-scroll');
     function close(){
       feature.stop();dialog.close();observer.disconnect();
@@ -146,6 +140,7 @@
     dialog.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{
       filter=b.dataset.section;topic='all';search.value='';render();
     });
+    $('explore-challenges').onclick=()=>{close();openChallenges?.();};
     $('show-home').onclick=$('low-home').onclick=()=>show();
     $('last-art').onclick=()=>open('m:resume');
     $('return-scene').onclick=resume;
