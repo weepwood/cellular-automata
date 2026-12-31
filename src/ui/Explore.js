@@ -159,7 +159,7 @@
     dialog.oncancel=e=>{e.preventDefault();if(search.value){search.value='';render();}else resume();};
     document.addEventListener('keydown',e=>{
       if(e.key!=='/'||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select,textarea')||
-          $('museum-window').open||app.lab.modal||app.activeTab)return;
+          $('museum-window').open||$('challenge-window').open||app.lab.modal||app.activeTab)return;
       e.preventDefault();if(dialog.open)search.focus();else show(false,true);
     });
     return {show};

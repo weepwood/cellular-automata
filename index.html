@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.23</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.24</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="styles/explore.css">
   <link rel="stylesheet" href="styles/visual.css">
   <link rel="stylesheet" href="styles/challenge.css">
+  <link rel="stylesheet" href="styles/atlas.css">
   <link rel="stylesheet" href="styles/polish.css">
 </head>
 <body>
@@ -130,6 +131,7 @@
       </div>
       <div class="lab-line">
         <h2 id="lab-question"></h2>
+        <button id="lab-atlas-open" aria-haspopup="dialog" hidden>规则图鉴</button>
         <div class="tabs" id="lab-plot" aria-label="图形模式" hidden>
           <button id="lab-normal" aria-pressed="true"></button><button id="lab-alternate" aria-pressed="false"></button>
         </div>
@@ -249,6 +251,39 @@
     <div class="sheet-title"><h2 id="lab-heading"></h2><button id="lab-museum" aria-haspopup="dialog">数学宇宙 · 展馆导览 ↗</button><button id="lab-close" aria-label="关闭">关闭</button></div>
     <div id="lab-paths" role="group" aria-label="按主题浏览"></div>
     <div id="lab-catalog"></div>
+    <section id="lab-atlas" hidden>
+      <div class="atlas-browser">
+        <form id="atlas-jump" novalidate>
+          <select id="atlas-filter" aria-label="筛选规则"></select>
+          <input id="atlas-number" type="number" inputmode="numeric" min="0" max="255" step="1" required placeholder="0–255" aria-label="规则编号，0 到 255">
+          <button type="submit">跳转</button>
+        </form>
+        <div id="atlas-error" role="alert" hidden></div>
+        <div id="atlas-grid" role="group" aria-label="规则缩略图"></div>
+        <div class="atlas-row">
+          <button id="atlas-prev" type="button">上一页</button>
+          <span id="atlas-page" role="status"></span>
+          <button id="atlas-next" type="button">下一页</button>
+        </div>
+        <p>中心单点 · 固定零边界 · 时间向下。小图截取前 32 步的中央 65 格，大图展示 257 格的完整 128 步。</p>
+      </div>
+      <div class="atlas-detail">
+        <div class="atlas-row">
+          <h3 id="atlas-title"></h3>
+          <button id="atlas-mirror" type="button" title="将规则的左右邻居互换"></button>
+          <button id="atlas-overlay" type="button" aria-pressed="false">叠合 A</button>
+        </div>
+        <canvas id="atlas-preview" width="257" height="129"></canvas>
+        <div id="atlas-legend" hidden><span>仅 A · 90</span><span>两侧共有</span><span>仅 B</span></div>
+        <div id="atlas-bits" role="group" aria-label="点击翻转 B 的规则位"></div>
+        <p>点击翻转一位，琥珀色标出与 A（规则 90）不同的输出。</p>
+        <div id="atlas-reading" role="status"></div>
+        <div class="atlas-actions">
+          <button id="atlas-challenge" type="button">挑战 · 一位之差</button>
+          <button id="atlas-apply" type="button" class="accent">与 90 并排对照</button>
+        </div>
+      </div>
+    </section>
     <section id="lab-map" hidden>
       <div class="scan-row">
         <strong id="scan-info"></strong>
@@ -531,6 +566,7 @@
   <script src="src/ui/Spatial.js"></script>
   <script src="src/ui/Pointer.js"></script>
   <script src="src/lab/Experiments.js"></script>
+  <script src="src/lab/RuleAtlas.js"></script>
   <script src="src/lab/Catalog.js"></script>
   <script src="src/lab/Plots.js"></script>
   <script src="src/lab/Recipes.js"></script>
@@ -568,6 +604,7 @@
   <script src="src/lab/ScanPanel.js"></script>
   <script src="src/fields/Studio.js"></script>
   <script src="src/lab/Playback.js"></script>
+  <script src="src/lab/RuleAtlasPanel.js"></script>
   <script src="src/lab/LabView.js"></script>
   <script src="src/core/Plane.js"></script>
   <script src="src/ui/PlaneView.js"></script>

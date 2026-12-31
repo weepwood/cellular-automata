@@ -13,10 +13,19 @@ class Element {
   constructor() {
     this.children = [];
     this.value = '';
+    this.dataset = {};
+    this.style = {setProperty:noop};
     this.classList = {toggle:noop};
   }
   append(...items) { this.children.push(...items); }
   add(item) { this.append(item); }
+  addEventListener() {}
+  get firstElementChild() { return this.children[0]; }
+  get valueAsNumber() { return Number(this.value); }
+  getAttribute(key) { return this[key]; }
+  querySelector(name) { return name==='small' ? this.firstElementChild : null; }
+  showModal() { this.open=true; }
+  close() { this.open=false; }
   replaceChildren() { this.children = []; }
   setAttribute(key, value) { this[key] = value; }
   removeAttribute(key) { delete this[key]; }
@@ -40,7 +49,8 @@ let rafSeq=0;
 const rafs=new Map();
 const runFrames=ts=>{const batch=[...rafs.values()];rafs.clear();for(const cb of batch)cb(ts);};
 const box = vm.createContext({
-  document: {body:new Element(),getElementById:$, createElement:()=>new Element()},
+  performance:{now:()=>0},
+  document: {body:new Element(),getElementById:$, createElement:()=>new Element(),addEventListener:noop},
   window: {devicePixelRatio:2, matchMedia:()=>({matches:false,addEventListener:noop}),
     addEventListener:(name,fn)=>{handlers[name]=fn;}},
   Option: class { constructor(text, value) { this.text=text; this.value=value; } },
@@ -123,4 +133,115 @@ assert.equal(app.challenges.locked,false);
 assert.equal($('challenge-sender-note').textContent,'对方留言：“<img src=x onerror=1>”');
 $('challenge-close').onclick();
 assert.equal($('challenge-window').open,false);
-console.log('PASS DOM: index scripts, drawing, cancellation, playback, resume, zoom, rule switch, challenge blind and import guard');
+
+// 走实际的实验台入口与图鉴对话框，避免只测纯函数而漏掉面板接线。
+$('pick-study').append(new Element());
+for(const k of ['a','b']){
+  $('lab-side-'+k).append(new Element());
+  Object.assign($('lab-canvas-'+k),{clientWidth:480,clientHeight:300});
+}
+box.window.location={hash:'#eca/atlas'};
+app.lab.start();
+assert.equal(app.lab.modal,'atlas');
+assert.equal($('lab-atlas-open').hidden,false);
+assert.equal($('atlas-grid').children.length,16);
+assert.equal($('atlas-number').value,30);
+const originalStudy=app.lab.study,originalText=originalStudy.export();
+assert.equal(originalStudy.t,120);
+$('atlas-next').onclick();
+assert.equal($('atlas-number').value,32);
+$('atlas-prev').onclick();
+assert.equal($('atlas-number').value,16);
+$('atlas-filter').value='same';
+$('atlas-filter').onchange();
+assert.equal($('atlas-grid').children.length,7);
+assert.match($('atlas-reading').textContent,/逐格相同/);
+$('atlas-grid').children[6].onclick();
+assert.equal($('atlas-number').value,218);
+$('atlas-bits').children[0].onclick();
+assert.equal($('atlas-number').value,90);
+assert.equal($('atlas-filter').value,'all');
+$('atlas-bits').children[2].onclick();
+assert.equal($('atlas-number').value,122);
+assert.match($('atlas-reading').textContent,/第 2 步.*101/);
+$('atlas-overlay').onclick();
+assert.equal($('atlas-legend').hidden,false);
+const jump=n=>{$('atlas-number').value=n;$('atlas-jump').onsubmit({preventDefault:noop});};
+for(const n of ['',-1,0.5,256]){
+  jump(n);
+  assert.equal($('atlas-error').hidden,false);
+  assert.equal($('atlas-title').textContent,'B · 规则 122');
+}
+jump(30);
+$('atlas-mirror').onclick();
+assert.equal($('atlas-number').value,86);
+$('lab-close').onclick();
+assert.equal(app.lab.study,originalStudy);
+assert.equal(originalStudy.export(),originalText);
+$('lab-atlas-open').onclick();
+assert.equal($('atlas-number').value,30);
+jump(122);
+$('atlas-apply').onclick();
+assert.equal(app.lab.modal,null);
+assert.equal(app.lab.study.t,originalStudy.t);
+assert.equal(app.lab.visible,'both');
+assert.equal(app.lab.study.config.b,122);
+assert.equal(box.window.CA.Study.read(app.lab.study.export()).study.config.b,122);
+$('lab-find').onclick();
+assert.equal(app.lab.study.t,2);
+assert.match($('lab-data-b').textContent,/101 → 1/);
+$('lab-atlas-open').onclick();
+$('atlas-challenge').onclick();
+assert.equal(app.lab.modal,null);
+assert.equal(app.challenges.session.id,'eca-difference');
+assert.equal($('challenge-result').hidden,true);
+assert.equal($('challenge-clock').disabled,true);
+assert.equal(JSON.parse($('challenge-json').value).guess,null);
+assert.equal(app.lab.study.t,2);
+// 用可控时钟检查普通动效，避免依赖运行机器速度。
+$('challenge-guess-number').value=31;
+$('challenge-lock').onclick();
+assert.equal($('challenge-clock').value,0);
+box.performance.now=()=>600;
+runFrames(600);
+assert.equal($('challenge-clock').value,16);
+box.performance.now=()=>1200;
+runFrames(1200);
+assert.equal($('challenge-clock').value,32);
+$('challenge-replay').onclick();
+$('challenge-counter').onclick();
+box.performance.now=()=>2400;
+runFrames(2400);
+assert.equal($('challenge-clock').value,0,'换题取消上一题正在播放的动画');
+assert.equal($('challenge-live-metric').textContent,'');
+box.window.matchMedia=query=>({matches:query.includes('prefers-reduced-motion')});
+app.challenges.selectCard('eca-difference','default');
+$('challenge-guess-number').value=31;
+$('challenge-lock').onclick();
+assert.equal($('challenge-clock').value,32);
+assert.equal($('challenge-step-btn').disabled,true);
+assert.match($('challenge-live-metric').textContent,/31 格不同/);
+assert.match($('challenge-verdict').textContent,/精确命中/);
+$('challenge-counter').onclick();
+assert.equal(app.challenges.locked,false);
+assert.equal($('challenge-clock').value,0);
+assert.equal($('challenge-clock').disabled,true);
+$('challenge-guess-number').value=0;
+$('challenge-lock').onclick();
+assert.equal($('challenge-clock').value,31);
+assert.match($('challenge-live-metric').textContent,/0 格不同/);
+assert.equal($('challenge-step-btn').disabled,false);
+$('challenge-step-btn').onclick();
+assert.match($('challenge-live-metric').textContent,/31 格不同/);
+$('challenge-open-model').onclick();
+assert.equal(app.lab.study.t,31,'复现题目指定帧，独立于手动回看的游标');
+assert.equal(app.lab.study.config.b,122);
+assert.equal($('challenge-window').open,false);
+app.lab.open('map');
+assert.equal($('lab-atlas-open').hidden,true);
+app.challenges.open('fish-order','counter');
+$('challenge-guess-number').value=34;
+$('challenge-lock').onclick();
+assert.equal($('challenge-clock').value,120);
+$('challenge-close').onclick();
+console.log('PASS DOM: index scripts, drawing, cancellation, playback, resume, zoom, rule switch, atlas, challenge relay, reduced motion and lab reproduction');

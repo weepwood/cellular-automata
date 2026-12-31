@@ -4,6 +4,7 @@
   const $=id=>document.getElementById(id);
   const INKS=['#79e8c5','#ffb26b'];
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const reducedMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   function mount(app){
     const dialog=$('challenge-window'),canvas=$('challenge-canvas');
@@ -23,7 +24,10 @@
       tabBox.append(b);tabs.push([card.id,b]);
     }
 
-    function currentCard(){return CA.Challenge.cards.find(c=>c.id===cardId);}
+    function showSelectedTab(){
+      const [,button]=tabs.find(([id])=>id===cardId);
+      button.scrollIntoView?.({block:'nearest',inline:'nearest'});
+    }
 
     function rebuildVariants(){
       const select=$('challenge-variant');
@@ -76,7 +80,8 @@
       rebuildVariants();
       $('challenge-clock').max=card.horizon;
       $('challenge-clock').disabled=!locked;
-      $('challenge-step-btn').disabled=!locked||session.t>=card.horizon;
+      const reproduce=locked&&cardId==='eca-difference';
+      setText('challenge-open-model',reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
       const cv=session.card.variants,vi=cv.findIndex(v=>v.key===session.variant.key);
       $('challenge-counter').textContent='换一组：'+cv[(vi+1)%cv.length].label;
       $('challenge-replay').disabled=!locked;
@@ -111,6 +116,7 @@
       if(session.id==='life-split')return `第 ${t} 代：A 活格 ${f.popA}，B 活格 ${f.popB}，不同格数 ${f.diff}`;
       if(session.id==='pendulum-split')return `${t} 步（${(t*.04).toFixed(2)} 秒）：当前末端间距 ${f.distance.toFixed(3)} m`;
       if(session.id==='fish-order')return `${t} 步：A 侧 P=${f.a.P.toFixed(3)}、M=${f.a.M.toFixed(3)}；B 侧 P=${f.b.P.toFixed(3)}、M=${f.b.M.toFixed(3)}`;
+      if(session.id==='eca-difference')return `第 ${t} 步：规则 90 与 ${session.variant.b} 有 ${f.diff} 格不同（只计当前行）`;
       return `${t} 步（${(t/10).toFixed(1)} 时间单位）：B 内两轨当前间距 ${f.distance.toFixed(4)}`;
     }
 
@@ -123,12 +129,15 @@
     function syncProgress(){
       const t=session.t;
       $('challenge-clock').value=t;
+      $('challenge-step-btn').disabled=!locked||t>=session.horizon;
       paintRange($('challenge-clock'));
       paintRange($('challenge-guess'));
       setText('challenge-step-label',locked?`第 ${t} 步`:`初态预览 · 第 ${t} 步`);
       setText('challenge-time-note',locked?`${t} / ${session.horizon} 步`:'锁定后可回看');
       setText('challenge-step-btn',session.id==='life-split'?'前进一代':'前进一步');
-      if(locked)setText('challenge-live-metric',liveMetricText());
+      const reading=locked?liveMetricText():'';
+      setText('challenge-live-metric',reading);
+      canvas.setAttribute('aria-label',reading||'挑战初态 · '+session.variant.summary);
       draw();
     }
 
@@ -150,7 +159,7 @@
       if(typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=980){
         const bodyEl=typeof dialog.querySelector==='function'?dialog.querySelector('.challenge-body'):null;
         if(bodyEl){
-          if(typeof bodyEl.scrollTo==='function')bodyEl.scrollTo({top:0,behavior:'smooth'});
+          if(typeof bodyEl.scrollTo==='function')bodyEl.scrollTo({top:0,behavior:reducedMotion()?'instant':'smooth'});
           else bodyEl.scrollTop=0;
         }
       }
@@ -160,9 +169,9 @@
     function play(){
       stop();
       if(!locked)return;
-      const target=session.evaluate().answer>0?session.evaluate().answer:session.horizon;
-      const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if(reduced||target<=0){session.seek(target);syncProgress();return;}
+      const target=session.revealStep();
+      const finish=()=>setText('challenge-status','已到关键帧。可拖动时间游标回看。');
+      if(reducedMotion()||target<=0){session.seek(target);syncProgress();finish();return;}
       session.seek(0);syncProgress();
       const nowMs=()=>typeof performance!=='undefined'?performance.now():Date.now();
       const duration=clamp(target*22,1200,6500),start=nowMs(),ticket=token;
@@ -171,7 +180,7 @@
         const ratio=clamp((nowMs()-start)/duration,0,1);
         session.seek(Math.round(target*ratio));syncProgress();
         if(ratio<1)raf=requestAnimationFrame(tick);
-        else {raf=null;setText('challenge-status','已到关键帧。可拖动时间游标继续观察后续变化。');}
+        else {raf=null;finish();}
       };
       raf=requestAnimationFrame(tick);
     }
@@ -186,6 +195,7 @@
       if(typeof dialog.showModal==='function')dialog.showModal();
       else {dialog.setAttribute('open','');dialog.open=true;}
       syncProgress();
+      showSelectedTab();
       // 窄屏把演示舞台留在首屏，避免自动聚焦预测框把舞台滚出视口。
       const narrow=typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=980;
       if(narrow){
@@ -227,6 +237,7 @@
       if(!pendingImport)return;
       const data=pendingImport;pendingImport=null;
       selectCard(data.cardId,data.variantKey,data);
+      showSelectedTab();
       setText('challenge-status','已打开朋友寄来的挑战，请先锁定你的预测。');
     }
 
@@ -258,7 +269,13 @@
     $('challenge-open-model').onclick=()=>{
       const modelId=session.card.modelId;
       close();
-      if(modelId){if(!app.lab.active||app.lab.study?.id!==modelId)app.lab.open(modelId);}
+      if(modelId){
+        if(!app.lab.active||app.lab.study?.id!==modelId)app.lab.open(modelId);
+        if(locked&&cardId==='eca-difference'){
+          app.lab.install(new CA.Study('eca',{b:session.variant.b}),session.variant.at);
+          app.lab.layout('both');
+        }
+      }
       else {if(app.lab.active)app.lab.leave();if(app.mode!=='compare')app.changeMode('compare');}
     };
     $('challenge-note').oninput=syncJSONDraft;
@@ -382,15 +399,65 @@
       ctx.fillText(locked?`B 内两轨间距 ${f.distance.toFixed(4)}（阈值 1）`:'间距曲线读数已遮住。先预测它们何时分开。',110,572);
     }
 
+    function drawEca(ctx){
+      const {b,at,pattern}=session.variant,t=session.t;
+      const f=session.frame(t),mid=f.a.length>>1,bit=parseInt(pattern,2);
+      // 这几条规则都保留 000 → 0，32 步内中央 65 格之外始终为空。
+      for(const [i,rule] of [CA.ruleAtlas.base,b].entries()){
+        const x=i?524:46;
+        ctx.fillStyle=INKS[i];ctx.font='600 27px system-ui,sans-serif';
+        ctx.fillText((i?'B':'A')+' · 规则 '+rule,x,53);
+        ctx.font='24px monospace';
+        ctx.fillText(pattern+' → '+((rule>>bit)&1),x+260,53);
+        ctx.fillStyle='#132636';ctx.fillRect(x,80,390,198);
+        ctx.fillStyle=INKS[i];
+        for(let n=0;n<=t;n++){
+          const row=session.frame(n),cells=i?row.b:row.a;
+          for(let k=0;k<65;k++)if(cells[mid-32+k])ctx.fillRect(x+6*k,80+n*6,6,6);
+        }
+        if(locked){
+          ctx.strokeStyle='#eef7ff';ctx.lineWidth=1.5;
+          ctx.strokeRect(x-2,80+t*6-1,394,8);
+          ctx.fillStyle='#ffd166';
+          for(let k=0;k<65;k++)if(f.a[mid-32+k]!==f.b[mid-32+k])ctx.fillRect(x+6*k,290,6,10);
+        }
+      }
+      ctx.font='600 26px system-ui,sans-serif';ctx.fillStyle='#eef7ff';
+      if(!locked){
+        ctx.fillText('时间向下 · 两侧都从中央一格出发',46,366);
+        ctx.fillStyle='#ffd166';
+        ctx.fillText(`第 ${at} 步，同一列一亮一暗，算作一格不同。`,46,430);
+        ctx.fillStyle='#a8c0d1';ctx.font='22px system-ui,sans-serif';
+        ctx.fillText('锁定后，金色短线会标出当行不同的位置。',46,535);
+        return;
+      }
+      ctx.fillText('第 '+t+' 步 · '+f.diff+' 格不同',46,356);
+      ctx.fillStyle='#ffd166';ctx.font='22px system-ui,sans-serif';
+      ctx.fillText('金色短线标出当行差异',658,356);
+      // 每根柱子只统计该步，零值保留基线，竖线标出题目指定的取样时刻。
+      for(let n=0;n<=session.horizon;n++){
+        const x=46+n*26.5,h=n<=t?session.frame(n).diff*2.4:0;
+        ctx.fillStyle=n===at?'#60502c':'#192e3c';ctx.fillRect(x,380,20,156);
+        if(n<=t){ctx.fillStyle=n===t?'#ffd166':'#79e8c5';ctx.fillRect(x,536-Math.max(2,h),20,Math.max(2,h));}
+        if(n%8===0){ctx.fillStyle='#b8cbd6';ctx.fillText(n+'',x,572);}
+      }
+    }
+
     function draw(){
       const ctx=setupCtx();
       if(session.id==='life-split')drawLife(ctx);
       else if(session.id==='pendulum-split')drawPendulum(ctx);
       else if(session.id==='fish-order')drawFish(ctx);
+      else if(session.id==='eca-difference')drawEca(ctx);
       else drawLorenz(ctx);
     }
 
-    if(window.location?.hash==='#challenges')open();
+    const hash=window.location?.hash;
+    if(hash==='#challenges')open();
+    else if(hash?.startsWith('#challenges/')){
+      const id=hash.slice('#challenges/'.length);
+      open(CA.Challenge.cards.some(c=>c.id===id)?id:null);
+    }
     return {open,close,selectCard,get session(){return session;},get locked(){return locked;},previewImportText};
   }
 
