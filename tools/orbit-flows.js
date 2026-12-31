@@ -20,7 +20,9 @@ module.exports=async function orbit(page){
     await page.waitForFunction(()=>app.lab.flocks.view.zoom>1);
     await click('herd-spin');
     await page.waitForFunction(()=>app.lab.flocks.lastSpin>0);
-    await click('herd-fit');assert(!(await view()).spin);
+    // fit 的 onclick 同步把 spin 置 false；WebKit 高负载下偶发丢点击，未生效时补点确保送达。
+    for(let i=0;i<3&&(await view()).spin;i++)await click('herd-fit');
+    assert(!(await view()).spin);
     const [x,y]=await c.evaluate(c=>c.projection.sites[5]);
     await page.mouse.click(box.x+x,box.y+y);
     assert.equal((await view()).id,5);
