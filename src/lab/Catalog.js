@@ -12,7 +12,7 @@
     {label:'混沌动力学',ids:['lorenz','pendulum','flow','magnet']}
   ];
   const explorePriority=['m:forest','lorenz','m:maze','fish','m:city','m:fourier','snow','m:loop','pendulum','m:cube','grid','rd'];
-  const exploreTags={lorenz:'混沌 洛伦兹',pendulum:'混沌 双摆',flow:'混沌',magnet:'混沌',dla:'生长 扩散',snow:'生长 雪花',rd:'豹纹 斑马纹',fish:'鱼群 3D',birds:'鸟群 3D'};
+  const exploreTags={eca:'规则图鉴 一位之差 镜像 规则 90',lorenz:'混沌 洛伦兹',pendulum:'混沌 双摆',flow:'混沌',magnet:'混沌',dla:'生长 扩散',snow:'生长 雪花',rd:'豹纹 斑马纹',fish:'鱼群 3D',birds:'鸟群 3D'};
   const exploreTopics={
     all:['全部',()=>true],
     walk:['3D 漫游',item=>item.walk],

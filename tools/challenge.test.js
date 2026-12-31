@@ -2,18 +2,20 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry','rules/LifeGameRule',
-  'lab/Experiments','lab/Flocks','chaos/Systems','lab/Challenge'])require('../src/'+file);
+  'experiments/Comparison','lab/Experiments','lab/RuleAtlas','lab/Flocks','chaos/Systems','lab/Challenge'])require('../src/'+file);
 const C=window.CA.Challenge;
 
-test('四张挑战卡与反例变体的真值精确可复现，盲测状态不改变模型读数',()=>{
+test('全部挑战卡与反例变体的真值精确可复现，盲测状态不改变模型读数',()=>{
   const expected={
     'life-split':{default:3,six:1,counter:0},
     'pendulum-split':{default:156,closer:214,counter:0},
     'fish-order':{default:99,counter:34,mid:66},
-    'lorenz-threshold':{default:213,west:134,counter:0}
+    'lorenz-threshold':{default:213,west:134,counter:0},
+    'eca-difference':{default:31,earlier:0,edge:1,counter:0}
   };
-  assert.equal(C.cards.length,4);
+  assert.deepEqual(C.cards.map(c=>c.id),Object.keys(expected));
   for(const card of C.cards){
+    assert.deepEqual(card.variants.map(v=>v.key),Object.keys(expected[card.id]));
     for(const variant of card.variants){
       const s=C.create(card.id,variant.key),truth=s.evaluate().answer;
       assert.equal(truth,expected[card.id][variant.key],card.id+'/'+variant.key);
@@ -45,6 +47,10 @@ test('判分覆盖偏差方向、容差和零答案反例，非法预测被拒�
 
 test('挑战 JSON 规范序列化与往返一致，未附预测和带预测均可读回',()=>{
   for(const card of C.cards){
+    for(const {key} of card.variants){
+      const challenge={cardId:card.id,variantKey:key,senderGuess:card.max,note:'再看一行'};
+      assert.deepEqual(C.read(C.serialize(challenge)),challenge);
+    }
     const plain=C.read(C.serialize({cardId:card.id,variantKey:card.variants[0].key}));
     assert.deepEqual(plain,{cardId:card.id,variantKey:card.variants[0].key,senderGuess:null,note:''});
     const full=C.read(C.serialize({cardId:card.id,variantKey:card.variants[1].key,senderGuess:card.min,note:' 试试缩小十倍？ '}));
@@ -73,4 +79,39 @@ test('HTML 与脚本片段附言原样作为字符串保留，不产生解析副
   const parsed=C.read(C.serialize({cardId:'fish-order',variantKey:'default',senderGuess:40,note}));
   assert.equal(parsed.note,note);
   assert.equal(globalThis.__pwned,undefined);
+});
+
+test('揭晓位置按题意区分首次事件、未触发的观察终点与固定步读数',()=>{
+  assert.equal(C.create('pendulum-split','closer').revealStep(),214);
+  assert.equal(C.create('life-split','counter').revealStep(),12);
+  for(const {key} of C.cards.find(c=>c.id==='fish-order').variants)
+    assert.equal(C.create('fish-order',key).revealStep(),120);
+  const earlier=C.create('eca-difference','earlier'),later=C.create('eca-difference');
+  assert.equal(earlier.revealStep(),31);
+  assert.equal(later.revealStep(),32);
+  assert.doesNotMatch(earlier.score(12).verdict,/没有发生/);
+  assert.doesNotMatch(later.score(0).verdict,/不会发生/);
+  assert.throws(()=>later.score(66));
+  assert.throws(()=>C.serialize({cardId:'eca-difference',senderGuess:1.5}));
+});
+
+test('一位之差的金色标记与整行实测一致，中央 65 格外无遗漏',()=>{
+  for(const v of C.cards.find(c=>c.id==='eca-difference').variants){
+    const s=C.create('eca-difference',v.key),lab=new window.CA.Study('eca',{b:v.b});
+    lab.seek(s.horizon);
+    assert.equal(lab.params[0]^lab.params[1],1<<parseInt(v.pattern,2));
+    for(let t=0;t<=s.horizon;t++){
+      const {a,b,diff}=s.frame(t);
+      assert.deepEqual(a,lab.frames[0][t].cells);
+      assert.deepEqual(b,lab.frames[1][t].cells);
+      const changed=a.reduce((n,c,x)=>n+Number(c!==b[x]),0);
+      assert.equal(diff,changed);
+      assert.equal(diff,a.slice(96,161).filter((c,x)=>c!==b[96+x]).length);
+    }
+    assert.equal(s.frame(v.at).diff,s.evaluate().answer);
+    assert.equal(s.frame(-1).diff,0);
+    assert.equal(s.frame(100).diff,s.frame(32).diff);
+  }
+  const s=C.create('eca-difference');
+  assert.deepEqual([1,2,31,32].map(t=>s.frame(t).diff),[0,1,0,31]);
 });

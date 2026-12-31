@@ -102,6 +102,7 @@
         const b=B[card.horizon],a=A[card.horizon],answer=Math.round(b.P*100);
         return {
           answer,
+          sampleStep:card.horizon,
           answerText:`${answer}%（精确 P = ${b.P.toFixed(3)}）`,
           summary:`第 120 步，B 侧对齐半径 115、种子 ${variant.seed}：同向度 P = ${b.P.toFixed(3)}，环游度 M = ${b.M.toFixed(3)}；A 侧基准（对齐半径 22）P = ${a.P.toFixed(3)}、M = ${a.M.toFixed(3)}。`,
           explain:`对齐半径拉大到 115 后，鱼群不再只是“绕圈”，而是可能转成同向游动。但环形起点和随机种子仍会影响结局：同一参数换种子，环游可能重新占上风。`,
@@ -138,20 +139,56 @@
     };
   }
 
+  function ecaVariant(key,label,b,at) {
+    const {base,bits}=CA.ruleAtlas;
+    const bit=Math.log2(base^b),pattern=bits(bit);
+    const summary=`A = ${base}，B = ${b} · 只改 ${pattern} 的输出（${(base>>bit)&1} → ${(b>>bit)&1}）· 预测第 ${at} 步`;
+    return {key,label,b,at,pattern,summary};
+  }
+
+  function ecaSession(card,variant) {
+    const {b,at}=variant;
+    const {rows,first}=CA.ruleAtlas.compare(b,card.horizon);
+    return {
+      ...baseSession(card,variant),
+      frame:t=>rows[Math.max(0,Math.min(card.horizon,Math.trunc(t)))],
+      evaluate() {
+        const answer=rows[at].diff;
+        const history=first?`第 ${first.t} 步首次出现差异。`:`从初态到第 ${at} 步，两侧逐行相同。`;
+        let explain;
+        if(b===218)explain='规则 90 只在左右格不同时点亮。从中心单点出发，亮格在奇数列与偶数列之间交替，永远不会有相邻的亮格。改动 111 的输出没有机会生效。';
+        else if(b===88)explain='规则 88 关闭了 001 的输出。孤立亮格左边不再出生，只有右边的 100 会点亮。它一路向右，恰好和规则 90 最右侧的亮格重合。';
+        else if(!answer)explain='规则 122 会填上 101 中间的空格，但下一行的输出只取决于眼前的三格。先前的差异可能被抹去。现在单步前进，看两侧如何处理相同的一排 101。';
+        else explain='规则 90 在左右格不同时点亮。遇到 101 时，两个亮邻居相互抵消，规则 122 却会点亮中间格。回看前一步，数一数相邻两盏亮灯之间的空隙。';
+        return {
+          answer,sampleStep:at,answerText:`第 ${at} 步有 ${answer} 格不同`,
+          summary:`规则 90 与 ${b} 只改了 ${variant.pattern} 的输出。${history}第 ${at} 步的 257 个位置中，有 ${answer} 格不同。`,
+          explain,
+          boundary:'这里只比较指定的那一行。单行重合不代表过去或将来都相同，单点起步的整幅图相同也不能证明两条规则等价。'
+        };
+      }
+    };
+  }
+
   function baseSession(card,variant) {
     return {
       id:card.id,card,variant,horizon:card.horizon,t:0,
       seek(t){this.t=Math.max(0,Math.min(card.horizon,Math.trunc(Number(t)||0)));return this.t;},
+      // 数量、百分比在指定时刻取样。只有“何时发生”类题目才把答案用作步数。
+      revealStep(){
+        const {answer,sampleStep}=this.evaluate();
+        return sampleStep??(answer||this.horizon);
+      },
       score(guess) {
-        const {answer}=this.evaluate();
+        const {answer,sampleStep}=this.evaluate();
         if(!validGuess(card,guess))throw Error('预测值超出允许范围或步长不正确。');
         const error=guess-answer,abs=Math.abs(error),tol=card.tolerance;
         let verdict;
         if(abs===0)verdict='精确命中';
         else if(abs<=tol)verdict='非常接近';
         else if(abs<=tol*4)verdict='方向有感，数值偏了一点';
-        else if(answer===0)verdict='你预期它会发生，但这次没有发生';
-        else if(guess===0)verdict='你认为它不会发生，但它确实发生了';
+        else if(sampleStep===undefined&&answer===0)verdict='你预期它会发生，但这次没有发生';
+        else if(sampleStep===undefined&&guess===0)verdict='你认为它不会发生，但它确实发生了';
         else verdict='直觉与实测相差较远，正好看看原因';
         const unit=card.unit;
         return {guess,answer,error,abs,verdict,
@@ -204,20 +241,33 @@
         {key:'west',label:'换起点：从左翼出发',b:28,start:'west',summary:'ρ = 28 不变，只把初始点移到左翼 (-9, -10, 21)'},
         {key:'counter',label:'反例：ρ 降到 16',b:16,start:'near',summary:'起点仍近原点，ρ 从 28 改为 16'}
       ]
+    },
+    {
+      id:'eca-difference',modelId:'eca',name:'一位之差',tag:'一维元胞 · 规则图鉴',unit:'格',
+      question:'只改一位，分开的图案还会重合吗？',
+      prompt:'257 格中只有中心点亮，边界外恒为 0。A 用规则 90，左右格不同时点亮。B 只翻转一种三格邻域的输出。猜指定那一步有多少格不同，只数当行。',
+      min:0,max:65,step:1,tolerance:2,horizon:32,zeroLabel:'0 = 当行完全重合 · 32 步至多影响中央 65 格',
+      variants:[
+        ecaVariant('default','规则 122 · 第 32 步',122,32),
+        ecaVariant('earlier','退一步 · 第 31 步',122,31),
+        ecaVariant('edge','改动 001 · 第 32 步',88,32),
+        ecaVariant('counter','反例 · 改动 111 · 第 32 步',218,32)
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
+
+  const sessions={
+    'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
+    'lorenz-threshold':lorenzSession,'eca-difference':ecaSession
+  };
 
   function create(cardId,variantKey) {
     const card=byId.get(cardId);
     if(!card)throw Error('未知挑战卡。');
     const variant=card.variants.find(v=>v.key===(variantKey||'default'));
     if(!variant)throw Error('该挑战卡没有这个变体。');
-    let session;
-    if(card.id==='life-split')session=lifeSession(card,variant);
-    else if(card.id==='pendulum-split')session=pendulumSession(card,variant);
-    else if(card.id==='fish-order')session=fishSession(card,variant);
-    else session=lorenzSession(card,variant);
+    const session=sessions[card.id](card,variant);
     const evaluate=session.evaluate.bind(session);
     let cache=null;
     session.evaluate=()=>cache||(cache=evaluate());

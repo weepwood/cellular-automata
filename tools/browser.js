@@ -48,6 +48,7 @@ async function test(page, url) {
   await require('./kinetic-flows')(page);
   await require('./chaos-flows')(page);
   await require('./challenge-flows')(page,url);
+  await require('./atlas-flows')(page,url);
   await require('./museum-flows')(page,url);
 }
 

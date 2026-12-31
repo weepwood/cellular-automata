@@ -24,7 +24,10 @@
       if(window.location)this.bind();
       const key=window.location?.hash.slice(1)||document.body.dataset?.initial;
       if(key==='fish'&&!window.location.hash&&document.body.dataset.view==='3d')this.flocks.modes.set(key,true);
-      if (CA.models.has(key)) this.open(key);
+      if(key==='eca/atlas'){
+        this.open('eca');
+        this.dialog('atlas');
+      }else if(CA.models.has(key))this.open(key);
     }
     bind() {
       this.recipes=new CA.Recipes(this);
@@ -93,6 +96,8 @@
       this.flocks=new CA.FlockControls(this);
       this.fields=new CA.FieldView(this);
       this.scan=new CA.ScanPanel(this);
+      this.atlas=CA.mountRuleAtlas(this);
+      $('atlas-open').onclick=()=>this.dialog('atlas');
       $('scan').onclick=()=>this.dialog('map');
       CA.studio.mount(this);
       for(const key of ['a','b'])el('plot-open-'+key).onclick=()=>this.dialog('charts');
@@ -171,7 +176,7 @@
       $('plot').hidden=id!=='eca'&&id!=='map';
       $('normal').textContent=id==='eca'?'活格':'时间序列';
       $('alternate').textContent=id==='eca'?'来源着色':'蛛网图';
-      $('bits').hidden=id!=='eca';
+      $('bits').hidden=$('atlas-open').hidden=id!=='eca';
       this.fields.setup();
       $('presets').replaceChildren();
       for(const [name,value] of spec.presets)button($('presets'),name,()=>this.update({b:value}));
@@ -299,13 +304,14 @@
       if(this.target!=null){this.target=null;this.draw();}
       this.modal=name;
       if(name==='settings'){this.flocks.settings();this.fields.settings();}
-      for(const tab of ['settings','catalog','storage','charts','map'])$(tab).hidden=tab!==name;
-      $('heading').textContent={settings:this.study?.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',storage:'保存与恢复配方',map:this.study?.spec.name+' · 参数地图',charts:this.study?.spec.name+' · 指标对照'}[name];
+      for(const tab of ['settings','catalog','storage','charts','map','atlas'])$(tab).hidden=tab!==name;
+      $('heading').textContent={settings:this.study?.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',atlas:'一维元胞 · 规则图鉴',storage:'保存与恢复配方',map:this.study?.spec.name+' · 参数地图',charts:this.study?.spec.name+' · 指标对照'}[name];
       if(name==='storage')this.recipes.attempt(()=>this.recipes.refresh());
       $('dialog').dataset.page=name;
       $('dialog').showModal();
       $('dialog').scrollTop=0;
       if(name==='map')this.scan.open();
+      if(name==='atlas')this.atlas.open();
       if(name==='catalog')CA.studio.catalog(this);
       if(name==='charts')CA.diagnostics(this.study);
     }

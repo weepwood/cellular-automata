@@ -236,7 +236,7 @@
         this.render();
       };
       window.addEventListener('keydown', e => {
-        if (this.lab.modal||$('museum-window').open||$('explore').open||$('lab-nav').matches?.(':popover-open')) return;
+        if (this.lab.modal||$('challenge-window').open||$('museum-window').open||$('explore').open||$('lab-nav').matches?.(':popover-open')) return;
         if (e.key==='Escape') {
           if (this.activeTab) this.closeSheet();
           else if (!$('exit-focus').hidden) focus(false);
