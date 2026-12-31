@@ -221,7 +221,7 @@ h2 { font-size:15px; font-weight:600; display:flex; align-items:center; justify-
   .graph { flex:1 }
 }
 @media(max-width:410px) {
-  h1 { display:none }
+  #header h1 { display:none }
   .actions button,#focus { padding:0 5px }
 }
 /* 矮横屏把三组控件排在一行，保留棋盘的垂直空间。 */

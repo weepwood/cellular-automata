@@ -114,9 +114,17 @@
       return `${t} 步（${(t/10).toFixed(1)} 时间单位）：B 内两轨当前间距 ${f.distance.toFixed(4)}`;
     }
 
+    function paintRange(el){
+      const lo=Number(el.min)||0,hi=Number(el.max)||1,v=Number(el.value)||0;
+      const pct=hi>lo?Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)):0;
+      el.style?.setProperty?.('--fill',pct.toFixed(2)+'%');
+    }
+
     function syncProgress(){
       const t=session.t;
       $('challenge-clock').value=t;
+      paintRange($('challenge-clock'));
+      paintRange($('challenge-guess'));
       setText('challenge-step-label',locked?`第 ${t} 步`:`初态预览 · 第 ${t} 步`);
       setText('challenge-time-note',locked?`${t} / ${session.horizon} 步`:'锁定后可回看');
       setText('challenge-step-btn',session.id==='life-split'?'前进一代':'前进一步');
@@ -138,6 +146,14 @@
       guess=g;locked=true;session.seek(0);
       setText('challenge-status','预测已锁定，正在从初态重播揭晓。');
       sync();
+      // 窄屏锁定时回到演示舞台，让用户直接看到重播揭晓过程。
+      if(typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=980){
+        const bodyEl=typeof dialog.querySelector==='function'?dialog.querySelector('.challenge-body'):null;
+        if(bodyEl){
+          if(typeof bodyEl.scrollTo==='function')bodyEl.scrollTo({top:0,behavior:'smooth'});
+          else bodyEl.scrollTop=0;
+        }
+      }
       play();
     }
 
@@ -170,7 +186,16 @@
       if(typeof dialog.showModal==='function')dialog.showModal();
       else {dialog.setAttribute('open','');dialog.open=true;}
       syncProgress();
-      if(locked)$('challenge-clock').focus();else $('challenge-guess-number').focus();
+      // 窄屏把演示舞台留在首屏，避免自动聚焦预测框把舞台滚出视口。
+      const narrow=typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=980;
+      if(narrow){
+        const bodyEl=typeof dialog.querySelector==='function'?dialog.querySelector('.challenge-body'):null;
+        if(bodyEl)bodyEl.scrollTop=0;
+        const heading=$('challenge-heading');
+        if(heading&&typeof heading.focus==='function')heading.focus({preventScroll:true});
+        if(bodyEl)bodyEl.scrollTop=0;
+      }else if(locked)$('challenge-clock').focus({preventScroll:true});
+      else $('challenge-guess-number').focus({preventScroll:true});
     }
 
     function close(){
@@ -219,8 +244,8 @@
     $('challenge-variant').onchange=()=>{const keepNote=$('challenge-note').value;selectCard(cardId,$('challenge-variant').value);$('challenge-note').value=keepNote;syncJSON();};
     $('challenge-predict-form').onsubmit=e=>{e?.preventDefault?.();lock();};
     $('challenge-lock').onclick=e=>{e?.preventDefault?.();lock();};
-    $('challenge-guess').oninput=()=>{$('challenge-guess-number').value=$('challenge-guess').value;};
-    $('challenge-guess-number').oninput=()=>{if(String($('challenge-guess-number').value).trim())$('challenge-guess').value=$('challenge-guess-number').value;};
+    $('challenge-guess').oninput=()=>{$('challenge-guess-number').value=$('challenge-guess').value;paintRange($('challenge-guess'));};
+    $('challenge-guess-number').oninput=()=>{if(String($('challenge-guess-number').value).trim()){$('challenge-guess').value=$('challenge-guess-number').value;paintRange($('challenge-guess'));}};
     $('challenge-clock').oninput=()=>{if(locked){stop();session.seek(Number($('challenge-clock').value));syncProgress();}};
     $('challenge-step-btn').onclick=()=>{if(locked){stop();session.seek(session.t+1);syncProgress();}};
     $('challenge-replay').onclick=play;
