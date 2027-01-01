@@ -1,0 +1,87 @@
+/* 文法面板随实验台纵向滚动，代数滑杆使用公共时间轴。 */
+#lab.ls-lab { --ls-green:#99f1cd; --ls-edge:#36525d; font-variant-numeric:tabular-nums }
+#lab.ls-lab .lab-control-row :is(.lab-param,#lab-presets),
+#lab.ls-lab #lab-find,#lab.ls-lab #lab-120,
+.focus-mode :is(#ls-tools,#ls-inspector) { display:none }
+#lab.ls-lab #lab-boards { flex:1 0 252px; min-width:0 }
+#lab.ls-lab .lab-view.ls-current { border-color:var(--ink) }
+#lab.ls-lab .lab-cap { gap:6px; flex-wrap:wrap; overflow-wrap:anywhere }
+#lab.ls-lab .lab-cap small { display:inline; white-space:nowrap }
+#lab.ls-lab .lab-data canvas { max-width:18%; min-width:28px }
+#lab.ls-lab .lab-scene canvas { touch-action:pan-y pinch-zoom }
+body:not(.focus-mode) #lab.ls-lab #lab-controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding-block:4px }
+#lab.ls-lab #lab-context { position:static; margin:0; min-width:0; flex:1 }
+#lab.ls-lab #lab-hint { white-space:normal; overflow-wrap:anywhere }
+#ls-tools,#ls-inspector {
+  min-width:0; flex:none; display:grid; gap:7px; grid-template-columns:minmax(0,1fr);
+  background:#0f1c25; padding:9px clamp(10px,1.5vw,24px); font-size:13px;
+  line-height:1.5; color:#c1d7e3; overflow-wrap:anywhere;
+}
+#ls-inspector { border-block:1px solid var(--ls-edge); margin-top:8px }
+#ls-tools { margin-bottom:8px; border-block:1px solid #243a48 }
+.ls-bar,.ls-submit,.ls-caption,.ls-switch { display:flex; gap:6px; align-items:center; flex-wrap:wrap; min-width:0 }
+.ls-caption { justify-content:space-between; gap:3px 12px }
+#ls-summary,#ls-status { color:var(--ls-green) }
+#ls-limit { color:#bad2e0 }
+#ls-form { display:grid; grid-template-columns:minmax(80px,1fr) minmax(190px,2.5fr) minmax(340px,3fr) auto; gap:10px; align-items:start }
+#ls-form label { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; min-width:0 }
+.ls-numbers { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px }
+.ls-submit { align-self:center; padding-top:20px }
+#ls-tools .ls-bar label { display:flex; align-items:center; gap:6px; min-width:0 }
+#lab :is(#ls-tools,#ls-inspector) :where(button,select,input:not([type=range]),textarea) {
+  box-sizing:border-box; min-width:0; min-height:40px; font:inherit; line-height:1.4;
+  color:#e0f0f5; background:#18303c; border:1px solid var(--ls-edge); border-radius:7px;
+  padding:6px 10px; white-space:normal; touch-action:manipulation;
+}
+#lab #ls-tools :is(input,textarea),#lab #ls-full {
+  background:#08151e; width:100%; padding:6px 8px; font:14px/1.4 ui-monospace,monospace;
+}
+#lab :is(#ls-rules,#ls-full) { white-space:pre-wrap; overflow-wrap:anywhere; resize:vertical }
+#lab #ls-full { user-select:text; line-height:1.65; letter-spacing:2px }
+#lab #ls-full::selection { color:#061921; background:#ffe888 }
+#lab :is(#ls-inspector,#ls-tools) :is(button,select,input,textarea):focus-visible { outline:2px solid #fff5c4; outline-offset:2px }
+#lab :is(#ls-inspector,#ls-tools) button:enabled:hover { border-color:var(--ls-green) }
+#lab #ls-tools button[aria-pressed=true] { color:#c8ffea; background:#174237; border-color:#64bfa8 }
+#lab #ls-tools #ls-b[aria-pressed=true] { color:#ffdbaf; background:#48301d; border-color:#ffbd72 }
+#lab #ls-tools #ls-apply { background:var(--ls-green); color:#0b2b26; font-weight:650 }
+#lab #ls-tools #ls-challenge { color:#ffda96; border-color:#8e6833; margin-left:auto }
+#ls-index { margin:0; min-width:65px; height:40px; flex:1; accent-color:var(--ls-green); touch-action:pan-y }
+#ls-position { text-align:center; color:#fff0c7; min-width:8ch }
+#ls-symbols { display:grid; grid-template-columns:repeat(16,minmax(0,1fr)); gap:5px }
+#lab #ls-inspector #ls-symbols button { padding:3px; font:bold 17px ui-monospace,monospace; color:#abc7d8 }
+#lab #ls-inspector #ls-symbols [data-op=draw] { color:#b1f8df; background:#14362f }
+#lab #ls-inspector #ls-symbols button[aria-pressed=true] { background:#fff288; color:#14242d; border-color:#fff7c2 }
+#lab #ls-inspector :is(#ls-prev,#ls-next) { width:42px; font-size:21px; padding:0 }
+#ls-detail,#ls-error { margin:0; padding:6px 10px; border-radius:5px; background:#0a1620; color:#e6f1fa }
+#ls-detail { flex:1 1 440px; min-width:0 }
+#ls-source { color:var(--ls-green); font-family:ui-monospace,monospace }
+#ls-error { color:#ffd2bf; border-left:3px solid #ff9368; background:#381f1e }
+@media(max-width:1000px) {
+  #ls-form { grid-template-columns:minmax(0,1fr) minmax(0,2fr) }
+  .ls-numbers { grid-column:1/-1 }
+  .ls-submit { grid-column:1/-1; padding-top:0 }
+  .ls-submit button { flex:auto }
+  #ls-symbols { grid-template-columns:repeat(8,minmax(0,1fr)) }
+}
+@media(max-width:700px) {
+  #lab.ls-lab #lab-boards:has(#lab-side-a:not([hidden])):has(#lab-side-b:not([hidden])) { flex-basis:510px }
+  #lab #ls-tools :is(input,textarea,select) { font-size:16px }
+  #ls-form { gap:7px }
+  .ls-bar { gap:5px }
+  .ls-bar label,.ls-bar select { flex:auto }
+  #lab :is(#ls-tools,#ls-inspector) button { min-height:44px }
+}
+@media(max-width:470px) {
+  .ls-numbers { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #ls-form { grid-template-columns:minmax(0,1fr) }
+  #ls-symbols { gap:3px }
+  #ls-all { width:100% }
+  #ls-parent,#ls-pair { flex:auto }
+  #lab #ls-tools .ls-bar button { padding-inline:7px }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #lab.ls-lab #lab-boards:has(#lab-side-a:not([hidden])):has(#lab-side-b:not([hidden])) { flex-basis:250px }
+}
+@media(prefers-reduced-motion:reduce) {
+  #lab.ls-lab * { transition:none; animation:none; scroll-behavior:auto }
+}

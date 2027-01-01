@@ -2,6 +2,7 @@
 (function(CA){
   'use strict';
   const axes={
+    'l-system':[30,45,60,90,120],
     'random-walk':[64,256,1024,4096,16384],
     lorenz:[12,22,24.5,28,36],pendulum:[25,90,120,120.1,175],flow:[0,.08,.18,.25,.42],magnet:[-.25,-.01,0,.01,.25],
     traffic:[12,24,36,60,90],particles:[-.9,-.45,0,.45,.9],
@@ -22,7 +23,7 @@
       const n=(seed+i)>>>0;return {label:'种子 '+n,patch:{seed:n},t};
     });
     return [1,2,3].map(i=>{
-      const n=Math.ceil(t*i/3);return {label:'第 '+n+' 步',patch:{},t:n};
+      const n=Math.ceil(t*i/3);return {label:'第 '+n+(id==='l-system'?' 代':' 步'),patch:{},t:n};
     });
   }
   const metric={eca:['活格','count'],map:['轨道距离','distance'],fish:['环游 M','M'],birds:['同向 P','P']};
@@ -49,7 +50,7 @@
     Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
 
   class Scan{
-    constructor(source,target=source.t||120){
+    constructor(source,target=source.t||Math.min(120,source.spec.limit)){
       const {id,spec,config}=source;
       this.id=id;this.spec=spec;this.target=target;
       // 旧群体配方允许干预点附带额外字段。地图只分享演化实际使用的三项。

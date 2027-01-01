@@ -20,6 +20,7 @@
     flow:'M2 9q6 0 9-4t8-1M2 14q8 0 12-5t8-1M3 19q10 0 14-5l4-1M15 21l4-3',
     magnet:'M4 4v10a8 8 0 0 0 16 0V4h-5v10a3 3 0 0 1-6 0V4ZM4 9h5m6 0h5',
     'random-walk':'M3 17h5v-6h5v5h5V6h3M3 15v4m15-16 3 3-3 3',
+    'l-system':'M12 22V5m0 6L6 5M12 15l7-7M7 6H3m4 0V2m9 9V5m0 6h6',
     walk:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',
     museum:'M2 9l10-6 10 6zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20',
     lab:'M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8'

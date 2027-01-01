@@ -81,6 +81,7 @@
       button.scrollIntoView?.({block:'nearest',inline:'nearest'});
     }
 
+    const timeUnit=id=>id==='life-split'||id==='l-system-count'?'代':'步';
     function rebuildVariants(){
       const select=$('challenge-variant');
       select.replaceChildren();
@@ -181,7 +182,7 @@
       setText('challenge-transport-note',construct?'':transportNote);
       const reproduce=locked&&cardId==='eca-difference';
       const replay=locked&&session.recipe;
-      setText('challenge-open-model',arrow?'在双曲城市复现这条路径 ↗':replay?`替换${CA.models.get(card.modelId).name}并复现第 ${session.revealStep()} 步 ↗`:construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
+      setText('challenge-open-model',arrow?'在双曲城市复现这条路径 ↗':replay?`替换${CA.models.get(card.modelId).name}并复现第 ${session.revealStep()} ${timeUnit(cardId)} ↗`:construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
       const cv=session.card.variants,vi=cv.findIndex(v=>v.key===source().variant.key);
       $('challenge-counter').textContent=(first?'换一组，从第一问开始 · ':'换一组：')+cv[(vi+1)%cv.length].label;
       $('challenge-replay').disabled=!locked||construct;
@@ -252,7 +253,7 @@
     function showComparison(step){
       if(!finished())return;
       comparisonStep=step;
-      const clock=$('challenge-pair-clock'),unit=cardId==='life-split'?'代':'步';
+      const clock=$('challenge-pair-clock'),unit=timeUnit(cardId);
       const times=[];
       for(const [side,round] of [['first',first],['second',{session,guess,trial:witnessResult?.trial}]]){
         const s=round.session,score=s.score(round.guess);
@@ -279,6 +280,8 @@
 
     function liveMetricText(session){
       const t=session.t,f=session.frame(t);
+      if(session.id==='l-system-count')return '第 '+t+' 代 · '+(session.variant.event==='count'?
+        f.count+' 段':'端点距离 '+CA.lsystemPlot.distance(f)+' 单位');
       if(session.id==='walk-return')return '第 '+t+' 步 · '+session.variant.measure+' '+f.count+' / 16 条';
       if(session.id==='arrow-turn')return (t===session.horizon?'回到 A · 闭路转角':'第 '+(f.index+1)+' 段 · 当前偏转')+' '+window.MV.transport.angleText(f.angle,true);
       if(session.id==='fire-sync')return `B 第 ${t} 步 · 集中度 ${f.order.toFixed(3)} · 闪光 ${f.flashes} · ${f.hz} Hz`;
@@ -303,12 +306,12 @@
       $('challenge-step-btn').disabled=isWitness()||!locked||t>=session.horizon;
       paintRange($('challenge-clock'));
       paintRange($('challenge-guess'));
-      const unit=session.id==='life-split'?'代':'步';
+      const unit=timeUnit(session.id);
       const position=`第 ${t} ${unit}`;
       $('challenge-clock').setAttribute('aria-valuetext',position);
       setText('challenge-step-label',locked?position:'初态预览 · '+position);
       setText('challenge-time-note',locked?`${t} / ${session.horizon} ${unit}`:'锁定后可回看');
-      setText('challenge-step-btn',session.id==='life-split'?'单步 · 一代':'单步');
+      setText('challenge-step-btn',unit==='代'?'单步 · 一代':'单步');
       if(isWitness()){
         setText('challenge-live-metric',witnessResult?.text||'');
         const action=witnessResult?'最少 '+session.evaluate().answer+' 格':'动手构造';
@@ -454,7 +457,7 @@
         const card=CA.Challenge.cards.find(c=>c.id===data.cardId);
         const variant=card.variants.find(v=>v.key===data.variantKey);
         pendingImport=data;
-        setText('challenge-pending-text',`准备打开「${card.name} · ${variant.label}」${data.followUp?'两问接力，从第一问开始':''}${data.senderGuess!==null?`，对方预测 ${data.senderGuess} ${card.unit}`:''}。确认前不会替换当前挑战。`);
+        setText('challenge-pending-text',`准备打开「${card.name} · ${variant.label}」${data.followUp?'两问接力，从第一问开始':''}${data.senderGuess!==null?`，对方预测 ${data.senderGuess} ${variant.unit??card.unit}`:''}。确认前不会替换当前挑战。`);
         setHidden($('challenge-import-preview'),false);
         setText('challenge-status','已解析挑战文件，等待确认。');
         $('challenge-import-preview').scrollIntoView?.({block:'nearest'});
@@ -855,6 +858,17 @@
       ctx.textAlign='left';
     }
 
+    function drawGrammar(ctx,scene){
+      const {variant:v,t}=scene;
+      ctx.save();ctx.translate(40,92);
+      CA.lsystemPlot.paint({g:ctx,w:880,h:395},scene.frame(t),1);
+      ctx.restore();
+      ctx.fillStyle='#e0f4fa';ctx.font='600 30px system-ui,sans-serif';
+      ctx.fillText('公理 '+v.axiom+'    ·    F → F+F--F+F    ·    '+v.angle+'°',44,57);
+      ctx.fillStyle='#ffda8f';ctx.font='27px system-ui,sans-serif';
+      ctx.fillText(locked?liveMetricText(scene):'第 0 代 · 观察公理，锁定预测后逐代展开',44,554);
+    }
+
     function draw(scene=session,target=canvas){
       const ctx=setupCtx(target);
       if(scene.id==='life-split')drawLife(ctx,scene);
@@ -866,6 +880,7 @@
       else if(scene.id==='fire-sync')drawFire(ctx,scene);
       else if(scene.id==='arrow-turn')drawArrow(ctx,scene);
       else if(scene.id==='walk-return')drawWalk(ctx,scene);
+      else if(scene.id==='l-system-count')drawGrammar(ctx,scene);
       else if(scene.id==='eca-witness')drawWitness(ctx,scene);
       else drawLorenz(ctx,scene);
     }

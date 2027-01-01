@@ -115,8 +115,16 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(main.split(encoded).length,2,'单文件只保存一次封面代码');
   assert.equal(lab.embeddedMuseum.split(lab.embeddedCovers).length,2);
   assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
-  assert.equal(lab.CA.models.size,17);
-  assert.equal(lab.CA.Challenge.cards.length,11);
+  assert.equal(lab.CA.models.size,18);
+  assert.equal(lab.CA.Challenge.cards.length,12);
+  assert.equal(typeof lab.CA.lsystemPlot.paint,'function');
+  const grammar=lab.CA.Challenge.create('l-system-count');
+  assert.equal(grammar.evaluate().answer,256);
+  assert.equal(lab.CA.Challenge.followUp('l-system-count','closed').evaluate().answer,105);
+  const experiment=lab.CA.Study.read(grammar.recipe);
+  experiment.study.seek(experiment.step);
+  assert.equal(experiment.step,4);
+  assert.ok(Math.abs(experiment.study.frames[1][4].distance-81)<1e-9);
   assert.equal(lab.CA.firstRoutes.list.length,3);
   assert.equal(typeof lab.CA.mountReadout,'function');
   assert.equal(typeof lab.CA.mountLabReadout,'function');
@@ -237,6 +245,7 @@ test('独立展馆的返回入口和带箭挑战都指向指定的实验台文�
   const pack=require('./mathverse');
   const html=pack('主实验台.html');
   assert.match(html,/id="lab" href="主实验台\.html#grid"/);
+  assert.match(html,/id="ls-launch" href="主实验台\.html#l-system"/);
   assert.match(html,/id="arrow-challenge" href="主实验台\.html#challenges\/arrow-turn"/);
   assert.doesNotMatch(html,/href="index\.html#/);
 });

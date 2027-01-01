@@ -321,6 +321,34 @@
     };
   }
 
+  function grammarSession(card,variant){
+    const {at,angle,axiom,event}=variant,lines=event==='count',unit=variant.unit??card.unit;
+    const L=CA.lsystem,g={...L.preset('koch'),axiom,angle};
+    const study=new CA.Study('l-system',L.config({...g,angle:60},g));
+    // 预览只生成公理。首次请求某一代时才展开它，回看不改变判分时刻。
+    const frame=t=>{
+      const step=Math.max(0,Math.min(card.horizon,Math.trunc(t)));
+      if(step>study.end)study.seek(step);
+      return study.frames[1][step];
+    };
+    return {
+      ...baseSession({...card,unit},variant),frame,
+      recipe:JSON.stringify({...JSON.parse(study.export()),step:at}),
+      evaluate(){
+        const p=frame(at),answer=lines?p.count:Math.round(p.distance);
+        const explain=lines?'每个 F 同时改成四个 F。转向符号不画线，因此第 '+at+' 代有 4 的 '+at+' 次方段。':
+          axiom==='F'?'四段沿原方向的投影共 1 + ½ + ½ + 1 = 3 个新步长，两侧的垂直分量抵消。新步长恰好是原来的三分之一，所以两端不动。':
+          angle===60?'连续两次右转共 120°。三条等长的边方向相隔 120°，位移向量相加为零。':
+          '连续两次右转共 90°。第一边和第三边抵消，中间一边的净位移留下来。每次改写的位移倍率为 (2 + 2 cos 45°) / 3。';
+        return {answer,sampleStep:at,answerText:answer+' '+unit,
+          summary:'第 '+at+' 代，'+(lines?'逐个数画线符号，得到 '+p.count+' 段。':
+            '端点距离约为 '+p.distance.toFixed(4)+' 单位，'+(p.closed?'回到起点。':'终点和起点分开。')),
+          explain,boundary:lines?'线段重合仍分别计数。段数取决于画线字母的数量。':
+            '量的是起点到终点的直线距离。用未舍入的坐标判断闭合，按最接近的整数判分。'};
+      }
+    };
+  }
+
   function baseSession(card,variant) {
     return {
       id:card.id,card,variant,horizon:card.horizon,t:0,
@@ -511,11 +539,24 @@
           summary:'仍然数这 16 条四步路径，只看第 3 步能否第一次回到 0。',
           explain:'走一步就切换一次奇偶性。第 3 步的位置必为奇数，不可能是 0。二维、三维的坐标和也遵守这个规律。'}
       ]
+    },
+    {
+      id:'l-system-count',modelId:'l-system',name:'折线的两端',tag:'L 系统 · 分形文法',unit:'段',
+      question:'反复改写后，有多少段，或两端相距多远？',
+      prompt:'公理是第 0 代。每代把所有 F 同时替换成 F+F--F+F，步长从 81 开始，每代除以 3。F 向前画线，+ 左转，− 右转。按选中的题目预测。',
+      min:0,max:1000,step:1,tolerance:0,horizon:4,zeroLabel:'填 0 到 1000 的整数。端点距离四舍五入到整数，重合时填 0。',
+      variants:[
+        {key:'default',label:'科赫 · 第 4 代段数',axiom:'F',angle:60,at:4,event:'count',summary:'公理 F，转角 60°。第 4 代共画了多少段？'},
+        {key:'earlier',label:'科赫 · 第 3 代段数',axiom:'F',angle:60,at:3,event:'count',summary:'公理 F，转角 60°。第 3 代共画了多少段？'},
+        {key:'distance',label:'科赫 · 第 4 代端距',axiom:'F',angle:60,at:4,event:'distance',unit:'单位',summary:'公理 F，转角 60°。第 4 代两端的直线距离是多少？'},
+        {key:'closed',label:'三边雪花 · 60°',axiom:'F--F--F',angle:60,at:2,event:'distance',unit:'单位',summary:'公理 F--F--F，每个 − 右转 60°。第 2 代两端相距多远？'},
+        {key:'counter',label:'反例 · 只改转角',axiom:'F--F--F',angle:45,at:2,event:'distance',unit:'单位',summary:'公理 F--F--F，每个 − 右转 45°。第 2 代两端相距多远？'}
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
 
-  // 仅用于配对的三组条件。保持旧版 43 个入口及其变体键不变。
+  // 仅用于配对的三组条件。保持旧版入口及其变体键不变。
   const companions={
     'life-split':{...byId.get('life-split').variants.find(v=>v.key==='six'),key:'six-same',
       label:'六邻居 · 同规则对照',ruleB:'B3/S23',summary:'9 × 9 固定边界 · 上下两组三连格 · A 和 B 都用 B3/S23。'},
@@ -597,6 +638,13 @@
         v.key==='counter'?'顶点坐标和走向相同，曲率改变了平行移动。欧氏平面上绕一圈净转角为零。':
         '双曲平面上的净转角取决于有向面积。改变路径或高度会改变面积，原路折返不围住面积。'
     },
+    'l-system-count':{
+      next:{default:'earlier',earlier:'default',distance:'default',closed:'counter',counter:'closed'},
+      ask:v=>v.summary,
+      inputs:v=>({'公理':v.axiom,'规则':'F → F+F--F+F','步长':'81 / 3ⁿ','转角':v.angle+'°','代数':v.at,'读数':v.event==='count'?'段数':'端点距离'}),
+      lesson:v=>v.axiom==='F'?'每代段数乘四，步长除以三，60° 时两端间的直线距离保持不变。':
+        '改转角不改变符号串。相同数量的线段以不同方向拼接，闭合性会改变。'
+    },
     'walk-return':{
       next:{default:'home',home:'default',ever:'home',counter:'ever3'},
       ask:v=>'走到第 '+v.at+' 步，16 条路径中有多少条满足「'+v.measure+'」？',
@@ -635,7 +683,7 @@
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
     'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession,
     'sand-loss':sandSession,'brain-wave':brainSession,'fire-sync':fireSession,'arrow-turn':arrowSession,
-    'walk-return':walkSession
+    'walk-return':walkSession,'l-system-count':grammarSession
   };
 
   function create(cardId,variantKey) {

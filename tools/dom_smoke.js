@@ -569,7 +569,7 @@ function sandChecks(){
   ctx.fillText=text=>labels.push(text);
   $('sand-challenge').onclick();
   assert.equal(challenges.session.id,'sand-loss');
-  assert.equal($('challenge-tabs').children.length,11);
+  assert.equal($('challenge-tabs').children.length,12);
   assert.equal($('challenge-clock').disabled,true);
   assert.equal($('challenge-step-btn').disabled,true);
   assert.equal($('challenge-replay').disabled,true);
@@ -1089,6 +1089,19 @@ async function scanChecks(){
   assert.equal($('walk-ever')['aria-pressed'],'true');
   assert.equal($('lab-data-b').textContent,previews[8]);
   $('lab-reset').onclick();
+  lab.open('l-system');$('lab-scan').onclick();
+  assert.match($('scan-info').textContent,/第 4 代 · B 侧端点距离/);
+  const paint=CA.lsystemPlot.paint,frames=[];
+  for(const {canvas} of panel.cards)Object.assign(canvas,{clientWidth:98,clientHeight:60});
+  CA.lsystemPlot.paint=(box,p,side)=>{frames.push([side,p.distance]);return paint(box,p,side);};
+  try{drain();}finally{CA.lsystemPlot.paint=paint;}
+  assert.equal(frames.length,15);
+  for(const [i,r] of panel.run.batch.entries())assert.deepEqual(frames[i],[1,r.value]);
+  panel.cards[12].button.onclick();
+  assert.equal(lab.study.export(),panel.run.batch[12].recipe);
+  assert.equal(lab.study.t,4);
+  assert.equal(lab.study.config.b,60);
+  $('lab-reset').onclick();
   lab.open('eca');
   CA.download=originalDownload;
   delete box.setTimeout;delete box.clearTimeout;
@@ -1128,11 +1141,11 @@ async function coverChecks(){
   box.document.addEventListener=listen;
   assert.ok(dialog.open&&!$('find-panel').hidden&&$('return-scene').hidden);
   assert.equal(box.document.activeElement,$('find-any'));
-  assert.equal($('find-list').children.length,45);
+  assert.equal($('find-list').children.length,47);
   assert.equal($('exhibits').children.length,0,'直达搜索时不创建图册');
   assert.equal(scripts.length,0);
   dialog.oncancel({preventDefault:noop});
-  assert.equal($('exhibits').children.length,30);
+  assert.equal($('exhibits').children.length,31);
   const halls=$('exhibits').children.map(b=>b.firstElementChild).filter(c=>c.item.h);
   assert.equal(halls.length,12);
   for(const word of ['角亏','平行移动','带箭走一圈','沿路带回一支箭']){
@@ -1264,5 +1277,6 @@ relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundC
   .then(()=>require('./walk-smoke')({app,$,box,ctx,motion,predict,runFrames}))
   .then(()=>require('./followup-smoke')({app,$,box,ctx,motion,predict,runFrames,inCard}))
   .then(()=>require('./routes-smoke')(entry))
+  .then(()=>require('./l-system-smoke')(entry))
   .then(()=>require('./readout-smoke')(entry))
   .then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip, unified search and return')).catch(error=>{console.error(error);process.exitCode=1;});

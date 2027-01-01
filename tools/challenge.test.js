@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry','rules/LifeGameRule',
-  'templates/library','experiments/Comparison','lab/Experiments','lab/RandomWalk','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems',
+  'templates/library','experiments/Comparison','lab/Experiments','lab/RandomWalk','lab/LSystem','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems',
   'fields/History','fields/Sand','fields/Brain','fields/Fireflies','fields/FireBeats','mathverse/Core','mathverse/Transport','lab/Challenge'])require('../src/'+file);
 const C=window.CA.Challenge;
 
@@ -18,7 +18,8 @@ test('全部挑战卡与反例变体的真值精确可复现，盲测状态不�
     'brain-wave':{default:28,counter:0,glider:2,one:12},
     'fire-sync':{default:56,counter:0,coupled:15,strong:6},
     'arrow-turn':{default:-34,reverse:34,counter:0,square:-53,high:-15,back:0},
-    'walk-return':{default:2,home:6,ever:10,counter:0}
+    'walk-return':{default:2,home:6,ever:10,counter:0},
+    'l-system-count':{default:256,earlier:64,distance:81,closed:0,counter:105}
   };
   assert.deepEqual(C.cards.map(c=>c.id),Object.keys(expected));
   for(const card of C.cards){
@@ -295,7 +296,7 @@ test('第十一张卡按同一组 16 条完整路径判分，奇数步的 0 是�
   }
 });
 
-test('11 张卡的 43 组起题都只改一个条件，追问由原模型复算，预告仅含条件',()=>{
+test('12 张卡的 48 组起题都只改一个条件，追问由原模型复算，预告仅含条件',()=>{
   const expected={
     'life-split':{default:0,six:0,counter:3},
     'pendulum-split':{default:214,closer:156,counter:156},
@@ -307,12 +308,13 @@ test('11 张卡的 43 组起题都只改一个条件，追问由原模型复算�
     'brain-wave':{default:0,counter:28,glider:28,one:28},
     'fire-sync':{default:6,counter:15,coupled:0,strong:56},
     'arrow-turn':{default:34,reverse:-34,counter:-34,square:-34,high:-34,back:-34},
-    'walk-return':{default:6,home:2,ever:6,counter:8}
+    'walk-return':{default:6,home:2,ever:6,counter:8},
+    'l-system-count':{default:64,earlier:256,distance:256,closed:105,counter:0}
   };
   // 独立比较原始模型参数，排除变体标题、说明、标签和派生的文字。
   function parameters(id,v){
     if(id==='arrow-turn')return window.MV.transport.preset(v.key);
-    const fields=['ruleA','ruleB','six','b','seed','start','at','a','limit','closed','event'];
+    const fields=['ruleA','ruleB','six','b','seed','start','at','a','limit','closed','event','axiom','angle'];
     return Object.fromEntries(fields.map(k=>[k,v[k]]));
   }
   assert.deepEqual(C.cards.map(c=>c.id),Object.keys(expected));
@@ -342,7 +344,7 @@ test('11 张卡的 43 组起题都只改一个条件，追问由原模型复算�
       total++;
     }
   }
-  assert.equal(total,43);
+  assert.equal(total,48);
   assert.throws(()=>C.followUp('life-split','missing'));
   assert.throws(()=>C.followUpPlan('missing'));
 });

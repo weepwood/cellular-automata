@@ -41,7 +41,8 @@
       for(const [key,n] of [['played',s.t],['left',this.start],['right',this.end??this.start]])
         rail.style.setProperty('--'+key,100*n/s.spec.limit+'%');
       rail.classList.toggle('marked',pending);
-      $('clock').setAttribute('aria-valuetext','第 '+s.t+' 步，共 '+s.spec.limit+' 步');
+      const unit=s.id==='l-system'?' 代':' 步';
+      $('clock').setAttribute('aria-valuetext','第 '+s.t+unit+'，共 '+s.spec.limit+unit);
     }
   }
   Object.assign(CA,{Playback,Interval});
