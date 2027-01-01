@@ -2,6 +2,12 @@
 
 本文件记录各版本变更；当前版本说明与运行方式见根目录 [README.md](../README.md)。
 
+## v0.35.0 · 读数从哪里来
+
+- [带箭走一圈](../index.html#mathverse/arrow)、[沙堆崩落](../index.html#sand)、[萤火同步](../index.html#fire)和[随机游走](../index.html#random-walk)新增同一套行内核算层。支持逐行选择、分组浏览、键盘操作和窄屏换行。
+- 按切线拆分闭路转角，按步核对沙堆流水，按相位格合并 240 个单位向量，按首次返回步分组核对精确路径数。
+- 回看只读取当前游标内的读数。沙堆首失、峰值和投沙标记同步回退。保留重播缓存、实验配方和挑战格式。详见[操作说明](../README.md#v0350--读数从哪里来)和[验收记录](polish-plan.md#v0350--读数从哪里来)。
+
 ## v0.34.0 · 第一次来怎么选
 
 - 在[探索页](../index.html#routes)增加[看生长](../index.html#routes/growth)、[猜变化](../index.html#routes/change)、[走空间](../index.html#routes/space)。每条三站，点路线名再点开始即可进入首站。

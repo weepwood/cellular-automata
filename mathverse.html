@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b151e">
-  <title>数学宇宙博物馆 · Mathverse v0.34.0</title>
+  <title>数学宇宙博物馆 · Mathverse v0.35.0</title>
   <link rel="stylesheet" href="styles/mathverse.css">
   <link rel="stylesheet" href="styles/visual.css">
   <link rel="stylesheet" href="styles/arrow.css">
   <link rel="stylesheet" href="styles/museum-access.css">
+  <link rel="stylesheet" href="styles/readout.css">
 </head>
 <body>
 <header>
@@ -120,6 +121,10 @@
       <a id="arrow-challenge" href="index.html#challenges/arrow-turn">先猜后看 · 沿路带回一支箭 ↗</a>
     </div>
   </div>
+  <section id="arrow-readout" class="readout-panel" aria-label="读数核算">
+    <button id="arrow-readout-toggle" class="readout-toggle" type="button" aria-expanded="false" aria-controls="arrow-readout-body">读数从哪里来<span id="arrow-readout-label"></span></button>
+    <div id="arrow-readout-body" class="readout-body" hidden></div>
+  </section>
 </dialog>
 <p hidden id="keys">左右键换馆，空格控制播放，句号单步，R 重置，F 沉浸，M 导览。画布获得焦点后，方向键移动十字光标，回车点击，D 切换按住或松开。</p>
 <noscript>请打开浏览器的 JavaScript 功能，再进入展馆。</noscript>
@@ -145,6 +150,7 @@
 <script src="src/mathverse/Transport.js"></script>
 <script src="src/mathverse/ArrowDiagram.js"></script>
 <script src="src/ui/Keyboard.js"></script>
+<script src="src/ui/ReadoutView.js"></script>
 <script src="src/mathverse/ArrowPanel.js"></script>
 <script src="src/mathverse/Panels.js"></script>
 <script src="src/mathverse/Artwork.js"></script>
