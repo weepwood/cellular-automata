@@ -6,12 +6,16 @@
   const radius=(q,r)=>Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r));
   const valid=(x,y)=>radius(x-R,y-R)<R;
   const cells=[],rim=[];
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const d=radius(x-R,y-R);
-    if(d<R)cells.push(y*N+x);
-    else if(d===R)rim.push(y*N+x);
+  let flow;
+  function prepare(){
+    if(flow)return;
+    flow=new Float64Array(L);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const d=radius(x-R,y-R);
+      if(d<R)cells.push(y*N+x);
+      else if(d===R)rim.push(y*N+x);
+    }
   }
-  const flow=new Float64Array(L);
   function describe(data,age){
     let area=0,edges=0,radiusMax=0;
     for(let k=0;k<cells.length;k++){
@@ -24,6 +28,7 @@
     return {data,age,area,edges,radius:radiusMax};
   }
   function init(c,p){
+    prepare();
     const data=new Float64Array(L).fill(p),age=new Uint16Array(L);
     const seed=i=>{age[i]=1;data[i]=1;};
     if(c.start==='pair'){seed(C-17);seed(C+17);}
@@ -64,7 +69,7 @@
   }
   CA.models.set('snow',{
     field:true,name:'雪晶生长',title:'同样的六条主枝，边缘为何不同？',label:'背景量 β',
-    limit:240,min:.48,max:.82,step:.01,a:.64,b:.72,size:N,cells,dirs,valid,init,next,probe,
+    limit:240,min:.48,max:.82,step:.01,a:.64,b:.72,size:N,get cells(){prepare();return cells;},dirs,valid,init,next,probe,
     defaults:{a:.64,start:'single',stage:'',events:[],seed:42},
     validate:c=>CA.checkLab(['single','pair','empty'].includes(c.start)&&['','rich','poor'].includes(c.stage)),
     presets:[['薄片',.56],['星芒',.64],['雪松',.72],['繁枝',.74]],

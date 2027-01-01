@@ -1,6 +1,7 @@
 (function(CA) {
   'use strict';
-  const inks=['#78ead0','#ffc17e'];
+  // A 为基准，B 为对照。与 main.css 的 --side-a、--side-b 一起校验。
+  const inks=Object.freeze(['#78ead0','#ffc17e']);
   function surface(canvas) {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if (!w||!h) return;

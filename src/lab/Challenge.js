@@ -330,7 +330,7 @@
   }
 
   function read(text) {
-    if(typeof text!=='string'||!text.trim()||text.length>MAX_TEXT)throw Error('请选择 32 KiB 以内的挑战 JSON 文件。');
+    if(typeof text!=='string'||!text.trim()||text.length>MAX_TEXT)throw Error('挑战 JSON 文本不能为空，最多 '+MAX_TEXT+' 个字符。');
     let f;
     try{f=JSON.parse(text);}catch{throw Error('JSON 无法解析，已保留当前挑战。');}
     check(f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).length===keys.length&&

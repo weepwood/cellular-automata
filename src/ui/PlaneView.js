@@ -17,15 +17,15 @@
       };
       $('plane-rule').onchange=e=>{app.pause();this.world.rule=e.target.value;this.world.reset();app.render();};
       $('plane-out').onclick=()=>CA.download('plane-'+this.world.generation+'.json',this.world.export(),'application/json');
-      $('plane-upload').onchange=async e=>{
-        const input=e.target,file=input.files[0];input.value='';
+      const reader=CA.fileIO.reader(6*1024*1024,'文件大于 6 MiB。');
+      $('plane-upload').onchange=e=>{
+        const file=CA.fileIO.takeFile(e.target);
         if(!file)return;
         app.pause();
-        try{
-          if(file.size>6*1024*1024)throw Error('文件大于 6 MiB。');
-          const world=CA.Plane.read(await file.text());
+        return reader.read(file,text=>{
+          const world=CA.Plane.read(text);
           if(app.mode==='plane'&&!app.lab.active&&confirm('导入 '+world.cells.size+' 个活格，替换当前无界棋盘？'))this.install(world);
-        }catch(err){this.note(err.message);}
+        },err=>this.note(err.message));
       };
       $('plane-in').onclick=()=>$('plane-upload').click();
       this.r.canvas.ondblclick=e=>{

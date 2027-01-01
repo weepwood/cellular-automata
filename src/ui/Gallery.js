@@ -153,12 +153,7 @@
 
     download() {
       const text = JSON.stringify({ version: 2, templates: this.store.all() });
-      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'ca-patterns.json';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      CA.download('ca-patterns.json',text,'application/json');
     }
   }
   CA.PatternControls = PatternControls;

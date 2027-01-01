@@ -2,6 +2,7 @@
 (function(CA){
   'use strict';
   const {width,horizon,empty}=CA.Witness;
+  const [inkA,inkB]=CA.plots.inks;
   const single='000010000';
   function node(parent,tag,cls,text=''){
     const el=document.createElement(tag);
@@ -29,7 +30,7 @@
       }
       ctx.fillStyle=first?.t===t?'#ffd166':'#8aa5ba';
       ctx.fillText(String(t),420,y+20);
-      for(const [key,origin,ink] of [['a',10,'#79e8c5'],['b',470,'#ffb26b']]){
+      for(const [key,origin,ink] of [['a',10,inkA],['b',470,inkB]]){
         const row=trial?.rows[t];
         for(let i=0;i<width;i++){
           const x=origin+i*step;

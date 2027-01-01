@@ -12,7 +12,7 @@
   #header .tabs button { padding-inline:6px }
 }
 .in-lab #header,.in-lab .stats,.in-lab .bar {display:none}
-#lab { --warm:#ffc17e; display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; background:#0c141a; font-variant-numeric:tabular-nums }
+#lab { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; background:#0c141a; font-variant-numeric:tabular-nums }
 .lab-top,.lab-line,.lab-tools,#lab-nav,.lab-cap,.lab-data,.lab-param,.lab-control-row,#lab-presets,#lab-context,#lab-time,#lab-bits { display:flex; gap:8px; align-items:center; min-width:0 }
 .lab-top { flex:none; padding:6px 16px; background:#151f26; border-bottom:1px solid var(--edge); justify-content:space-between }
 .lab-top button,#lab-controls button { background:transparent; color:#bed0db; min-height:34px; padding:5px 11px; font-size:13px }
@@ -27,10 +27,11 @@
 .lab-line { padding:9px 18px; justify-content:space-between }
 #lab-question { color:#e1edf3; font-size:16px; font-weight:600; letter-spacing:.025em }
 #lab-views button { min-width:42px }
-#lab-b[aria-pressed=true] { color:#ffca90; background:#473329 }
+#lab #lab-a[aria-pressed=true] { color:var(--side-a) }
+#lab #lab-b[aria-pressed=true] { color:var(--side-b); background:#473329 }
 #lab-boards { display:flex; gap:10px; flex:1; min-height:0; padding:0 16px; position:relative }
-.lab-view { --ink:#78ead0; --ink-bg:#183832; flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; border:1px solid #283943; background:#101c24; border-radius:10px; overflow:hidden }
-#lab-side-b { --ink:var(--warm); --ink-bg:#453229 }
+.lab-view { --ink:var(--side-a); --ink-bg:#183832; flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; border:1px solid #283943; background:#101c24; border-radius:10px; overflow:hidden }
+#lab-side-b { --ink:var(--side-b); --ink-bg:#453229 }
 .lab-cap { padding:9px 14px; font-weight:600; font-size:14px; color:#dfedf3 }
 .lab-cap b { border-radius:5px; width:23px; height:23px; text-align:center; line-height:23px; color:var(--ink); background:var(--ink-bg) }
 .lab-cap small { margin-left:auto; color:#a0b6c3; font-size:12px; font-weight:400 }
@@ -41,9 +42,9 @@
 #lab-controls { padding:10px 16px 8px; flex:none }
 .lab-control-row,#lab-context { gap:10px }
 .lab-param { flex:1; max-width:680px; gap:12px }
-.lab-param label,.lab-param output { color:var(--warm); white-space:nowrap; font-size:14px; font-weight:600 }
+.lab-param label,.lab-param output { color:var(--side-b); white-space:nowrap; font-size:14px; font-weight:600 }
 .lab-param output { min-width:38px; text-align:center }
-#lab-value { flex:1; accent-color:var(--warm); min-width:42px; height:33px }
+#lab-value { flex:1; accent-color:var(--side-b); min-width:42px; height:33px }
 #lab-reset,#lab-context button,#lab-restore { border:1px solid #36464f; background:#16232b; font-size:13px }
 #lab-presets { gap:3px; margin-left:auto }
 #lab-context { margin-top:6px; color:var(--soft); font-size:13px }
@@ -245,8 +246,8 @@
 .lab-data span { white-space:nowrap }
 .lab-data canvas {margin-left:auto}
 #lab-charts canvas { width:100%; height:clamp(130px,24dvh,220px); background:#0d1921; border-radius:6px }
-#plot-data-A {color:var(--mint)}
-#plot-data-B {color:var(--warm)}
+#plot-data-A {color:var(--side-a)}
+#plot-data-B {color:var(--side-b)}
 #lab-dialog #plot-explain {margin-top:12px;color:#b6cad6}
 #lab-settings #lab-help { color:#cee2ed }
 @media(max-width:940px) {

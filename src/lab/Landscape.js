@@ -11,9 +11,8 @@
     grad.addColorStop(0,c);grad.addColorStop(1,c.slice(0,7)+'00');
     g.fillStyle=grad;g.fillRect(x-r,y-r,2*r,2*r);
   }
-  const seed=random(417);
-  const a=Float32Array.from({length:65536},seed);
-  const at=(x,y)=>a[(x&255)+((y&255)<<8)];
+  let noiseTable;
+  const at=(x,y)=>noiseTable[(x&255)+((y&255)<<8)];
   function noise(x,y){
     const i=Math.floor(x),j=Math.floor(y);
     let u=x-i,v=y-j;
@@ -161,6 +160,7 @@
       layer=canvas.scenery=document.createElement('canvas');
       layer.width=canvas.width;layer.height=canvas.height;layer.kind=kind;
       const bg=layer.getContext('2d');bg.scale(layer.width/w,layer.height/h);
+      noiseTable??=Float32Array.from({length:65536},random(417));
       const rand=random(991);
       if(kind==='fish')pond(bg,w,h,rand);else dusk(bg,w,h,rand,kind==='fire');
     }

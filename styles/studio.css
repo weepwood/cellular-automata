@@ -1,5 +1,5 @@
 /* 棋盘与实验共享主导航，模型专用工具占用同一行。 */
-:root { --ink:#eaf3f8; --sea:#84edce; --copper:#ffbc8a; --slate:#17232c; --line:#2a3a46; --base:#0a121b }
+:root { --ink:#eaf3f8; --sea:#84edce; --copper:var(--side-b); --slate:#17232c; --line:#2a3a46; --base:#0a121b }
 .lab-top:not(.studio) .nature,.lab-top:not(.studio) #lab-list svg,.lab-top:not(.studio) #lab-name small,.lab-top:not(.studio) #lab-name svg {display:none}
 body>.lab-top {height:52px;flex:none;border-bottom:1px solid var(--line);padding:0 18px;background:#101b24;gap:4px}
 body>.lab-top #lab-name {display:flex;align-items:center;line-height:1.2;gap:10px;white-space:nowrap;margin-right:18px}
@@ -25,7 +25,7 @@ body:has(>.studio) #lab-controls {padding:8px 16px}
 body:has(>.studio) #lab-context {border-top:1px solid #22313c;padding-top:6px}
 body:has(>.studio) .transport {background:#111e27}
 body:has(>.studio) .lab-param {max-width:none}
-body:has(>.studio) #lab-value {accent-color:var(--copper)}
+#lab-value,#field-feed {--accent:var(--side-b);accent-color:var(--side-b)}
 #field-tools,#field-actions,#field-reaction {display:flex;gap:8px;align-items:center}
 #field-tools .tabs button {font-size:13px;padding:0 11px}
 #field-fit {min-width:55px;font-variant-numeric:tabular-nums}
@@ -59,7 +59,6 @@ body:has(>.studio) #lab-value {accent-color:var(--copper)}
 #lab.chemistry .lab-param,#field-reaction {flex:1;min-width:0}
 #lab.chemistry .lab-param {max-width:none}
 #field-reaction {gap:10px;border-left:1px solid var(--line);padding-left:16px;color:var(--copper);font-weight:550}
-#field-feed {accent-color:var(--copper)}
 #field-reaction label {white-space:nowrap}
 .chemistry .lab-control-row output {width:58px;min-width:58px;font-variant-numeric:tabular-nums}
 #lab.chemistry #lab-presets button {padding:5px 9px}
@@ -75,7 +74,7 @@ body:has(>.studio) #lab-value {accent-color:var(--copper)}
 #lab-dialog[data-page=map] {width:min(1000px,96vw);background:#101b25}
 #lab-map {font-size:13px;font-variant-numeric:tabular-nums;color:#c2d4de}
 .scan-row {display:flex;align-items:center;gap:9px;margin-block:10px}
-.scan-row strong {margin-right:auto;color:var(--sea);font-weight:550}
+.scan-row strong {margin-right:auto;color:var(--side-b);font-weight:550}
 .scan-row button {font-size:13px;background:#20323f;border:1px solid #364957;color:var(--ink);min-height:32px}
 #scan-grid {display:grid;grid-template-columns:110px repeat(5,minmax(0,1fr));align-items:center;gap:8px;text-align:center}
 #scan-grid button {background:#09141d;border:1px solid var(--line);flex-direction:column;gap:0;border-radius:7px;overflow:hidden;color:var(--ink);padding:0;font-size:13px}
