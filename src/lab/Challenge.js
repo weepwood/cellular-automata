@@ -226,6 +226,30 @@
     };
   }
 
+  function brainSession(card,variant){
+    const study=new CA.Study('brain',{start:variant.start,b:variant.b});
+    const frames=[];
+    for(let t=0;t<=card.horizon;t++){
+      study.seek(t);
+      const {cells,on,dying}=study.history.current[1];
+      frames.push({cells,on,dying});
+    }
+    return {
+      ...baseSession(card,variant),
+      frame:t=>frames[Math.max(0,Math.min(card.horizon,Math.trunc(t)))],
+      recipe:study.export(),
+      evaluate(){
+        const {on,dying}=frames[card.horizon];
+        return {
+          answer:on,sampleStep:card.horizon,answerText:on+' 个开格',
+          summary:'第 8 步，B 侧有 '+on+' 个开格、'+dying+' 个濒死格。初态至第 8 步的开格数依次为 '+frames.map(f=>f.on).join(' → ')+'。',
+          explain:variant.explain,
+          boundary:'只数当前开格。全场 65 × 65 格，边界环绕。波每步最多向外传播一格，前 8 步还没有碰到边界。'
+        };
+      }
+    };
+  }
+
   function baseSession(card,variant) {
     return {
       id:card.id,card,variant,horizon:card.horizon,t:0,
@@ -341,6 +365,22 @@
         {key:'inward',label:'向中心移 · 开放',b:26,closed:false,summary:'B 向右移 26 格，距右边缘 24 格。越界的沙离开场地。'},
         {key:'closer',label:'更靠边 · 开放',b:44,closed:false,summary:'B 向右移 44 格，距右边缘 6 格。越界的沙离开场地。'}
       ]
+    },
+    {
+      id:'brain-wave',modelId:'brain',name:'会熄灭的波',tag:'三态元胞 · Brian’s Brain',unit:'格',
+      question:'第 8 步，波前还有多少个开格？',
+      prompt:'只看 B 侧。每步同时更新，关格恰好凑齐指定数量的开邻才会开，八邻含斜角。开格变濒死，濒死格有一步不应期，下一步必关。只数实心青格。',
+      min:0,max:323,step:1,tolerance:1,horizon:8,zeroLabel:'0 表示当前没有开格。8 步内最多波及 17 × 19 格。',
+      variants:[
+        {key:'default',label:'双格波前 · 经典',start:'wave',b:2,summary:'中央两格竖排开启，其余全关。出生需要恰好 2 个开邻。',
+          explain:'双格的左右各有两个共同邻居，首步向两侧点亮四格。开过的格子进入不应期，波前不断向外分叉。'},
+        {key:'counter',label:'反例 · 多开一格',start:'triple',b:2,summary:'只在双格上方再开一格，变成竖排三格。仍需恰好 2 个开邻。',
+          explain:'多开一格反而让中间两侧的关格各有 3 个开邻，错过出生条件。第 7 步只剩两个开格，第 8 步它们进入不应期，第 9 步全关。'},
+        {key:'glider',label:'滑翔机 · 加入不应期',start:'glider',b:2,summary:'竖排两个开格，左侧紧贴两个濒死格。仍需恰好 2 个开邻。',
+          explain:'背后的两个濒死格即使有两个开邻也只能关，前面的两格同时开启。这四格组成的滑翔机每步向右平移一格。'},
+        {key:'one',label:'变体 · 单邻出生',start:'wave',b:1,summary:'恢复竖排两个开格，改为恰好 1 个开邻才出生。',
+          explain:'两格的共同邻居现在都无法开启。波从两端向外扩散，形成了另一组分叉。'}
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
@@ -348,7 +388,7 @@
   const sessions={
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
     'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession,
-    'sand-loss':sandSession
+    'sand-loss':sandSession,'brain-wave':brainSession
   };
 
   function create(cardId,variantKey) {

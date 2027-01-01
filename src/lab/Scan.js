@@ -4,13 +4,14 @@
   const axes={
     lorenz:[12,22,24.5,28,36],pendulum:[25,90,120,120.1,175],flow:[0,.08,.18,.25,.42],magnet:[-.25,-.01,0,.01,.25],
     traffic:[12,24,36,60,90],particles:[-.9,-.45,0,.45,.9],
-    sand:[-42,-24,0,24,42],fire:[0,.18,.45,.85,1.6],
+    sand:[-42,-24,0,24,42],brain:[1,2,3,4,5],fire:[0,.18,.45,.85,1.6],
     snow:[.56,.60,.64,.72,.74],dla:[.05,.15,.25,.6,1],rd:[.055,.058,.062,.0649,.068],
     fish:[22,55,80,95,115],birds:[.08,.4,.8,1.2,1.55],eca:[30,90,94,110,184],map:[2.85,3.5,3.83,3.91,4]
   };
   function rows(id,seed,t){
     const spec=CA.models.get(id);
     if(spec.chaos)return spec.starts.map(start=>({label:spec.labels[start],patch:{start},t}));
+    if(id==='brain')return ['wave','glider','random'].map(start=>({label:spec.labels[start],patch:{start},t}));
     if(id==='traffic')return ['calm','city','rain'].map(start=>({label:CA.models.get(id).labels[start],patch:{start},t}));
     if(id==='sand')return ['empty','flat','rough'].map((start,i)=>({label:['空底','平底','随机底'][i],patch:{start},t}));
     if(id==='snow')return ['','rich','poor'].map((stage,i)=>({label:['恒定','后增供','后减供'][i],patch:{stage},t}));
@@ -42,7 +43,7 @@
     return (String(e?.message||e||'计算失败').replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,240).trim()||'计算失败');
   }
   const validMetric=value=>Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER;
-  const equalMetric=(id,a,b)=>['eca','snow','sand'].includes(id)?a===b:
+  const equalMetric=(id,a,b)=>['eca','snow','sand','brain'].includes(id)?a===b:
     Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
 
   class Scan{

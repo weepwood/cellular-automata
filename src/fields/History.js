@@ -4,6 +4,7 @@
   const {labInteger:int,checkLab:check}=CA;
   function validate(c,spec){
     check(int(c.seed,0,4294967295)&&CA.labRange(c.a,spec));
+    if(spec.validateEvents)return spec.validateEvents(c.events);
     check(Array.isArray(c.events)&&c.events.length<=96);
     let at=-1;
     for(const e of c.events){
@@ -26,6 +27,16 @@
     record(){
       for(let i=0;i<2;i++)this.points[i][this.index]=this.study.spec.measure(this.current[i]);
     }
+    // 从当前位置分叉。画笔直接修改当前帧时，连同恰好落在此处的检查点一起替换。
+    truncate(current=this.current){
+      for(const t of this.marks.keys())if(t>this.index)this.marks.delete(t);
+      for(const series of this.points)series.length=this.index+1;
+      if(current!==this.current){
+        this.current=current;
+        if(this.marks.has(this.index))this.marks.set(this.index,current);
+        this.record();
+      }
+    }
     seek(target,budget){
       const s=this.study,until=budget===Infinity?Infinity:performance.now()+budget;
       // 只回到游标以前的检查点。已有后续数据在修改配方时随旧实例一起释放。
@@ -34,7 +45,8 @@
       if(best!==this.index){this.current=this.marks.get(best);this.index=best;}
       while(this.index<target){
         const t=this.index+1;
-        const events=s.config.events.filter(e=>e.at===t-1);
+        const at=s.spec.editAtCursor?t:t-1;
+        const events=s.config.events.filter(e=>e.at===at);
         this.current=this.current.map((f,i)=>s.spec.next(f,s.params[i],s.config,t,i,events));
         this.index=t;
         if(t%16===0)this.marks.set(t,this.current);

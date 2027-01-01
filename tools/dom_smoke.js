@@ -27,6 +27,7 @@ class Element {
   get firstElementChild() { return this.children[0]; }
   get valueAsNumber() { return Number(this.value); }
   getAttribute(key) { return this[key]; }
+  hasAttribute(key) { return Object.hasOwn(this,key); }
   querySelector(name) { return name==='small' ? this.firstElementChild : null; }
   showModal() { this.open=true; }
   close() { this.open=false; }
@@ -592,7 +593,7 @@ function sandChecks(){
   ctx.fillText=text=>labels.push(text);
   $('sand-challenge').onclick();
   assert.equal(challenges.session.id,'sand-loss');
-  assert.equal($('challenge-tabs').children.length,7);
+  assert.equal($('challenge-tabs').children.length,8);
   assert.equal($('challenge-clock').disabled,true);
   assert.equal($('challenge-step-btn').disabled,true);
   assert.equal($('challenge-replay').disabled,true);
@@ -650,6 +651,100 @@ function sandChecks(){
   lab.open('eca');
   assert.equal($('sand-ledger').hidden,true);
 }
+async function brainChecks(){
+  const {lab,challenges}=app;
+  const nav=$('lab-nav'),buttons=[$('lab-home'),...lab.selections.values()];
+  nav.setAttribute('popover','auto');
+  for(const b of buttons)b.clientWidth=100;
+  for(const [i,b] of buttons.entries()){
+    const column=buttons.filter((_,j)=>j%4===i%4);
+    for(const [key,step] of [['ArrowUp',-1],['ArrowDown',1]]){
+      nav.onkeydown({key,target:b,preventDefault:noop,stopPropagation:noop});
+      const dest=(column.indexOf(b)+step+column.length)%column.length;
+      assert.equal(box.document.activeElement,column[dest],'四列实验菜单上下键循环不跳列');
+    }
+  }
+  for(const b of buttons)delete b.clientWidth;
+  nav.removeAttribute('popover');
+  lab.open('brain');lab.layout('both');
+  assert.equal($('brain-tools').hidden,false);
+  assert.equal($('field-origin').hidden,true);
+  assert.equal($('sand-ledger').hidden,true);
+  assert.match($('lab-help').textContent,/不应期/);
+  assert.equal(lab.study.t,22);
+  assert.match($('lab-data-b').textContent,/开 116/);
+  const choose=start=>{$('brain-pattern').value=start;$('brain-pattern').onchange();};
+  choose('empty');
+  assert.equal(lab.study.t,0);
+  assert.equal($('brain-on')['aria-pressed'],'true');
+  lab.fields.tap([[32,32],[32,33]]);
+  $('brain-dying').onclick();lab.fields.tap([[31,32],[31,33]]);
+  $('brain-off').onclick();lab.fields.tap([[32,32]]);
+  assert.equal(lab.study.history.current[1].on,1);
+  $('field-undo').onclick();assert.equal(lab.study.history.current[1].on,2);
+  $('field-probe').onclick();lab.fields.tap([[31,32]]);
+  assert.match($('lab-data-b').textContent,/濒死.*开邻 2.*下步关/);
+  $('field-layers').children[1].onclick();
+  assert.match($('lab-hint').textContent,/金色十字/);
+  $('brain-boundary').onclick();
+  assert.equal(lab.study.config.wrap,false);
+  lab.seek(8);
+  const before=lab.study.export();
+  assert.equal(lab.study.history.current[1].cells[32*65+40],1);
+  $('field-random').onclick();
+  assert.equal(lab.study.t,0);assert.equal(lab.study.config.start,'random');
+  assert.equal(lab.study.config.seed,43);assert.equal(lab.study.config.events.length,0);
+  assert.ok(lab.study.history.current[1].on>0);
+  $('lab-files').onclick();
+  await $('lab-upload').onchange({target:{files:[{size:before.length,text:async()=>before}]}});
+  assert.match($('lab-pending').textContent,/三态元胞.*第 8 步.*外侧恒关/);
+  assert.equal(lab.study.config.start,'random');
+  $('lab-accept').onclick();
+  assert.equal(lab.study.export(),before);
+  $('lab-value').value='3';$('lab-value').oninput();
+  assert.equal(lab.study.history.current[1].on,0);
+  const saved=lab.study.export(),labels=[];
+  ctx.fillText=text=>labels.push(text);
+  $('brain-challenge').onclick();
+  assert.equal(challenges.session.id,'brain-wave');
+  assert.equal($('challenge-open-model').hidden,true);
+  assert.equal($('challenge-clock').disabled,true);
+  assert.equal($('challenge-live-metric').textContent,'');
+  assert.ok(labels.includes('？ 个开格'));
+  assert.doesNotMatch(labels.join(' '),/28 个开格/);
+  assert.doesNotMatch($('challenge-canvas')['aria-label'],/28/);
+  assert.equal(JSON.parse($('challenge-json').value).guess,null);
+  ctx.fillText=noop;
+  predict(28);
+  assert.equal($('challenge-clock').value,8);
+  assert.match($('challenge-verdict').textContent,/精确命中/);
+  assert.match($('challenge-live-metric').textContent,/开 28 格.*濒死 22 格/);
+  $('challenge-counter').onclick();
+  assert.equal(challenges.locked,false);
+  assert.equal($('challenge-score').textContent,'');
+  assert.equal(lab.study.export(),saved);
+  motion.matches=false;
+  predict(0);
+  assert.equal($('challenge-clock').value,0);
+  const start=box.performance.now();
+  box.performance.now=()=>start+600;runFrames(start+600);
+  assert.equal($('challenge-clock').value,4);
+  motion.matches=true;runFrames(start+601);
+  assert.equal($('challenge-clock').value,8,'开启减少动态后直接到关键帧');
+  assert.match($('challenge-live-metric').textContent,/开 0 格.*濒死 2 格/);
+  $('challenge-clock').value=7;$('challenge-clock').oninput();
+  assert.match($('challenge-live-metric').textContent,/开 2 格/);
+  $('challenge-open-model').onclick();
+  assert.equal(lab.study.config.start,'triple');
+  assert.equal(lab.study.t,8);
+  assert.equal(lab.study.history.current[1].dying,2);
+  lab.advance();assert.equal(lab.study.history.current[1].dying,0);
+  lab.open('sand');
+  assert.equal($('brain-tools').hidden,true);
+  assert.equal($('field-origin').hidden,false);
+  lab.open('eca');
+}
+
 // 使用可控计时队列跑真实的地图面板，覆盖原实验、异步文件及确认后的本地复算。
 async function scanChecks(){
   const {CA}=box.window,{lab}=app,panel=lab.scan,queue=new Map();
@@ -860,7 +955,7 @@ async function coverChecks(){
   }};
   MV.cover=(canvas,h)=>painted.push(h.key);
   CA.mountExplore(app,noop,noop).show();
-  assert.equal($('exhibits').children.length,28);
+  assert.equal($('exhibits').children.length,29);
   const halls=$('exhibits').children.map(b=>b.firstElementChild).filter(c=>c.item.h);
   assert.equal(halls.length,12);
   assert.equal(Object.keys(MV.makers).length,0);
@@ -887,4 +982,4 @@ async function coverChecks(){
   assert.equal(scripts.length,standalone?1:covers.length,'并发或重复进入只加载一次');
   assert.deepEqual(painted,halls.slice(1,3).map(c=>c.item.h.key));
 }
-relayChecks().then(archiveChecks).then(sandChecks).then(scanChecks).then(coverChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, scan import, verification, prediction and lazy covers')).catch(error=>{console.error(error);process.exitCode=1;});
+relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(scanChecks).then(coverChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, scan import, verification, prediction and lazy covers')).catch(error=>{console.error(error);process.exitCode=1;});

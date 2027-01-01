@@ -117,7 +117,8 @@
     const {w,h,g}=box,{spec,t}=s,f=s.history.current[side];
     const p=canvas.fieldProjection=s.id==='rd'?CA.diffusionView.camera(w,h,view,s):projection(s,w,h,view);
     if(spec.chaos)return CA.chaosArt.draw(canvas,box,s,f,side,view,p);
-    if(s.id==='rd')CA.diffusionView.draw(canvas,box,s,f,side,view,p);
+    if(s.id==='brain')CA.brainView.draw(box,s,f,side,view,p);
+    else if(s.id==='rd')CA.diffusionView.draw(canvas,box,s,f,side,view,p);
     else {
       if(s.id==='snow'||s.id==='dla')CA.minerals.backdrop(canvas,box,side,s.id==='snow');
       else if(s.id==='sand')stage(canvas,box,side);
@@ -159,7 +160,8 @@
       g.lineWidth=3;g.strokeStyle='#071526';g.stroke();
       g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();
     }
-    if(w>250&&h>125&&s.id!=='rd'&&p.z<70){
+    // 三态棋盘每格都可以落笔，右下角的标尺会挡住边缘格。
+    if(w>250&&h>125&&s.id!=='rd'&&s.id!=='brain'&&p.z<70){
       const len=Math.max(1,Math.min(10,Math.floor(65/p.z)));
       g.fillStyle='#d9e8f2';g.font='11px ui-monospace,monospace';g.fillText(len+' 格',w-90,h-23);
       CA.plots.line(g,'#d9e8f2',[[w-90,h-17],[w-90,h-13],[w-90+len*p.z,h-13],[w-90+len*p.z,h-17]],1.3);

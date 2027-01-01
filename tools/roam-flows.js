@@ -24,9 +24,16 @@ module.exports=async function roamFlows(page,url){
   assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-go-flow');
   await b('lab-home').focus();
   await page.keyboard.press('ArrowDown');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-go-dla');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-go-snow');
   await page.keyboard.press('ArrowUp');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-home');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-go-magnet');
+  await b('lab-go-brain').focus();
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-go-pendulum');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-go-brain');
   await page.goto(url+'/mathverse.html#forest');
   await wait(/距主树 13.0/);
   await click('trace');await click('cancel-capture');
