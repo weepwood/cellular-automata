@@ -1,6 +1,6 @@
 # 打磨方案与版本验收记录
 
-按版本记录 v0.25.1 的体验修复、v0.25.2 的启动性能、v0.26.0 的沙堆守恒、v0.27.0 的参数地图、v0.28.0 的三态元胞、v0.29.0 的萤火节拍和 v0.30.0 的闭路平行移动验收。
+按版本记录 v0.25.1 的体验修复、v0.25.2 的启动性能、v0.26.0 的沙堆守恒、v0.27.0 的参数地图、v0.28.0 的三态元胞、v0.29.0 的萤火节拍、v0.30.0 的闭路平行移动和 [v0.31.0 的搜索与直达](#v0310--搜索与直达)验收。
 
 v0.25.1 的目标是在现有入口、模型和文件格式下，让一次操作、一个读数、一份存档指向同一场实验。先做三项 P0，再按 P1 顺序实施，每项随修复补回归。该轮不增加展馆、挑战、规则或导出格式，不修改积分、边界、邻域或随机序列。
 
@@ -331,3 +331,33 @@ unzip -tq dist/order-chaos-v0.30.0-offline.zip
 - 源码、构建目录、单文件和 ZIP 解压目录分别通过 `node tools/dom_smoke.js <入口>`。临时脚本从各入口启动，检查 `#mathverse/arrow`、`#mathverse/city`、`#challenges/arrow-turn` 和探索搜索。离屏 Canvas 对每份的 726 帧分别抽检 3,630 个罗盘像素，检查标注范围与盲测遮罩。六题终点图及对照图在四份入口间逐字节相同。临时验证工具未加入项目依赖。
 - `node tools/startup.js dist/v0.29.0 . dist/v0.30.0 dist/order-chaos-v0.30.0.html` 预热 5 轮后取 31 次中位数。四份脚本装载分别耗时 34.105、35.654、33.407、37.533 毫秒。只计编译到注册就绪回调，未计入文件读取、布局和绘图。
 - **浏览器实测待补。** Chromium、Firefox、WebKit 的 `node tools/browser.js dist/v0.30.0 dist/order-chaos-v0.30.0.html` 均在启动本地服务时报 `listen EPERM: operation not permitted 127.0.0.1`。单独启动预装 Chromium 报 `Hatch WebGL domain policy is required for browser startup`。`tools/arrow-flows.js` 已接入浏览器回归，五种视口的排版、触屏点击和真实焦点切换仍需在可用环境复核。
+
+## v0.31.0 · 搜索与直达
+
+[第二阶段](roadmap.md#第二阶段--从找到问题到亲手验证)先解决「知道问题的名字，怎样直接去做」的困难。以下用例在[主入口](../index.html#search)可复核。
+
+| 检查 | 操作与预期 | 对应用例 |
+|---|---|---|
+| 名称与范围 | 全部 43 项，含实验台 17、展馆 12、挑战 10、工具 4。逐项按完整名称搜索，目标排在首位。回到图册仍为 29 项 | `tools/catalog.test.js`、`tools/finder-smoke.js` |
+| 关键词与无结果 | 搜「双曲 平行移动」，依次匹配城市、挑战和工具。切到实验台得 0 项，跨范围查看时关键词保留。全角、大小写、连字符与弯引号可混用 | `tools/catalog.test.js`、`tools/explore-flows.js` |
+| 键盘与输入 | 上下键循环选择，输入框指向唯一选中项。合成输入、修饰键和长按回车都不会误开题。Esc 恢复原分区、主题与位置 | `tools/finder-smoke.js` |
+| 预测与回看 | 搜「听见同步」，先填预测和留言，返回后锁定。揭晓中打开搜索会暂停，回看第 21 步重选当前卡仍为第 21 步。再搜「角亏 挑战」开始新题，未锁定不显示读数 | `tools/finder-smoke.js` |
+| 展馆与资源 | 直达搜索不创建图册或请求封面。延后到达的封面回调在搜索中跳过。内嵌城市按 / 打开搜索，返回同一馆 | `tools/dom_smoke.js`、`tools/arrow-smoke.js` |
+
+### 本地验收与交付（2027-01-02）
+
+- 最初的版本同步测试在 `README.md` 失败。已统一主页面、展馆、版本清单、手册、路线和变更记录。独立策展手册使用自定义实验台文件名时也会保留 `#search`。浏览器测试已按 `data-hit` 检查搜索结果，`data-entry` 继续标记图册卡片。
+- Node.js v24.22.1 下 `npm test` 通过 43 项自检、29 个测试文件和源码 DOM 冒烟。单独执行各测试文件，共 235 个用例通过，无失败、无跳过。`src` 和 `tools` 下 176 个 JavaScript 文件通过 `node --check`。
+- 用下列命令生成本地预览，使用空的输出目录和新的文件名。工作区改动未提交，`build-commit` 和 `version.json` 记录基线 `29ad98b`。保留已有的 v0.30.0 输出。
+
+```sh
+COMMIT_REF="$(git rev-parse HEAD)" npm run build -- dist/v0.31.0
+node tools/standalone.js dist/v0.31.0 dist/order-chaos-v0.31.0.html
+(cd dist/v0.31.0 && zip -Xqr ../order-chaos-v0.31.0-offline.zip .)
+unzip -tq dist/order-chaos-v0.31.0-offline.zip
+```
+
+- 单文件 938,688 字节，ZIP 325,037 字节。两次独立构建的目录和单文件逐字节一致。ZIP 解压出的 14 个文件与构建目录逐一相同。
+- 源码、构建目录、单文件、ZIP 解压目录均通过 `node tools/dom_smoke.js <入口>`。逐名打开全部 43 项，检查实验 ID、卡片 ID、实验台工具面板及内嵌页收到的目的地。另用临时 DOM 桩执行真实 `DOMContentLoaded` 入口，四份产物分别模拟两种布局分支下的默认首页、`#explore`、`#search`、`#grid`、`#challenges/arrow-turn` 和 `#mathverse/city`，共 48 次启动通过。
+- `node tools/startup.js dist/v0.30.0 . dist/v0.31.0 dist/order-chaos-v0.31.0.html` 预热 5 轮，每项采样 31 次。脚本从编译到注册就绪回调的耗时中位数依次为 32.056、35.164、32.631、37.085 毫秒。目录版初始资源仍为 3 份，字节数从 709,925 增至 723,521。此测量不包括读取文件、初始化 DOM、布局和绘制。
+- **浏览器复核待补。** `tools/browser.js` 和 `tools/explore-flows.js` 增补直达搜索、范围切换、键盘、触屏、挑战返回与 320、390、667 横屏、820、1440 宽度检查。本地分别指定 Chromium、Firefox、WebKit 运行 `node tools/browser.js dist/v0.31.0 dist/order-chaos-v0.31.0.html`，均停在 `listen EPERM: operation not permitted 127.0.0.1`。单独启动预装 Chromium 提示 `Hatch WebGL domain policy is required for browser startup`。实际布局、原生输入法、读屏、焦点和触摸操作留给[交 2](roadmap.md#建议实施顺序)复核。

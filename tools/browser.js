@@ -26,10 +26,24 @@ async function checkExplore(page) {
   assert.ok(result.loaded);
 }
 
+async function checkDirectSearch(page,entry) {
+  await page.goto(entry+'#search');
+  await page.waitForSelector('#find-panel:not([hidden])');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'find-any');
+  assert.equal(await page.locator('[data-hit]').count(),43);
+  assert.equal(await page.locator('[data-entry]').count(),0);
+  assert.equal(await page.evaluate(()=>Object.keys(MV.makers).length),0);
+  await page.fill('#find-any','规则图鉴');
+  await page.press('#find-any','Enter');
+  await page.waitForSelector('#lab-dialog[open][data-page=atlas]');
+  await page.goto('about:blank');
+}
+
 async function test(page, url) {
   if(process.env.MUSEUM_ONLY==='1')return require('./museum-flows')(page,url);
   if(process.argv[3]){
     const single=pathToFileURL(path.resolve(process.argv[3]));
+    await checkDirectSearch(page,single.href);
     single.hash='mathverse/cube';
     await page.goto(single.href);
     assert.equal(await page.evaluate(()=>Object.keys(MV.makers).length),0);
@@ -50,12 +64,14 @@ async function test(page, url) {
     console.log('PASS offline single file, embedded museum and challenges');
   }
   const source=pathToFileURL(path.join(__dirname,'..','index.html'));
+  await checkDirectSearch(page,source.href);
   await page.goto(source.href+'#grid');
   await page.waitForFunction(()=>!!window.app);
   assert.equal(await page.evaluate(()=>Object.keys(MV.makers).length),0);
   await page.click('#show-home');
   await checkExplore(page);
   if(root!==path.join(__dirname,'..')){
+    await checkDirectSearch(page,pathToFileURL(path.join(root,'index.html')).href);
     await page.goto(pathToFileURL(path.join(root,'index.html')).href);
     await checkExplore(page);
   }
@@ -77,7 +93,7 @@ async function test(page, url) {
   }));
   assert.equal(await page.locator('[data-entry]').count(),await page.evaluate(()=>CA.catalog.labOrder.length+1+MV.halls.length));
   await page.fill('#find-any','元胞棋盘');
-  await page.click('[data-entry="grid"]');
+  await page.click('[data-hit="grid"]');
   await page.evaluate(()=>{location.hash='grid';});
   if (fs.existsSync(path.join(root, 'version.json'))) {
     const { commit } = await (await page.request.get(url + '/version.json')).json();

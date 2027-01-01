@@ -263,6 +263,10 @@
       token++;
       if(raf!==null){if(typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);raf=null;}
     }
+    function pause(){
+      if(raf!==null)setText('challenge-status','揭晓已暂停。可拖动游标回看，或重播揭晓过程。');
+      stop();
+    }
 
     function open(card,variant){
       app.lab.sound?.player.close();
@@ -677,7 +681,7 @@
       const id=hash.slice('#challenges/'.length);
       open(CA.Challenge.cards.some(c=>c.id===id)?id:null);
     }
-    return {open,close,selectCard,get session(){return session;},get locked(){return locked;},previewImportText};
+    return {open,close,pause,selectCard,get session(){return session;},get locked(){return locked;},previewImportText};
   }
 
   CA.mountChallenges=mount;

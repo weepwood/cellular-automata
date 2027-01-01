@@ -9,20 +9,61 @@ module.exports=async function exploreFlows(page,url){
     if(quick)await page.click('#last-art');
     else{await page.click('#open-art');await click('resume-work');}
   };
-  await page.goto(url+'/index.html');
-  await page.waitForSelector('#explore[open]');
+  await page.goto('about:blank');
+  await page.goto(url+'/index.html#search');
+  await page.waitForSelector('#find-panel:not([hidden])');
+  const hits=()=>page.locator('[data-hit]').evaluateAll(rows=>rows.map(el=>el.dataset.hit));
+  const selected=()=>page.locator('[data-hit][aria-selected=true]').getAttribute('data-hit');
   const select=async(key,count)=>{
     await page.click(key==='walk'?'[data-topic="walk"]':'[data-section="'+key+'"]');
     assert.equal(await page.locator('[data-entry]').count(),count);
   };
-  for(const [q,id] of [['兰顿蚂蚁','grid'],['gray–scott','rd'],['同图异规','eca'],['不应期','brain'],['听见同步','fire'],['沿路带回一支箭','m:city'],['三磁体摆','magnet']]){
+  for(const [q,...expected] of [['兰顿蚂蚁','grid'],['gray–scott','rd'],['同图异规','eca','t:atlas'],
+    ['不应期','brain'],['听见同步','c:fire-sync','fire'],['沿路带回一支箭','c:arrow-turn','m:city','t:arrow'],['三磁体摆','magnet']]){
     await page.fill('#find-any',q);
-    assert.equal(await page.locator('[data-entry]').count(),1);
-    assert.equal(await page.locator('[data-entry]').getAttribute('data-entry'),id);
+    assert.deepEqual(await hits(),expected);
+    assert.equal(await selected(),expected[0]);
+  }
+  await page.fill('#find-any','双曲　平行移动');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await selected(),'t:arrow');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await selected(),'m:city');
+  await page.tap('[data-scope=lab]');
+  assert.deepEqual(await hits(),[]);
+  await page.tap('#find-all');
+  assert.equal(await page.inputValue('#find-any'),'双曲　平行移动');
+  assert.deepEqual(await hits(),['m:city','c:arrow-turn','t:arrow']);
+  for(const [width,height] of [[320,568],[390,844],[667,375],[820,900],[1440,900]]){
+    await page.setViewportSize({width,height});
+    assert.ok(await page.evaluate(()=>['#explore','.portal-bar','.portal-scroll','#find-panel','#find-list'].every(selector=>{
+      const el=document.querySelector(selector);
+      return el.scrollWidth<=el.clientWidth+1;
+    })),'搜索区横向溢出 '+width);
   }
   await page.emulateMedia({reducedMotion:'reduce'});
-  assert.equal(await page.locator('[data-entry]').first().evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
-  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.fill('#find-any','角亏 挑战');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.textContent('#challenge-heading'),'沿路带回一支箭');
+  assert.equal(await page.textContent('#challenge-live-metric'),'');
+  await page.fill('#challenge-guess-number','-34');
+  await page.fill('#challenge-note','先看方向');
+  await page.tap('#challenge-search');
+  await page.fill('#find-any','三态');
+  await page.tap('#return-scene');
+  assert.equal(await page.inputValue('#challenge-note'),'先看方向');
+  assert.equal(await page.inputValue('#challenge-guess-number'),'-34');
+  await page.tap('#challenge-lock');
+  await page.focus('#challenge-clock');
+  await page.keyboard.press('ArrowLeft');
+  const step=await page.inputValue('#challenge-clock');
+  assert.equal(step,'119');
+  await page.tap('#challenge-search');
+  await page.fill('#find-any','角亏 挑战');
+  await page.tap('[data-hit="c:arrow-turn"]');
+  assert.equal(await page.inputValue('#challenge-clock'),step);
+  await page.click('#challenge-close');
+  await page.keyboard.press('/');
   await page.fill('#find-any','no-such-exhibit');
   assert.ok(await page.locator('#no-results').isVisible());
   await page.click('#clear-filters');
@@ -30,15 +71,20 @@ module.exports=async function exploreFlows(page,url){
     lab:CA.catalog.labOrder.length+1,museum:MV.halls.length,walk:MV.worlds.length}));
   assert.equal(await page.locator('[data-entry]').count(),totals.all);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'find-any');
+  assert.equal(await page.locator('[data-entry]').first().evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await page.click('#open-art');
   await b('source-cube').waitFor();
   assert.equal(await f.locator('.process figcaption').count(),3);
   assert.equal(await f.locator('.traces button').count(),7);
   await click('close');await click('home');
   await select('walk',totals.walk);await select('lab',totals.lab);await select('museum',totals.museum);
-  await page.fill('#find-any','双曲');assert.equal(await page.locator('[data-entry]').count(),2);
+  await page.fill('#find-any','双曲');assert.deepEqual(await hits(),['m:city','m:maze']);
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('#explore[open] #explore-browse').isVisible());
+  assert.equal(await page.locator('[data-section=museum]').getAttribute('aria-pressed'),'true');
   await page.fill('#find-any','非欧');
-  await page.locator('[data-entry="m:maze"]').waitFor();
+  await page.locator('[data-hit="m:maze"]').waitFor();
   await page.press('#find-any','Enter');
   await page.locator('#museum-window[open]').waitFor();
   await f.locator('h1').filter({hasText:'非欧几何迷宫'}).waitFor();
@@ -46,6 +92,10 @@ module.exports=async function exploreFlows(page,url){
   await page.emulateMedia({reducedMotion:'reduce'});
   for(let i=0;i<8;i++)await f.locator('#directions button').nth(2).click();
   await wait('measure','归途 8 站');
+  await b('stage').press('/');
+  await page.waitForSelector('#find-panel:not([hidden])');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'find-any');
+  await page.click('#return-scene');await wait('measure','归途 8 站');
   await click('home');await page.click('#return-scene');await wait('measure','归途 8 站');
   await click('trace');await click('to-drawing');await tune('range',27);
   await wait('autosave','已自动保存');await restore(true);

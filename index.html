@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.30.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.31.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="styles/scan.css">
   <link rel="stylesheet" href="styles/brain.css">
   <link rel="stylesheet" href="styles/fire.css">
+  <link rel="stylesheet" href="styles/finder.css">
 </head>
 <body>
   <header id="header">
@@ -119,7 +120,7 @@
     <div id="lab" hidden>
       <div class="lab-top">
         <div id="lab-name"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2 28 9v14l-12 7-12-7V9zM4 9l12 7 12-7M16 16v14" stroke="currentColor" stroke-width="1.8"/><path d="m16 7 7 4-7 4-7-4z" fill="currentColor"/><path d="m19 18 6-3.5V21l-6 3.5z" fill="#ffa976"/></svg><strong>秩序与混沌<small>ORDER &amp; CHAOS</small></strong></div>
-        <button class="global" id="show-home" title="探索所有实验与展馆 (/)">探索</button>
+        <button class="global" id="show-home" title="探索目录，按 / 搜索全部入口">探索</button>
         <button class="global" id="pick-study" popovertarget="lab-nav" title="切换实验"><span>实验台 · 元胞棋盘</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
         <button class="global" id="museum-open" aria-haspopup="dialog" aria-label="数学宇宙博物馆" title="进入 Mathverse 数学宇宙博物馆"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C6-1-2 12 5 16c7 4 8-12 14-8s-2 17-7 4z"/></svg><span>数学宇宙</span></button>
         <button class="global" id="compose">一条线的旅行</button>
@@ -299,6 +300,7 @@
   </main>
   <dialog id="lab-dialog" aria-labelledby="lab-heading">
     <div class="sheet-title"><h2 id="lab-heading"></h2><button id="lab-museum" aria-haspopup="dialog">数学宇宙 · 展馆导览 ↗</button><button id="lab-close" aria-label="关闭">关闭</button></div>
+    <button id="lab-search" aria-haspopup="dialog">搜索实验、展馆、挑战与工具 ↗</button>
     <div id="lab-paths" role="group" aria-label="按主题浏览"></div>
     <div id="lab-catalog"></div>
     <section id="lab-atlas" hidden>
@@ -443,6 +445,7 @@
     <div class="challenge-bar">
       <div class="challenge-brand">先猜后看<small>PREDICT · REVEAL · RELAY</small></div>
       <nav id="challenge-tabs" role="group" aria-label="选择挑战卡"></nav>
+      <button id="challenge-search" type="button" aria-haspopup="dialog" title="打开全站搜索 (/)">搜索</button>
       <button id="challenge-close" type="button" aria-label="关闭挑战卡">关闭</button>
     </div>
     <div class="challenge-body">
@@ -529,6 +532,7 @@
   <aside id="panel" aria-label="实验设置" hidden>
     <div class="sheet-title">
       <nav class="tabs" aria-label="设置类别"><button id="tab-rules">规则</button><button id="tab-patterns">图案</button><button id="tab-files">实验</button></nav>
+      <button id="board-search" aria-label="搜索全部入口" aria-haspopup="dialog" title="搜索全部入口"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
       <button id="close-panel" aria-label="关闭设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
     </div>
     <div id="rules">
@@ -658,11 +662,33 @@
         <button id="open-art">一条线的旅行</button>
         <button id="explore-challenges">先猜后看</button>
       </nav>
-      <label class="finder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="find-any" placeholder="搜索实验或展馆" aria-label="搜索实验或展馆"><kbd>/</kbd></label>
+      <label class="finder">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="find-any" role="combobox" aria-expanded="false" aria-autocomplete="list"
+          aria-controls="find-list" aria-describedby="find-help" aria-keyshortcuts="/" placeholder="搜索全部入口"
+          aria-label="搜索实验、展馆、挑战和工具" autocomplete="off" maxlength="100">
+        <kbd>/</kbd>
+      </label>
       <button id="return-scene" hidden>返回现场</button>
     </div>
     <div class="portal-scroll">
-      <div class="gallery">
+      <section id="find-panel" aria-labelledby="find-title" hidden>
+        <div class="find-top">
+          <h2 id="find-title">搜索与直达</h2>
+          <output id="find-count" aria-live="polite"></output>
+          <button id="find-back">回到目录</button>
+        </div>
+        <div id="find-scopes" role="group" aria-label="搜索范围"></div>
+        <p id="find-help">用空格组合关键词，如「双曲 平行移动」。↑ ↓ 选择，回车打开，Esc 回到目录。</p>
+        <div id="find-list" role="listbox" aria-label="匹配的入口"></div>
+        <div id="no-results" hidden>
+          <strong>没有找到匹配的项目</strong>
+          <span id="find-hint"></span>
+          <button id="find-all" hidden></button>
+          <button id="clear-filters">清空筛选，查看完整目录</button>
+        </div>
+      </section>
+      <div class="gallery" id="explore-browse">
         <section class="feature">
           <canvas id="ribbon" aria-hidden="true"></canvas>
           <div class="intro">
@@ -675,7 +701,6 @@
         <section class="library" aria-label="实验与展馆">
           <div class="library-top"><h2 id="section-title">探索目录</h2><div id="categories"></div><button id="last-art" hidden>继续创作 ↗</button><output id="results" aria-live="polite"></output></div>
           <div id="exhibits"></div>
-          <p id="no-results" hidden><strong>没有找到匹配的项目</strong>试试「混沌」「双曲」或「生长」<button id="clear-filters">查看全部项目</button></p>
         </section>
       </div>
     </div>
@@ -783,6 +808,7 @@
   <script src="src/ui/Marks.js"></script>
   <script src="src/ui/Skyline.js"></script>
   <script src="src/ui/Feature.js"></script>
+  <script src="src/ui/Finder.js"></script>
   <script src="src/ui/Explore.js"></script>
   <script src="src/ui/Museum.js"></script>
   <script src="src/lab/Challenge.js"></script>

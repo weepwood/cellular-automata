@@ -8,6 +8,7 @@ const root=path.resolve(__dirname,'..');
 function manualLinks(doc,museum,workbench){
   return doc.replaceAll('href="../mathverse.html','href="'+museum)
     .replaceAll('href="../index.html"','href="'+workbench+'"')
+    .replaceAll('href="../index.html#','href="'+workbench+'#')
     .replaceAll('href="../mathverse-plan.html"','href="#route"');
 }
 
