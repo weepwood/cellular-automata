@@ -1,0 +1,180 @@
+'use strict';
+// 用真实 Tab 顺序走完交 2，不用 locator.focus() 跳过控件。也可直接在 file: 下复核。
+const assert=require('node:assert/strict');
+const sizes=[[320,568],[390,844],[667,375],[820,900],[1440,900]];
+
+async function fits(root,selectors){
+  for(const selector of selectors){
+    const element=root.locator(selector);
+    await element.waitFor({state:'visible'});
+    const problem=await element.evaluate(el=>{
+      const {left,right}=el.getBoundingClientRect();
+      if(left< -1||right>innerWidth+1||el.scrollWidth>el.clientWidth+1)
+        return {left,right,width:innerWidth,client:el.clientWidth,scroll:el.scrollWidth};
+      return null;
+    });
+    assert.equal(problem,null,selector+' 横向溢出 '+JSON.stringify(problem));
+  }
+}
+
+async function accessFlows(page,entry){
+  const press=key=>page.keyboard.press(key);
+  const focus=()=>page.evaluate(()=>document.activeElement.id);
+  const tap=id=>page.tap('#'+id);
+  const hall=page.frameLocator('#museum-frame');
+  const before=()=>page.evaluate(()=>app.lab.study.export());
+  const waitFocus=id=>page.waitForFunction(id=>document.activeElement.id===id,id);
+  async function tab(id,reverse=false){
+    const steps=[],selector=id.startsWith('#')?id:'#'+id;
+    while(!await page.evaluate(selector=>document.activeElement.matches(selector),selector)){
+      steps.push(await focus());
+      assert.ok(steps.length<36,'Tab 无法到达 '+id+'，经过 '+steps.join(' → '));
+      await press(reverse?'Shift+Tab':'Tab');
+    }
+    await page.waitForFunction(()=>{
+      const el=document.activeElement,box=el.getBoundingClientRect();
+      return box.width>0&&box.top>=-1&&box.bottom<=innerHeight+1&&
+        el.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2));
+    });
+  }
+  const scene=async()=>{
+    await page.goto('about:blank');
+    await page.goto(entry+'#eca');
+    await page.waitForFunction(()=>window.app?.lab.study?.id==='eca'&&app.lab.target==null);
+    await fits(page,['#lab','.lab-top','.lab-line','#lab-boards','#lab-controls','.transport']);
+    return before();
+  };
+  const search=()=>fits(page,['#explore','.portal-bar','.portal-scroll','#find-panel','#find-scopes','#find-list']);
+  const challenge=()=>fits(page,['#challenge-window','.challenge-bar','.challenge-body','.challenge-stage',
+    '.challenge-transport','.challenge-panel','.challenge-actions-row']);
+  const reproduce=async()=>{
+    await fits(hall,['#arrow-window','.arrow-grid','.arrow-stage','.arrow-controls']);
+    assert.equal(await hall.locator('#arrow-angle').textContent(),'-33.86°');
+    assert.equal(await hall.locator('#arrow-route').textContent(),'A → B → C → A');
+    assert.ok(await hall.locator('#arrow-map').evaluate(el=>document.activeElement===el));
+  };
+  const returned=async initial=>{
+    await page.waitForSelector('#museum-window',{state:'hidden'});
+    await page.waitForFunction(()=>document.activeElement.matches('#lab-canvas-a,#lab-canvas-b,#lab-quick-search,#show-home'));
+    assert.equal(await before(),initial,'原实验及其时间游标应保持不变');
+  };
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});
+    const initial=await scene();
+    await press('/');
+    await waitFocus('find-any');
+    await search();
+    await page.keyboard.insertText('双曲 平行移动');
+    await press('ArrowDown');
+    assert.equal(await page.getAttribute('[aria-selected=true][data-hit]','data-hit'),'c:arrow-turn');
+    await press('Enter');
+    await challenge();
+    assert.equal(await focus(),width<=980?'challenge-picker':'challenge-guess-number');
+    assert.equal(await page.textContent('#challenge-live-metric'),'');
+    await tab('challenge-guess-number');
+    await press('Control+a');
+    await page.keyboard.type('-34');
+    await press('Enter');
+    await waitFocus('challenge-clock');
+    assert.match(await page.textContent('#challenge-verdict'),/精确命中/);
+    await press('ArrowLeft');
+    assert.equal(await page.inputValue('#challenge-clock'),'119');
+    await press('Shift+Tab');
+    assert.equal(await focus(),'challenge-step-btn');
+    await press('Enter');
+    await waitFocus('challenge-clock');
+    await press('Home');await press('ArrowRight');
+    assert.equal(await page.inputValue('#challenge-clock'),'1');
+    await tab('challenge-search',true);await press('Enter');await waitFocus('find-any');
+    await press('Escape');
+    await fits(page,['.portal-bar','.portal-scroll','#explore-browse','.library-top','#categories','#exhibits']);
+    await press('Escape');
+    await waitFocus('challenge-search');
+    assert.equal(await page.inputValue('#challenge-clock'),'1');
+    await tab('challenge-open-model');await press('Enter');
+    await reproduce();
+    await press('Escape');
+    await hall.locator('#arrow-window').waitFor({state:'hidden'});
+    await fits(hall,['header','main','footer']);
+    await press('Escape');
+    await returned(initial);
+    console.log('PASS keyboard',width,height);
+
+    // 触屏通过范围查题，整条路径不依赖硬键盘或脚本赋值。
+    const saved=await scene();
+    if(width>=980){await tap('show-home');await tap('find-any');}
+    else await tap('lab-quick-search');
+    await page.tap('[data-scope=challenge]');
+    await search();
+    await page.tap('[data-hit="c:arrow-turn"]');
+    await challenge();
+    await tap('challenge-cw');
+    assert.equal(await page.inputValue('#challenge-guess-number'),'-30');
+    await tap('challenge-lock');
+    const clock=page.locator('#challenge-clock');
+    await clock.tap();
+    const step=Number(await clock.inputValue());
+    assert.ok(step>0&&step<120,'点按时间轴应回到中间帧');
+    await tap('challenge-step-btn');
+    assert.equal(Number(await clock.inputValue()),step+1);
+    await tap('challenge-open-model');
+    await reproduce();
+    await hall.locator('#arrow-close').tap();
+    await hall.locator('#lab').tap();
+    await returned(saved);
+    await tap('pick-study');
+    await fits(page,['#lab-nav']);
+    await tap('lab-go-eca');
+    await tap('lab-atlas-open');
+    await fits(page,['#lab-dialog','#lab-atlas','#atlas-grid','#atlas-bits']);
+    await tap('atlas-witness');
+    await fits(page,['#lab-dialog','#lab-witness','#witness-pair']);
+    await tap('lab-close');
+    console.log('PASS touch',width,height);
+
+    // 对照真实网格位置，防止媒体查询改变了列数而键盘仍沿用另一布局。
+    await tap('pick-study');
+    await waitFocus('lab-go-eca');
+    await press('Home');await waitFocus('lab-home');
+    await press('ArrowDown');
+    assert.equal(await page.evaluate(()=>[...document.getElementById('lab-nav').children]
+      .indexOf(document.activeElement)),width<=540?3:4);
+    await press('Escape');
+    await page.waitForSelector('#lab-nav',{state:'hidden'});
+    await tap('lab-atlas-open');await waitFocus('atlas-filter');
+    await tab('#atlas-grid button[tabindex="0"]');
+    await press('Home');
+    const tile=page.locator('#atlas-grid button:focus');
+    const first=await tile.boundingBox();
+    await press('ArrowDown');
+    const lower=await tile.boundingBox();
+    assert.ok(Math.abs(first.x-lower.x)<1);
+    assert.equal(await tile.evaluate(el=>Array.from(el.parentNode.children).indexOf(el)),width>540&&width<=780?8:4);
+    await press('Escape');
+    console.log('PASS menu and atlas navigation',width,height);
+  }
+  await page.goto('about:blank');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+}
+
+async function runFiles(entries){
+  const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
+  const engine=process.env.BROWSER||'chromium';
+  const browser=await require('playwright-core')[engine].launch({executablePath:process.env.BROWSER_PATH});
+  try{
+    console.log(engine,browser.version());
+    const page=await browser.newPage({hasTouch:true});
+    page.setDefaultTimeout(8000);
+    const errors=[];
+    page.on('pageerror',err=>errors.push(err.message));
+    for(const name of entries.length?entries:['.']){
+      console.log(name);
+      const file=fs.statSync(name).isDirectory()?path.join(name,'index.html'):name;
+      await accessFlows(page,pathToFileURL(path.resolve(file)).href);
+      assert.deepEqual(errors,[]);
+    }
+  }finally{await browser.close();}
+}
+if(require.main===module)runFiles(process.argv.slice(2)).catch(error=>{console.error(error);process.exitCode=1;});
+module.exports=accessFlows;

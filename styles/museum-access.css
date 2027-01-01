@@ -1,0 +1,93 @@
+/* 馆内控件与回程入口独立于画布。缩短屏幕时允许内容纵向滚动。 */
+body :is(a,button,input,select,textarea,canvas):focus-visible {
+  outline: 2px solid var(--sun); outline-offset: -3px; scroll-margin-block: 8px;
+}
+body #run:focus-visible { outline-color: var(--night) }
+#next { min-width: 40px }
+#arrow-window, dialog { scroll-padding-block: 68px 16px }
+#arrow-window input[type=range], #range { min-height: 40px; min-width: 0 }
+#arrow-window :is(button,a) { white-space: normal; min-width: 0; overflow-wrap: anywhere }
+dialog .top #close { min-width: 40px; min-height: 40px }
+@media (max-width:1100px) {
+  body:not(.immersive) header, body:not(.immersive) footer {
+    flex: none; flex-wrap: wrap; height: auto; min-height: 48px; padding: 4px 8px; gap: 4px;
+  }
+  body:not(.immersive) header :is(a,button), body:not(.immersive) footer button,
+  body:not(.immersive) .hall-actions button, body:not(.immersive) #walkbar button,
+  body:not(.immersive) #directions button {
+    padding: 4px 7px; min-height: 40px; min-width: 40px; font-size: 13px;
+  }
+  body:not(.immersive) header #lab { display: flex; color: var(--jade); background: var(--soft) }
+  body:not(.immersive) header .brand { display: none }
+  body:not(.immersive) .worlds { margin: 0 }
+  .tune { flex: 1; min-width: 186px; margin: 0; gap: 6px }
+  #range { flex: 1; width: 0; min-width: 60px }
+  #directions, #walkbar, .hall-actions { max-width: 100%; flex-wrap: wrap }
+  #directions button { white-space: normal }
+  #workbar { max-width: 100%; flex-wrap: wrap }
+}
+@media (max-width:940px) {
+  /* 四个漫游捷径在展馆导览内同样可用。 */
+  body:not(.immersive) .worlds, body:not(.immersive) header .spacer,
+  body:not(.immersive) footer .spacer, body:not(.immersive) #gesture { display: none }
+  body:not(.immersive) header #focus { margin-left: auto }
+  #next span { display: inline }
+  .walking .readout { max-width: 52%; bottom: 3% }
+  .walking #directions { bottom: 16% }
+  .rooms { grid-template-columns: repeat(3,minmax(0,1fr)) }
+}
+@media (max-width:740px) {
+  body:not(.immersive) header { justify-content: space-between }
+  body:not(.immersive) header #focus { margin: 0 }
+  body:not(.immersive) header :is(a,button) svg:not(#focus svg) { display: none }
+  body:not(.immersive) header #lab { padding-inline: 6px }
+  body:not(.immersive) header #journey { order: 0 }
+  body:not(.immersive) footer { display: grid; grid-template-columns: auto 40px 40px minmax(0,1fr) 40px 40px }
+  body:not(.immersive) footer #run { min-width: 48px; gap: 4px }
+  body:not(.immersive) footer :is(#next,#previous,#step,#restart) { padding: 4px }
+  body:not(.immersive) footer #action { white-space: normal; overflow-wrap: anywhere; padding: 3px }
+  #next span, #run svg { display: none }
+  .tune { grid-column: 1/-1; width: 100%; padding: 0; min-width: 0 }
+  .tune label { max-width: 40%; overflow-wrap: anywhere }
+  body:not(.immersive) main {
+    display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--night);
+  }
+  body:not(.immersive) main::after { display: none }
+  /* 画布追踪拖动，两侧保留可纵向滚动的触摸区。 */
+  body:not(.immersive) #stage {
+    position: relative; flex: 1 0 184px; min-height: 184px; height: 0;
+    width: calc(100% - 40px); margin-inline: auto;
+  }
+  body:not(.immersive) main :is(.caption,.readout,#directions,#workbar) {
+    position: static; flex: none; transform: none; max-width: 100%; margin: 0; overflow-wrap: anywhere;
+  }
+  body:not(.immersive) main .caption { order: -1; padding: 8px 10px; width: 100% }
+  body:not(.immersive) main h1 { font-size: 20px; margin: 0 0 4px }
+  body:not(.immersive) #question { font-size: 13px; line-height: 1.4 }
+  body:not(.immersive) .eyebrow { display: none }
+  body:not(.immersive) main :is(.hall-actions,#walkbar) { margin-top: 6px; gap: 3px; padding: 0 }
+  body:not(.immersive) main :is(.hall-actions,#walkbar) button {
+    flex: 1 1 auto; font-size: 12px; padding: 4px; white-space: normal;
+  }
+  body:not(.immersive) main #directions { justify-content: center; padding: 4px; gap: 3px; order: 1 }
+  body:not(.immersive) main .readout { order: 2; padding: 6px 10px }
+  body:not(.immersive) main #formula { font-size: 14px }
+  body:not(.immersive) main #workbar { justify-content: space-between; padding: 4px 8px }
+  dialog, dialog.wide, dialog.art:has(.process) { padding: 12px; max-width: 100%; overflow-wrap: anywhere }
+  dialog :is(button,a) { min-height: 40px; white-space: normal; overflow-wrap: anywhere }
+  dialog .top { flex-wrap: wrap }
+  .rooms { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px }
+  .rooms span { padding: 6px }
+  .chapters, .traces, .drafts { grid-template-columns: minmax(0,1fr) }
+}
+@media (max-width:420px) {
+  body:not(.immersive) header { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px }
+  body:not(.immersive) header :is(a,button) { order: 0; padding: 3px; font-size: 12px; white-space: normal }
+  body:not(.immersive) header #lab { order: -1 }
+  body:not(.immersive) header #focus { margin: 0 }
+  #arrow-window .arrow-head { padding: 8px 10px; gap: 4px }
+  #arrow-window .arrow-head small { display: none }
+  #arrow-window .arrow-row { flex-wrap: wrap; gap: 4px }
+  #arrow-window .arrow-row button { flex: 1 1 68px }
+}

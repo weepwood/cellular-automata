@@ -68,6 +68,11 @@ module.exports=async function witnessFlows(page,url){
   assert.match(await page.textContent(free+'.witness-verdict'),/演示/);
   assert.equal(await page.evaluate(()=>app.lab.study.export()),original);
   await page.keyboard.press('Escape');
+  await page.waitForSelector('#lab-atlas');
+  assert.equal(await page.inputValue('#atlas-filter'),'same');
+  assert.equal(await page.inputValue('#atlas-number'),'218');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'atlas-witness');
+  await page.keyboard.press('Escape');
   await page.waitForSelector('#lab-dialog',{state:'hidden'});
 
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -78,7 +83,8 @@ module.exports=async function witnessFlows(page,url){
     await fits('lab-witness');
   }
   await page.tap('#witness-challenge');
-  await page.waitForSelector('#challenge-tab-eca-witness[aria-pressed=true]');
+  await page.waitForSelector('#challenge-picker');
+  assert.equal(await page.inputValue('#challenge-picker'),'eca-witness');
   assert.ok(await page.isHidden('#challenge-witness'));
   assert.ok(await page.isHidden('#challenge-open-model'));
   await predict(3);

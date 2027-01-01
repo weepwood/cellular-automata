@@ -8,7 +8,7 @@ const vm=require('node:vm');
 const build=require('./build');
 const standalone=require('./standalone');
 const inline=require('./inline');
-const {inspect}=require('./startup');
+const {inspect,measure}=require('./startup');
 
 const commit='a'.repeat(40);
 function fixture(t){
@@ -158,6 +158,16 @@ test('错误资源、内联结束标记和不同提交的嵌入页不能生成�
   fs.writeFileSync(path.join(site,page),read(page).replace(commit,'b'.repeat(40)));
   assert.throws(()=>standalone(site,out),/构建标识/);
   assert.equal(fs.existsSync(out),false);
+});
+
+test('目录与单文件均能采集目录初始化和连续搜索耗时',t=>{
+  const {site,out}=fixture(t);
+  standalone(site,out);
+  for(const file of [site,out]){
+    const result=measure(inspect(file),0,true);
+    assert.ok(result.gallery>=result.total);
+    assert.ok(result.openSearch>=0&&result.threeInputs>=0);
+  }
 });
 
 test('源码版本、发布说明、手册与本地文档链接同步',()=>{

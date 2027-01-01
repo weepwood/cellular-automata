@@ -17,7 +17,7 @@
       this.sessions=new Map();
       this.active=false;
       this.views=['a','b'].map(key=>({key,canvas:$('canvas-'+key),curve:$('curve-'+key)}));
-      el('open-lab').onclick=()=>this.open();
+      el('open-lab').onclick=()=>{this.open();this.focusCanvas();};
     }
     start() {
       if(window.location)this.bind();
@@ -34,7 +34,7 @@
       this.selections=new Map();
       for(const id of CA.studio.order) {
         const spec=CA.models.get(id);
-        const b=button($('nav'),spec.name,()=>this.open(id));
+        const b=button($('nav'),spec.name,()=>{this.open(id);this.focusCanvas();});
         b.id='lab-go-'+id;
         const short=spec.short||CA.catalog.short[id];
         if(short){
@@ -48,26 +48,36 @@
       }
       $('nav').onkeydown=e=>{
         const popup=$('nav').hasAttribute('popover');
-        const cols=4,step={ArrowLeft:-1,ArrowRight:1};
+        const cols=Number(window.getComputedStyle?.($('nav')).getPropertyValue('--menu-cols'))||4;
+        const step={ArrowLeft:-1,ArrowRight:1};
         if(popup)Object.assign(step,{ArrowUp:-cols,ArrowDown:cols});
-        if(e.metaKey||e.ctrlKey||e.altKey||!(e.key in step||e.key==='Home'||e.key==='End'))return;
+        if(window.OCKeys.blocked(e)||!(e.key in step||e.key==='Home'||e.key==='End'))return;
         const buttons=[...this.selections.values()].filter(b=>b.clientWidth);
         if(popup)buttons.unshift($('home'));
         const i=buttons.indexOf(e.target);
         if(i<0)return;
         e.preventDefault();e.stopPropagation();
         let j=e.key==='Home'?0:e.key==='End'?buttons.length-1:i+step[e.key];
-        // 四列菜单的最后一行可能未填满，上下循环始终留在同一列。
+        // 最后一行可能未填满，上下循环始终留在同一列。
         if(e.key==='ArrowDown'&&j>=buttons.length)j=i%cols;
         if(e.key==='ArrowUp'&&j<0)j=i+cols*Math.floor((buttons.length-1-i)/cols);
         buttons[(j+buttons.length)%buttons.length].focus();
       };
-      $('home').onclick=()=>{if(this.active)this.leave();};
+      $('home').onclick=()=>{if(this.active)this.leave();this.app.focusWorkspace();};
       $('list').onclick=()=>this.dialog('catalog');
       $('guide').onclick=()=>this.dialog('settings');
       $('files').onclick=()=>this.dialog('storage');
       $('close').onclick=()=>this.close();
-      $('dialog').oncancel=e=>{e.preventDefault();this.close();};
+      $('dialog').oncancel=e=>{
+        e.preventDefault();
+        if(!this.previousTool){this.close();return;}
+        // 两个工具共用一个 dialog，各自的预览和编辑节点仍在原位置。
+        const {name,top,button}=this.previousTool;
+        this.previousTool=null;
+        this.showPanel(name);
+        $('dialog').scrollTop=top;
+        button.focus({preventScroll:true});
+      };
       $('dialog').onclick=e=>{
         const r=$('dialog').getBoundingClientRect();
         if (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) {
@@ -314,31 +324,39 @@
         CA.plots.spark(curve,s.frames[i],t,CA.plots.inks[i],[f=>id==='eca'?f.count/257:f.distance]);
       });
     }
+    showPanel(name){
+      this.modal=name;
+      for(const tab of ['settings','catalog','storage','charts','map','atlas','witness'])$(tab).hidden=tab!==name;
+      $('heading').textContent={settings:this.study?.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',atlas:'一维元胞 · 规则图鉴',witness:'给隐形开关找证人',storage:'保存与恢复配方',map:this.study?.spec.name+' · 参数地图',charts:this.study?.spec.name+' · 指标对照'}[name];
+      $('dialog').dataset.page=name;
+    }
     dialog(name,options) {
       this.app.pause();
       if(this.modal==='map')this.scan.close();
       // 打开面板时固定已展示的逻辑步，避免保存期间游标漂移。
       if(this.target!=null){this.target=null;this.draw();}
-      this.modal=name;
+      const nested=this.modal==='atlas'&&name==='witness'||this.modal==='witness'&&name==='atlas';
+      this.previousTool=nested?{name:this.modal,top:$('dialog').scrollTop,
+        button:el(this.modal==='atlas'?'atlas-witness':'witness-atlas')}:null;
+      this.showPanel(name);
       if(name==='settings'){this.flocks.settings();this.fields.settings();}
-      for(const tab of ['settings','catalog','storage','charts','map','atlas','witness'])$(tab).hidden=tab!==name;
-      $('heading').textContent={settings:this.study?.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',atlas:'一维元胞 · 规则图鉴',witness:'给隐形开关找证人',storage:'保存与恢复配方',map:this.study?.spec.name+' · 参数地图',charts:this.study?.spec.name+' · 指标对照'}[name];
       if(name==='storage')this.recipes.attempt(()=>this.recipes.refresh());
-      $('dialog').dataset.page=name;
       if(!$('dialog').open)$('dialog').showModal();
       else $('close').focus({preventScroll:true});
       $('dialog').scrollTop=0;
       if(name==='map')this.scan.open();
-      if(name==='atlas')this.atlas.open(options);
-      if(name==='witness')this.witness.open(options);
+      if(name==='atlas'){this.atlas.open(options);el('atlas-filter').focus({preventScroll:true});}
+      if(name==='witness'){this.witness.open(options);el('witness-first').focus({preventScroll:true});}
       if(name==='catalog')CA.studio.catalog(this);
       if(name==='charts')CA.diagnostics(this.study);
     }
     close() {
       if(this.modal==='map')this.scan.close();
+      this.previousTool=null;
       this.modal=null;
       this.recipes.clear();
       $('dialog').close();
+      this.app.restoreWorkspace();
     }
   }
   CA.LabView=LabView;

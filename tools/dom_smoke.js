@@ -7,81 +7,8 @@ const {inspect}=require('./startup');
 const entry=process.argv[2]||path.join(__dirname,'..');
 const {html,boot,covers}=inspect(entry);
 const standalone=!boot[0].src;
-const noop = () => {};
-const gradient=()=>({addColorStop:noop});
-const ctx = {fillRect:noop,strokeRect:noop,clearRect:noop,beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
-  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:noop,bezierCurveTo:noop,clip:noop,
-  createPattern:()=>({setTransform:noop}),rect:noop,roundRect:noop,
-  createLinearGradient:gradient,createRadialGradient:gradient,rotate:noop,drawImage:noop,ellipse:noop,quadraticCurveTo:noop,
-  arc:noop,stroke:noop,fill:noop,save:noop,restore:noop,translate:noop,scale:noop,setLineDash:noop,fillText:noop,setTransform:noop};
-class Element {
-  constructor() {
-    this.children = [];
-    this.value = '';
-    this.dataset = {};
-    this.style = {setProperty:noop};
-    this.classList = {toggle:noop,add:noop};
-  }
-  append(...items) { this.children.push(...items); }
-  prepend(...items) { this.children.unshift(...items); }
-  get lastChild() { return this.children.at(-1); }
-  remove() {}
-  click() { if(!this.disabled)this.onclick?.(); }
-  add(item) { this.append(item); }
-  addEventListener() {}
-  get firstElementChild() { return this.children[0]; }
-  get valueAsNumber() { return Number(this.value); }
-  getAttribute(key) { return this[key]; }
-  hasAttribute(key) { return Object.hasOwn(this,key); }
-  querySelector(name) { return name==='small' ? this.firstElementChild : null; }
-  showModal() { this.open=true; }
-  close() { this.open=false; }
-  replaceChildren(...items) { this.children = items; }
-  setAttribute(key, value) { this[key] = value; }
-  removeAttribute(key) { delete this[key]; }
-  getContext() { return ctx; }
-  getBoundingClientRect() { return {left:0, top:0, width:800, height:500}; }
-  setPointerCapture() {}
-  focus() { box.document.activeElement=this; }
-  scrollIntoView() {}
-}
-const elements = new Map();
-for (const [,id] of html.matchAll(/\bid="([^"]+)"/g)) {
-  assert.ok(!elements.has(id), 'duplicate id ' + id);
-  elements.set(id, new Element());
-}
-const $ = id => {
-  assert.ok(elements.has(id), 'missing #' + id);
-  return elements.get(id);
-};
-$('speed').value = '12';
-const handlers = {};
-const visibilityHandlers=[],pageHideHandlers=[];
-let rafSeq=0;
-const rafs=new Map();
-const runFrames=ts=>{const batch=[...rafs.values()];rafs.clear();for(const cb of batch)cb(ts);};
-let boardReads=0;
-const localFiles=new Map([['ca_lab_v1:sample',JSON.stringify({name:'测试棋盘',current:{generation:12}})]]);
-const box = vm.createContext({
-  performance:{now:()=>0},
-  document: {body:new Element(),getElementById:$, createElement:()=>new Element(),
-    addEventListener(type,fn){if(type==='visibilitychange')visibilityHandlers.push(fn);}},
-  window: {devicePixelRatio:2, matchMedia:()=>({matches:false,addEventListener:noop}),
-    addEventListener:(name,fn)=>{handlers[name]=fn;if(name==='pagehide')pageHideHandlers.push(fn);}},
-  Option: class { constructor(text, value) { this.text=text; this.value=value; } },
-  Path2D: class { moveTo(){} lineTo(){} arc(){} closePath(){} },
-  DOMMatrix: class { translate(){return this;} scale(){return this;} },
-  ResizeObserver: class { observe() {} },
-  localStorage: {
-    get length(){return localFiles.size;},
-    key:i=>[...localFiles.keys()][i],
-    setItem:(key,value)=>localFiles.set(key,value),
-    removeItem:key=>localFiles.delete(key),
-    getItem:key=>{if(key.startsWith('ca_lab_v1:'))boardReads++;return localFiles.get(key)??null;}
-  },
-  requestAnimationFrame: cb => {const id=++rafSeq;rafs.set(id,cb);return id;},
-  cancelAnimationFrame: id=>rafs.delete(id),
-});
+const {noop,ctx,Element,elements,$,handlers,visibilityHandlers,pageHideHandlers,runFrames,
+  boardReads,localFiles,box}=require('./dom-fixture')(html);
 for(const {src,code} of boot){
   if(standalone)assert.equal(src,undefined,'单文件不得向源码目录取脚本');
   vm.runInContext(code,box,{filename:src||entry});
@@ -89,9 +16,9 @@ for(const {src,code} of boot){
 if(standalone)assert.match(box.window.embeddedMuseum,/id="stage"/);
 handlers.DOMContentLoaded();
 const app = box.window.app;
-assert.equal(boardReads,0,'首屏不解析棋盘存档');
+assert.equal(boardReads(),0,'首屏不解析棋盘存档');
 $('files-toggle').onclick();
-assert.equal(boardReads,1);
+assert.equal(boardReads(),1);
 assert.match($('saved-experiments').children[0].text,/测试棋盘.*12 代/);
 app.closeSheet();
 localFiles.set('ca_lab_v1:sample','{broken');
@@ -169,7 +96,11 @@ assert.equal(app.challenges.session.id,'life-split');
 const good=box.window.CA.Challenge.serialize({cardId:'pendulum-split',variantKey:'counter',senderGuess:120,note:'<img src=x onerror=1>'});
 assert.equal(app.challenges.previewImportText(good),true);
 assert.equal(app.challenges.session.id,'life-split','确认前不替换当前挑战');
-$('challenge-import-cancel').onclick();
+assert.equal(box.document.activeElement,$('challenge-import-accept'));
+$('challenge-window').oncancel({preventDefault:noop});
+assert.equal(box.document.activeElement,$('challenge-import-btn'));
+assert.ok($('challenge-window').open&&$('challenge-import-preview').hidden);
+assert.match($('challenge-status').textContent,/已取消/);
 assert.equal(app.challenges.locked,true);
 app.challenges.previewImportText(good);
 $('challenge-import-accept').onclick();
@@ -194,6 +125,32 @@ assert.equal($('atlas-grid').children.length,16);
 assert.equal($('atlas-number').value,30);
 const originalStudy=app.lab.study,originalText=originalStudy.export();
 assert.equal(originalStudy.t,120);
+const grid=$('atlas-grid');
+assert.equal(box.document.activeElement,$('atlas-filter'));
+for(const columns of [4,8]){
+  box.window.getComputedStyle=()=>({getPropertyValue:key=>key==='--tile-cols'?String(columns):''});
+  for(const [key,index] of [['Home',0],['ArrowDown',columns],['ArrowRight',columns+1],['ArrowUp',1],['ArrowLeft',0],['End',15]]){
+    const current=grid.children.filter(b=>b.tabIndex===0);
+    assert.equal(current.length,1);
+    const press=flags=>grid.onkeydown({key,target:current[0],preventDefault:noop,...flags});
+    for(const flags of [{ctrlKey:true},{isComposing:true},{keyCode:229},{defaultPrevented:true}]){
+      press(flags);assert.equal(current[0].tabIndex,0);
+    }
+    press();
+    assert.equal(box.document.activeElement,grid.children[index]);
+    assert.equal(grid.children[index]['aria-pressed'],'true');
+    assert.equal($('atlas-number').value,16+index);
+  }
+}
+delete box.window.getComputedStyle;
+$('lab-dialog').scrollTop=245;
+$('atlas-witness').onclick();
+assert.equal(box.document.activeElement,$('witness-first'));
+$('lab-dialog').oncancel({preventDefault:noop});
+assert.equal($('lab-dialog').scrollTop,245);
+assert.equal(box.document.activeElement,$('atlas-witness'));
+assert.equal($('atlas-number').value,31);
+assert.equal(originalStudy.export(),originalText);
 $('atlas-next').onclick();
 assert.equal($('atlas-number').value,32);
 $('atlas-prev').onclick();
@@ -251,9 +208,17 @@ assert.equal($('challenge-clock').value,0);
 box.performance.now=()=>600;
 runFrames(600);
 assert.equal($('challenge-clock').value,16);
+assert.equal($('challenge-replay').textContent,'暂停');
+$('challenge-replay').onclick();
+assert.equal($('challenge-replay').textContent,'继续');
+runFrames(900);
+assert.equal($('challenge-clock').value,16);
+$('challenge-replay').onclick();
+assert.equal($('challenge-clock').value,16,'继续时不跳回起点');
 box.performance.now=()=>1200;
 runFrames(1200);
 assert.equal($('challenge-clock').value,32);
+assert.equal($('challenge-replay').textContent,'重播揭晓过程');
 $('challenge-replay').onclick();
 $('challenge-counter').onclick();
 box.performance.now=()=>2400;
@@ -665,14 +630,18 @@ async function brainChecks(){
   const nav=$('lab-nav'),buttons=[$('lab-home'),...lab.selections.values()];
   nav.setAttribute('popover','auto');
   for(const b of buttons)b.clientWidth=100;
-  for(const [i,b] of buttons.entries()){
-    const column=buttons.filter((_,j)=>j%4===i%4);
-    for(const [key,step] of [['ArrowUp',-1],['ArrowDown',1]]){
-      nav.onkeydown({key,target:b,preventDefault:noop,stopPropagation:noop});
-      const dest=(column.indexOf(b)+step+column.length)%column.length;
-      assert.equal(box.document.activeElement,column[dest],'四列实验菜单上下键循环不跳列');
+  for(const cols of [3,4]){
+    box.window.getComputedStyle=()=>({getPropertyValue:key=>key==='--menu-cols'?String(cols):''});
+    for(const [i,b] of buttons.entries()){
+      const column=buttons.filter((_,j)=>j%cols===i%cols);
+      for(const [key,step] of [['ArrowUp',-1],['ArrowDown',1]]){
+        nav.onkeydown({key,target:b,preventDefault:noop,stopPropagation:noop});
+        const dest=(column.indexOf(b)+step+column.length)%column.length;
+        assert.equal(box.document.activeElement,column[dest],cols+' 列实验菜单上下键循环不跳列');
+      }
     }
   }
+  delete box.window.getComputedStyle;
   for(const b of buttons)delete b.clientWidth;
   nav.removeAttribute('popover');
   lab.open('brain');lab.layout('both');
@@ -1156,7 +1125,7 @@ async function coverChecks(){
     intersect(canvases.map(target=>({target:Object.assign(target,{isConnected:true}),isIntersecting:true})));
     for(const fn of frames.splice(0))fn();
   }
-  $('find-any').onfocus();
+  $('find-any').onclick();
   expose(halls[0]);
   assert.equal(scripts.length,0,'在搜索中忽略延迟到达的封面回调');
   $('find-back').onclick();
@@ -1191,7 +1160,11 @@ function arrowChecks(){
   const receive=()=>handlers.message({source,data:messages.shift()});
   box.location=box.window.location={hash:'#mathverse/arrow',protocol:'file:'};
   const before=app.lab.study.export();
+  let shortcut;
+  const listen=box.document.addEventListener;
+  box.document.addEventListener=(name,fn)=>{if(name==='keydown')shortcut=fn;else listen(name,fn);};
   box.window.CA.mountMuseum(app);receive();
+  box.document.addEventListener=listen;
   assert.ok($('museum-window').open&&hall.$('arrow-window').open);
   assert.equal(hall.slash(),false,'俯瞰图不截获 /');
   hall.$('arrow-close').onclick();
@@ -1264,6 +1237,7 @@ function arrowChecks(){
     assert.ok($('challenge-window').open&&!challenges.locked);
     assert.equal($('challenge-live-metric').textContent,'');
   }
+  require('./arrow-smoke').roundTrips({hall,app,$,box,receive,shortcut,handlers,Element});
 }
 
 relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundChecks).then(scanChecks).then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip, unified search and return')).catch(error=>{console.error(error);process.exitCode=1;});

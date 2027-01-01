@@ -39,6 +39,16 @@
     get isVolume() { return this.mode==='space' && this.spatial.kind==='volume'; }
     get session() { return this.isVolume ? this.spatial.timeline : this.time; }
 
+    focusWorkspace() {
+      if (this.lab.active) this.lab.focusCanvas();
+      else $(this.mode==='compare'?'btn-play':'ca-canvas').focus();
+    }
+    restoreWorkspace() {
+      // 原生 dialog 通常会还焦。深链接、已隐藏的发起按钮、iframe 需要后备目标。
+      const active=document.activeElement;
+      if (!active || active===document.body || active===$('museum-frame') ||
+          !active.getClientRects?.().length) this.focusWorkspace();
+    }
     boardSize() {
       const {width,height} = $('stage').getBoundingClientRect();
       const factor = Number($('resolution').value) || 1;
@@ -237,6 +247,7 @@
         this.render();
       };
       window.addEventListener('keydown', e => {
+        if(window.OCKeys.blocked(e))return;
         if (this.lab.modal||$('challenge-window').open||$('museum-window').open||$('explore').open||$('lab-nav').matches?.(':popover-open')) return;
         if (e.key==='Escape') {
           if (this.activeTab) this.closeSheet();
@@ -248,8 +259,7 @@
           this.lab.sound.toggle(e);
           return;
         }
-        if (this.activeTab || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target.isContentEditable ||
-            ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+        if (this.activeTab || e.repeat || window.OCKeys.editing(e.target)) return;
         if (!this.lab.active && this.mode!=='compare' && ['+','=','-'].includes(e.key)) {
           e.preventDefault();
           this.zoom(this.zoomValue()*(e.key==='-' ? .8 : 1.25));
@@ -263,7 +273,7 @@
           }
         }
         if (e.code==='KeyF') focus($('exit-focus').hidden);
-        if (e.code === 'Space' && e.target.tagName!=='BUTTON') { e.preventDefault(); this.togglePlay(); }
+        if (e.code === 'Space' && !['BUTTON','A','SUMMARY'].includes(e.target.tagName)) { e.preventDefault(); this.togglePlay(); }
         if (e.key === 'ArrowRight') { e.preventDefault(); this.stepOnce(); }
         if (e.key === 'ArrowLeft') { e.preventDefault(); this.stepOnce('back'); }
       });

@@ -209,7 +209,7 @@
         else if(!start.drag)this.tap([pos(e)]);
       });
       c.addEventListener('keydown',e=>{
-        if(!this.active||e.ctrlKey||e.metaKey||e.altKey)return;
+        if(!this.active||window.OCKeys.blocked(e))return;
         const n=this.lab.study.spec.size,m=Math.floor(n/2);
         const [x,y]=this.v.pick||[m,m];
         const delta={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]}[e.code];
