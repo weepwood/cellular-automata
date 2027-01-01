@@ -8,7 +8,7 @@
 
   function validGuess(card,g) {
     return typeof g==='number'&&Number.isFinite(g)&&g>=card.min&&g<=card.max&&
-      Math.abs(g/card.step-Math.round(g/card.step))<1e-6;
+      (card.step===1?Number.isInteger(g):Math.abs(g/card.step-Math.round(g/card.step))<1e-6);
   }
 
   function evolvePair(id,cfg,horizon) {
@@ -196,6 +196,36 @@
     };
   }
 
+  function sandSession(card,variant){
+    // 与实验台走同一条 Study 路径。只留 B 侧高度图和账本，题目没有额外投沙。
+    const study=new CA.Study('sand',{b:variant.b,closed:variant.closed});
+    const frames=[];
+    for(let t=0;t<=card.horizon;t++){
+      study.seek(t);
+      const {h,center}=study.history.current[1];
+      frames.push({...study.frames[1][t],h,center});
+    }
+    const end=frames[card.horizon],first=frames.findIndex(f=>f.stepLost>0);
+    return {
+      ...baseSession(card,variant),
+      frame:t=>frames[Math.max(0,Math.min(card.horizon,Math.trunc(t)))],
+      recipe:study.export(),
+      evaluate(){
+        const answer=end.lost;
+        const explain=variant.closed?
+          '封闭边界把向外分出的沙留在原格。每格至多放 3 粒才稳定，全场最多容纳 30,603 粒而不倾倒。这次有 44,402 粒，既不会流失，也无法停止倾倒。':
+          first>0?`第 ${first} 步开始流失。沙粒在场内可以反复移动，只有跨出边界才会减少存量。试试把落点向中心移，再观察第一次流失。`:
+          '边界开放，但前 8 步还没有沙粒越界。把配方带回实验台再前进一步，检查存量会不会改变。';
+        return {
+          answer,sampleStep:card.horizon,answerText:`累计流失 ${answer} 粒`,
+          summary:`第 ${card.horizon} 步，B 侧存量从 ${end.initial} 粒变为 ${end.total} 粒。初始 ${end.initial} + 投入 ${end.added} = 存量 ${end.total} + 流失 ${end.lost}。`,
+          explain,
+          boundary:'每步最多同步倾倒 12 轮。题目只数前 8 步累计越界的沙粒，后续仍可能倾倒。'
+        };
+      }
+    };
+  }
+
   function baseSession(card,variant) {
     return {
       id:card.id,card,variant,horizon:card.horizon,t:0,
@@ -299,13 +329,26 @@
         witnessVariant('default',218,1),witnessVariant('later',218,8),
         witnessVariant('gap',122,1),witnessVariant('single',94,1),witnessVariant('empty',91,1)
       ]
+    },
+    {
+      id:'sand-loss',modelId:'sand',name:'雪崩去了哪里',tag:'沙堆崩落 · 守恒账本',unit:'粒',
+      question:'这场雪崩的前 8 步，有多少粒沙越过边界？',
+      prompt:'101 × 101 格，每格铺 2 粒，再在 B 侧指定落点堆上 24,000 粒。每 4 粒向四邻各分 1 粒。每步最多倾倒 12 轮，中途不加沙。猜第 8 步结束时累计流失的粒数。',
+      min:0,max:44402,step:1,tolerance:100,horizon:8,zeroLabel:'0 表示没有流失。输入整数粒数，存量减少多少就流失多少。',
+      variants:[
+        {key:'default',label:'近边界 · 开放',b:42,closed:false,summary:'B 向右移 42 格，距右边缘 8 格。越界的沙离开场地。'},
+        {key:'counter',label:'反例 · 封闭边界',b:42,closed:true,summary:'B 向右移 42 格，落点不变。边缘向外分出的沙留在原格。'},
+        {key:'inward',label:'向中心移 · 开放',b:26,closed:false,summary:'B 向右移 26 格，距右边缘 24 格。越界的沙离开场地。'},
+        {key:'closer',label:'更靠边 · 开放',b:44,closed:false,summary:'B 向右移 44 格，距右边缘 6 格。越界的沙离开场地。'}
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
 
   const sessions={
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
-    'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession
+    'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession,
+    'sand-loss':sandSession
   };
 
   function create(cardId,variantKey) {

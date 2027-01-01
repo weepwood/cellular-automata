@@ -87,12 +87,13 @@
       setHidden(canvas,construct&&locked);
       setHidden($('challenge-witness'),!construct||!locked);
       setHidden($('challenge-transport'),construct);
-      setHidden($('challenge-open-model'),construct&&!locked);
+      const sand=cardId==='sand-loss';
+      setHidden($('challenge-open-model'),(construct||sand)&&!locked);
       setText('challenge-lock',construct?'锁定预测并动手构造':'锁定预测并揭晓');
       setText('challenge-blind',construct?'答案已遮住。锁定后在九格棋盘上点选种子，找到最小证人或摆出演示解后再核对预测。':blindText);
       setText('challenge-transport-note',construct?'':transportNote);
       const reproduce=locked&&cardId==='eca-difference';
-      setText('challenge-open-model',construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
+      setText('challenge-open-model',sand?'替换沙堆并复现第 8 步 ↗':construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
       const cv=session.card.variants,vi=cv.findIndex(v=>v.key===session.variant.key);
       $('challenge-counter').textContent='换一组：'+cv[(vi+1)%cv.length].label;
       $('challenge-replay').disabled=!locked||construct;
@@ -128,6 +129,7 @@
       if(session.id==='life-split')return `第 ${t} 代：A 活格 ${f.popA}，B 活格 ${f.popB}，不同格数 ${f.diff}`;
       if(session.id==='pendulum-split')return `${t} 步（${(t*.04).toFixed(2)} 秒）：当前末端间距 ${f.distance.toFixed(3)} m`;
       if(session.id==='fish-order')return `${t} 步：A 侧 P=${f.a.P.toFixed(3)}、M=${f.a.M.toFixed(3)}；B 侧 P=${f.b.P.toFixed(3)}、M=${f.b.M.toFixed(3)}`;
+      if(session.id==='sand-loss')return `B 第 ${t} 步 · 倾倒 ${f.value} 次，本步流失 ${f.stepLost} 粒。初始 ${f.initial} + 投入 ${f.added} = 存量 ${f.total} + 流失 ${f.lost}。`;
       if(session.id==='eca-difference')return `第 ${t} 步：规则 90 与 ${session.variant.b} 有 ${f.diff} 格不同（只计当前行）`;
       return `${t} 步（${(t/10).toFixed(1)} 时间单位）：B 内两轨当前间距 ${f.distance.toFixed(4)}`;
     }
@@ -211,7 +213,8 @@
       const tick=()=>{
         if(ticket!==token||!dialog.open)return;
         const ratio=preference?.matches?1:clamp((nowMs()-start)/duration,0,1);
-        session.seek(Math.round(target*ratio));syncProgress();
+        const next=Math.round(target*ratio);
+        if(next!==session.t){session.seek(next);syncProgress();}
         if(ratio<1)raf=requestAnimationFrame(tick);
         else {raf=null;finish();}
       };
@@ -309,6 +312,7 @@
     };
     $('challenge-open-model').onclick=()=>{
       const modelId=session.card.modelId;
+      if(cardId==='sand-loss'&&!locked)return;
       close();
       if(modelId){
         if(!app.lab.active||app.lab.study?.id!==modelId)app.lab.open(modelId);
@@ -318,6 +322,11 @@
         }else if(locked&&cardId==='eca-difference'){
           app.lab.install(new CA.Study('eca',{b:session.variant.b}),session.variant.at);
           app.lab.layout('both');
+        }else if(cardId==='sand-loss'){
+          const {study,step}=CA.Study.read(session.recipe);
+          app.lab.install(study,step);
+          app.lab.fields.ledger.expand(true);
+          app.lab.layout(app.lab.narrow.matches?'b':'both');
         }
       }
       else {if(app.lab.active)app.lab.leave();if(app.mode!=='compare')app.changeMode('compare');}
@@ -489,6 +498,33 @@
       }
     }
 
+    function drawSand(ctx){
+      const {t,variant}=session,f=session.frame(t),spec=CA.models.get('sand');
+      const size=404,z=size/spec.size,left=44,top=98;
+      const label=(text,x,y,color='#e7f0f7',font=30)=>{
+        ctx.fillStyle=color;ctx.font='600 '+font+'px system-ui,sans-serif';ctx.fillText(text,x,y);
+      };
+      ctx.textAlign='left';
+      label('B · '+(variant.closed?'封闭':'开放')+'边界',left,63,INKS[1],35);
+      // 沿用实验台的沙纹和落点坐标。盲测只绘初态，右侧不读取未来步。
+      const p={z,x0:left+size/2,y0:top+size/2,screen:(x,y)=>[left+(x+.5)*z,top+(y+.5)*z]};
+      CA.pulses.sand(canvas,{g:ctx,w:960,h:600},{spec},f,1,{layer:0},p);
+      ctx.lineWidth=3;ctx.strokeStyle=variant.closed?'#c4d9ec':'#ff9989';
+      ctx.setLineDash(variant.closed?[]:[9,8]);ctx.strokeRect(left,top,size,size);ctx.setLineDash([]);
+      const [x,y]=p.screen(f.center%spec.size,Math.floor(f.center/spec.size));
+      ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.stroke();
+      label('白圈为落点 · 右移 '+variant.b+' 格',left,560,'#bed1e3',27);
+      label('初始 '+f.initial+' 粒',501,68);
+      label('当前存量',501,150,'#bed1e3');
+      label(f.total+' 粒',501,206,INKS[1],43);
+      label('累计流失',501,291,'#bed1e3');
+      label(locked?f.lost+' 粒':'？ 粒',501,349,'#ff9989',43);
+      ctx.fillStyle='#ff9989';ctx.fillRect(501,386,411,18);
+      ctx.fillStyle=INKS[1];ctx.fillRect(501,386,411*f.total/f.initial,18);
+      label(locked?'倾倒 '+f.value+' 次':'先猜前 8 步',501,482);
+      label(locked?'本步流失 '+f.stepLost+' 粒':'共流失多少粒？',501,542);
+    }
+
     function drawWitness(ctx){
       const {a,b,limit}=session.variant;
       ctx.textAlign='center';
@@ -516,6 +552,7 @@
       else if(session.id==='pendulum-split')drawPendulum(ctx);
       else if(session.id==='fish-order')drawFish(ctx);
       else if(session.id==='eca-difference')drawEca(ctx);
+      else if(session.id==='sand-loss')drawSand(ctx);
       else if(isWitness())drawWitness(ctx);
       else drawLorenz(ctx);
     }

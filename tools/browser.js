@@ -40,7 +40,10 @@ async function test(page, url) {
     await page.waitForSelector('#museum-window',{state:'hidden'});
     await page.click('#open-lab');
     await page.click('#lab-challenge');
-    assert.equal(await page.locator('#challenge-tabs button').count(),6);
+    assert.equal(await page.locator('#challenge-tabs button').count(),7);
+    await page.click('#challenge-tab-sand-loss');
+    assert.equal(await page.textContent('#challenge-heading'),'雪崩去了哪里');
+    assert.equal(await page.textContent('#challenge-live-metric'),'');
     await page.click('#challenge-close');
     await page.click('#show-home');
     await checkExplore(page);
@@ -107,6 +110,7 @@ async function test(page, url) {
   await require('./challenge-flows')(page,url);
   await require('./atlas-flows')(page,url);
   await require('./witness-flows')(page,url);
+  await require('./sand-flows')(page,url);
   await require('./museum-flows')(page,url);
 }
 

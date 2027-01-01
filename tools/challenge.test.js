@@ -2,7 +2,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry','rules/LifeGameRule',
-  'templates/library','experiments/Comparison','lab/Experiments','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems','lab/Challenge'])require('../src/'+file);
+  'templates/library','experiments/Comparison','lab/Experiments','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems',
+  'fields/History','fields/Sand','lab/Challenge'])require('../src/'+file);
 const C=window.CA.Challenge;
 
 test('全部挑战卡与反例变体的真值精确可复现，盲测状态不改变模型读数',()=>{
@@ -12,7 +13,8 @@ test('全部挑战卡与反例变体的真值精确可复现，盲测状态不�
     'fish-order':{default:99,counter:34,mid:66},
     'lorenz-threshold':{default:213,west:134,counter:0},
     'eca-difference':{default:31,earlier:0,edge:1,counter:0},
-    'eca-witness':{default:3,later:2,gap:2,single:1,empty:0}
+    'eca-witness':{default:3,later:2,gap:2,single:1,empty:0},
+    'sand-loss':{default:4757,counter:0,inward:0,closer:7597}
   };
   assert.deepEqual(C.cards.map(c=>c.id),Object.keys(expected));
   for(const card of C.cards){
@@ -31,6 +33,63 @@ test('全部挑战卡与反例变体的真值精确可复现，盲测状态不�
       assert.deepEqual(s.score(truth).verdict,'精确命中');
       assert.equal(s.score(truth).error,0);
     }
+  }
+});
+
+test('雪崩四题的每一帧与从四邻收沙的独立算法相同，复现配方固定到第 8 步',()=>{
+  // 模型从每个格子向外发沙。这里反向逐格收沙，用两次盘点之差核对边界流失。
+  const n=101;
+  for(const [key,b,closed] of [['default',42,false],['counter',42,true],['inward',26,false],['closer',44,false]]){
+    const card=C.create('sand-loss',key);
+    const {study,step}=window.CA.Study.read(card.recipe);
+    assert.equal(step,8);
+    assert.deepEqual(study.config,{a:0,b,closed,start:'flat',seed:42,events:[]});
+    const center=50*n+50+b;
+    let h=new Uint32Array(n*n).fill(2),previous=44402;
+    h[center]+=24000;
+    for(let t=0;t<=8;t++){
+      let topples=0;
+      for(let round=0;t>0&&round<12;round++){
+        const out=new Uint32Array(h.length);
+        for(let i=0;i<h.length;i++){
+          const q=Math.floor(h[i]/4),wall=closed?q:0;
+          topples+=q;
+          out[i]=h[i]%4+(i<n?wall:Math.floor(h[i-n]/4))+
+            (i>=h.length-n?wall:Math.floor(h[i+n]/4))+
+            (i%n===0?wall:Math.floor(h[i-1]/4))+
+            (i%n===n-1?wall:Math.floor(h[i+1]/4));
+        }
+        h=out;
+      }
+      const total=h.reduce((a,b)=>a+b,0),f=card.frame(t);
+      assert.equal(f.center,center);
+      assert.deepEqual(f.h,h,key+' 第 '+t+' 步');
+      assert.deepEqual([f.value,f.total,f.stepLost,f.lost],[topples,total,previous-total,44402-total]);
+      previous=total;
+    }
+    card.seek(2);
+    assert.equal(card.revealStep(),8);
+    assert.equal(card.evaluate().answer,44402-previous);
+    study.seek(step);
+    assert.deepEqual(study.history.current[1].h,h);
+    assert.equal(study.frames[1][step].lost,card.evaluate().answer);
+  }
+});
+
+test('雪崩按整粒判分，零流失也是数值，接力文件只携带题目、预测和留言',()=>{
+  const session=C.create('sand-loss','counter');
+  assert.equal(session.score(1).error,1);
+  assert.equal(session.score(100).verdict,'非常接近');
+  assert.equal(session.score(101).verdict,'方向有感，数值偏了一点');
+  const data={cardId:'sand-loss',variantKey:'counter',senderGuess:0,note:'边缘向外的沙怎么办？'};
+  const text=C.serialize(data);
+  assert.deepEqual(C.read(text),data);
+  const file=JSON.parse(text);
+  assert.deepEqual(Object.keys(file).sort(),['card','format','guess','note','variant','version']);
+  for(const guess of [-1,0.0000001,1.5,44403,'0']){
+    assert.throws(()=>session.score(guess));
+    assert.throws(()=>C.serialize({...data,senderGuess:guess}));
+    assert.throws(()=>C.read(JSON.stringify({...file,guess})));
   }
 });
 

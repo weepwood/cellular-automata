@@ -63,6 +63,9 @@
       const {study:s}=this.lab;
       const on=!!s.spec.field;
       el('lab').classList.toggle('in-field',on);
+      el('lab').classList.toggle('sand-lab',s.id==='sand');
+      el('sand-ledger').hidden=s.id!=='sand';
+      if(s.id==='sand')this.ledger??=new CA.SandLedger(this.lab);
       for(const id of ['tools','actions'])$(id).hidden=!on;
       $('reaction').hidden=$('brush').hidden=s.id!=='rd';
       el('lab').classList.toggle('chemistry',s.id==='rd');
@@ -215,6 +218,7 @@
     }
     draw(){
       const lab=this.lab,s=lab.study,c=s.config,v=this.v;
+      if(s.id==='sand')this.ledger.draw(s);
       pressed($('probe'),!v.seed);pressed($('seed'),v.seed);
       [...$('layers').children].forEach((b,i)=>pressed(b,i===v.layer));
       $('fit').textContent=Math.round(100*v.zoom)+'%';

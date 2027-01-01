@@ -17,7 +17,7 @@
     eca:'规则图鉴 同图异规 左右对称 找证人 九格 隐形开关 最小种子 一位之差 镜像 规则 90',
     map:'混沌 Logistic 逻辑斯蒂 蛛网图',lorenz:'混沌 洛伦兹 Lorenz 蝴蝶',pendulum:'混沌 双摆 混沌摆',
     flow:'混沌 双涡流场',magnet:'混沌 三磁体摆 落点图',dla:'生长 扩散 DLA',snow:'生长 雪花 Reiter',
-    rd:'豹纹 斑马纹 Gray-Scott',sand:'雪崩',fish:'鱼群 3D 环游度',birds:'鸟群 3D',fire:'萤火虫 同步'
+    rd:'豹纹 斑马纹 Gray-Scott',sand:'雪崩去了哪里 守恒账本 边界流失',fish:'鱼群 3D 环游度',birds:'鸟群 3D',fire:'萤火虫 同步'
   };
   const searchKey=text=>text.toLowerCase().replace(/[‐‑‒–—−]/g,'-');
   const matches=(item,query)=>searchKey([item.name,item.group,item.text,item.tags,item.id].join(' '))
