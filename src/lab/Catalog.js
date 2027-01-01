@@ -1,11 +1,12 @@
 /** 实验台与探索页的单一目录配置。纯数据与筛选函数，不持有 DOM。 */
 (function(CA){
   'use strict';
-  const labOrder=['eca','brain','map','snow','dla','rd','sand','fish','birds','fire','traffic','particles','lorenz','pendulum','flow','magnet'];
+  const labOrder=['eca','brain','map','snow','dla','rd','sand','fish','birds','fire','traffic','particles','lorenz','pendulum','flow','magnet','random-walk'];
   const short={eca:'一维',map:'映射',snow:'雪晶',dla:'聚集',rd:'反应',sand:'沙堆',fire:'萤火',traffic:'环路',particles:'粒子',flow:'流场'};
   const categories=[
     {label:'全部',ids:['grid',...labOrder]},
     {label:'群体协作',ids:['fish','birds','fire','traffic','particles']},
+    {label:'概率与随机',ids:['random-walk','dla']},
     {label:'晶体与生长',ids:['snow','dla','sand']},
     {label:'图案形成',ids:['grid','eca','brain','rd','particles']},
     {label:'秩序与突变',ids:['eca','brain','map','sand','traffic']},
@@ -13,6 +14,8 @@
   ];
   const explorePriority=['m:forest','lorenz','m:maze','fish','m:city','m:fourier','snow','m:loop','pendulum','m:cube','grid','rd'];
   const exploreTags={
+    'random-walk':'随机游走会回家吗 回返性 回家概率 返乡 首次回家 首次返回 首次回返 在原点 概率 一维 二维 三维 1D 2D 3D Pólya Polya 波利亚 随机漫步 random walk 直方图 抽样',
+    'c:walk-return':'随机游走 第四步 第4步 数四步 首次回家 首次返回 首次回返 概率 三维 反例',
     grid:'生命游戏 Life HighLife Seeds 昼夜 兰顿蚂蚁 Langton 无界平面 三维 体素 RLE',
     eca:'规则图鉴 同图异规 左右对称 找证人 九格 隐形开关 最小种子 一位之差 镜像 规则 90',
     brain:"Brian's Brain Brian’s Brain Brians Brain 布莱恩 三态元胞 会熄灭的波 波前 不应期 兴奋 濒死 滑翔机",
@@ -73,6 +76,7 @@
   const exploreTopics={
     all:['全部',()=>true],
     walk:['3D 漫游',item=>item.walk],
+    chance:['概率与随机',item=>['random-walk','dla'].includes(item.id)],
     growth:['自然生长',item=>item.h?.theme===0||['snow','dla','rd','sand','grid','brain'].includes(item.id)],
     chaos:['混沌动力学',item=>item.h?.key==='pendulum'||item.tags.includes('混沌')],
     space:['几何空间',item=>item.h?.theme===1],

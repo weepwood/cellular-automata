@@ -19,7 +19,7 @@ function observe(){
       return result;
     };
     afterFrame(time=>{
-      if(document.querySelector('#explore[open]')&&document.querySelectorAll('[data-entry]').length===29)
+      if(document.querySelector('#explore[open]')&&document.querySelectorAll('[data-entry]').length===CA.catalog.labOrder.length+1+MV.halls.length)
         marks.gallery=time;
     });
   },{once:true});

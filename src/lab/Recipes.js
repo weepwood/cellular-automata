@@ -41,6 +41,7 @@
     }
     summary(s,t) {
       const {spec,config}=s;
+      if(s.id==='random-walk')return spec.name+' · '+config.dimension+'D · 第 '+t+' 步 · '+config.b+' 条 · 种子 '+config.seed;
       const parameters=s.id==='rd'?spec.describe(config):
         spec.label+' '+s.params.map(p=>CA.formatParameter(p,spec)).join(' / ')+
         (spec.field?' · '+spec.describe(config):'');

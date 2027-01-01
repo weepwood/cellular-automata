@@ -1,0 +1,101 @@
+/* 路径和读数共用实验台时间轴，矮屏保留绘图区，向下滚动可查逐条枚举。 */
+#lab.walk-lab #lab-boards { min-height:242px }
+#lab.walk-lab .lab-scene canvas { touch-action:pan-y pinch-zoom; cursor:default }
+#lab.walk-lab .lab-cap { flex-wrap:wrap; gap:4px 8px }
+#lab.walk-lab #lab-boards .lab-view .lab-cap small { display:block; margin-left:auto }
+#lab.walk-lab .lab-data canvas { min-width:42px }
+#walk-tools, #walk-settings, #walk-settings label, .walk-dimensions, .walk-heading {
+  display:flex; align-items:center; gap:6px; flex-wrap:wrap
+}
+#walk-tools, #walk-results {
+  flex:none; min-width:0; padding:8px 16px; font-size:13px;
+  color:var(--secondary); background:var(--surface)
+}
+#walk-tools { gap:6px 12px; border-top:1px solid var(--keyline); margin-bottom:6px }
+#walk-tools button, #walk-results button, #walk-settings input {
+  border-radius:7px; border:1px solid var(--keyline); padding:5px 10px; min-height:40px;
+  color:var(--paper-white); background:var(--chrome); font-size:13px
+}
+#walk-tools button:hover, #walk-results button:hover, #walk-tools button[aria-pressed=true] {
+  color:var(--side-a); border-color:#4a9589
+}
+#walk-tools #walk-challenge, #walk-results button[aria-pressed=true] {
+  color:var(--side-b); border-color:#95653f; background:#392d26
+}
+#walk-settings input { width:72px; padding:5px; background:var(--night); font:14px var(--digits) }
+#walk-settings #walk-seed { width:122px }
+#walk-settings [aria-invalid=true] { border-color:#ff9687 }
+#walk-error { color:#ffada1 }
+#walk-four { margin-left:auto }
+#walk-results { border-block:1px solid var(--keyline); line-height:1.5 }
+.walk-comparison { display:grid; grid-template-columns:1.1fr 1fr; gap:10px 30px; margin-bottom:4px }
+.walk-heading { justify-content:space-between; padding-bottom:5px; font-size:12px }
+.walk-heading b { color:var(--paper-white); font-size:14px }
+#walk-results table { width:100%; border-collapse:collapse; color:var(--paper-white); text-align:right }
+#walk-results tr { border-top:1px solid var(--keyline) }
+#walk-results th:first-child { width:30% }
+#walk-results th { font-weight:500; color:var(--secondary) }
+#walk-results th:first-child { text-align:center }
+#walk-results tbody th { padding:2px 0 }
+#walk-results td:last-child { color:var(--side-a) }
+#walk-results button { width:100%; padding:2px 8px; min-height:34px; font-size:inherit }
+#walk-limits>div { display:grid; grid-template-columns:24px 1fr 63px 76px; align-items:center; gap:4px; min-height:27px }
+#walk-limits .selected { color:var(--side-a) }
+#walk-limits>div span { text-align:right }
+#walk-limits>div span:first-of-type {
+  height:7px; border-radius:5px;
+  background:linear-gradient(90deg,currentColor var(--probability),var(--keyline) var(--probability))
+}
+#walk-results p { margin:4px 0; overflow-wrap:anywhere }
+#walk-results summary { cursor:pointer; color:#b8dcfa; padding:5px 0 }
+#walk-results details { border-top:1px solid var(--keyline) }
+#walk-paths { list-style:none; display:grid; grid-template-columns:repeat(4,1fr); gap:5px; padding:0; margin:8px 0 }
+#walk-paths li { padding:5px 9px; border-radius:6px; background:var(--night); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap }
+#walk-paths b { font:600 17px monospace; letter-spacing:2px }
+#walk-paths .first { background:#183c39; color:var(--side-a) }
+#walk-paths .again { background:#3a2c24; color:var(--side-b) }
+body.focus-mode #walk-tools, body.focus-mode #walk-results { display:none }
+@media(max-width:1040px){
+  #walk-tools, #walk-results { padding:6px 9px; font-size:12px }
+  #walk-tools { gap:5px 8px }
+  #walk-tools button { padding-inline:7px; font-size:12px }
+  .walk-comparison { column-gap:16px }
+  #walk-paths { grid-template-columns:repeat(2,1fr) }
+}
+@media(max-width:780px){
+  .walk-comparison { grid-template-columns:minmax(0,1fr) }
+  #walk-settings { order:1; flex:1 0 100%; gap:4px }
+  #walk-settings label { gap:3px }
+  #walk-settings button, .walk-dimensions button { flex:auto }
+  #walk-error { order:2 }
+  #walk-results button, #walk-results summary { min-height:40px }
+  #walk-results summary { padding-block:10px }
+  #walk-results button { padding-inline:4px }
+  #walk-settings input { font-size:16px }
+  #walk-settings #walk-seed { width:128px }
+}
+@media(max-width:700px) and (min-height:481px){
+  #lab.walk-lab #lab-boards:has(#lab-side-a:not([hidden])):has(#lab-side-b:not([hidden])) { min-height:464px }
+}
+/* 低矮视口也要能看到定位未命中和分帧重算的提示。 */
+@media(max-width:700px), (max-height:480px){
+  #lab.walk-lab #lab-controls #lab-context { position:static }
+  #lab.walk-lab #lab-hint { display:block; flex-basis:100% }
+}
+@media(max-width:540px){
+  .walk-dimensions { flex-basis:100% }
+  #walk-four, #walk-challenge { flex:auto }
+  #walk-paths li { flex-direction:column; padding:5px 2px }
+  #walk-at { font-size:12px }
+  #walk-tools button { padding-inline:5px }
+  #lab.walk-lab #lab-boards .lab-view .lab-cap small { font-size:11px }
+}
+@media(max-width:390px){
+  #walk-settings label { flex:1 0 auto }
+  #walk-settings input { flex:1 0 auto }
+  #walk-settings button { flex-basis:45% }
+  #walk-results .walk-heading { gap:2px; font-size:11px }
+}
+@media(max-height:480px){
+  #lab.walk-lab #lab-boards { min-height:204px }
+}

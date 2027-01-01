@@ -294,6 +294,33 @@
     };
   }
 
+  function walkSession(card,variant){
+    const {event,at}=variant,paths=CA.randomWalk.fourSteps();
+    // 每格始终对应一条完整的四步路径，前缀相同时也各算一条。
+    const frames=Array.from({length:card.horizon+1},(_,t)=>{
+      const routes=paths.map(({positions,first})=>({
+        points:positions.slice(0,t+1),
+        hit:event==='home'?positions[t]===0:event==='ever'?first!==null&&first<=t:first===t
+      }));
+      return {routes,count:routes.filter(r=>r.hit).length};
+    });
+    const study=new CA.Study('random-walk',{dimension:1});
+    study.seek(at);
+    return {
+      ...baseSession(card,variant),recipe:study.export(),
+      frame:t=>frames[Math.max(0,Math.min(card.horizon,Math.trunc(t)))],
+      evaluate(){
+        const answer=frames[at].count;
+        return {answer,sampleStep:at,answerText:answer+' 条',
+          summary:'第 '+at+' 步，'+variant.measure+'的路径占 '+answer+'/16，概率为 '+CA.randomWalk.percent(answer/16)+'。',
+          explain:variant.explain,
+          boundary:(at===3?'实验台按 8 条三步路径计数。每条再走一步都有左右两种走法，所以卡片上是 16 条，0/8 和 0/16 表示同一概率。':
+            '每格是一条完整的四步路径，回看时相同的开头也分别计数。')+
+            '回到实验台请核对精确概率，随机抽样的频率会波动。'};
+      }
+    };
+  }
+
   function baseSession(card,variant) {
     return {
       id:card.id,card,variant,horizon:card.horizon,t:0,
@@ -464,6 +491,26 @@
         {key:'back',label:'双曲 · 原路折返',summary:'从 A(−1,1) 沿测地线到 B(1,1)，再沿同一条弧走回 A。',
           explain:'返程恰好撤销去程的平行移动。箭头在折返点保持方向，和人的转身无关。'}
       ]
+    },
+    {
+      id:'walk-return',modelId:'random-walk',name:'第四步才回家',tag:'随机游走 · 回返概率',unit:'条',
+      question:'同样的 16 条路径，换一个回家的条件会数出几条？',
+      prompt:'从 0 出发，每步独立地向左或向右走一格，概率各为一半。列出所有 16 条四步路径。按本题条件计数，每条最多算一次。出发时在家不算返回。',
+      min:0,max:16,step:1,tolerance:0,horizon:4,zeroLabel:'填 0 到 16 的整数。0 表示没有路径符合条件。',
+      variants:[
+        {key:'default',label:'第 4 步 · 首次回家',event:'first',at:4,measure:'本步首次回家',
+          summary:'第 4 步才第一次回到 0。更早回过家的路径不算。',
+          explain:'前两步必须同向，否则已经回过家。接下来两步只能一起反向。逐条看，只有 ←←→→ 和 →→←← 符合。'},
+        {key:'home',label:'第 4 步 · 此刻在原点',event:'home',at:4,measure:'此刻在原点',
+          summary:'只看第 4 步的位置是否为 0，之前有没有回过家都可以。',
+          explain:'要回到 0，四步中必须恰有两步向右。从四个位置中选两个放右箭头，共有 4 × 3 ÷ 2 = 6 种。'},
+        {key:'ever',label:'前 4 步 · 至少回来一次',event:'ever',at:4,measure:'至今回过家',
+          summary:'第 1 到 4 步中至少一次回到 0。之后再离开也算。',
+          explain:'前两步反向，后两步随意，有 8 条。前两步同向的路径里，只有连续两步折返才来得及回家，再加 2 条。'},
+        {key:'counter',label:'反例 · 第 3 步首次回家',event:'first',at:3,measure:'本步首次回家',
+          summary:'仍然数这 16 条四步路径，只看第 3 步能否第一次回到 0。',
+          explain:'走一步就切换一次奇偶性。第 3 步的位置必为奇数，不可能是 0。二维、三维的坐标和也遵守这个规律。'}
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
@@ -471,7 +518,8 @@
   const sessions={
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
     'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession,
-    'sand-loss':sandSession,'brain-wave':brainSession,'fire-sync':fireSession,'arrow-turn':arrowSession
+    'sand-loss':sandSession,'brain-wave':brainSession,'fire-sync':fireSession,'arrow-turn':arrowSession,
+    'walk-return':walkSession
   };
 
   function create(cardId,variantKey) {

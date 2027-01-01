@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry','rules/LifeGameRule',
-  'templates/library','experiments/Comparison','lab/Experiments','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems',
+  'templates/library','experiments/Comparison','lab/Experiments','lab/RandomWalk','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems',
   'fields/History','fields/Sand','fields/Brain','fields/Fireflies','fields/FireBeats','mathverse/Core','mathverse/Transport','lab/Challenge'])require('../src/'+file);
 const C=window.CA.Challenge;
 
@@ -17,7 +17,8 @@ test('全部挑战卡与反例变体的真值精确可复现，盲测状态不�
     'sand-loss':{default:4757,counter:0,inward:0,closer:7597},
     'brain-wave':{default:28,counter:0,glider:2,one:12},
     'fire-sync':{default:56,counter:0,coupled:15,strong:6},
-    'arrow-turn':{default:-34,reverse:34,counter:0,square:-53,high:-15,back:0}
+    'arrow-turn':{default:-34,reverse:34,counter:0,square:-53,high:-15,back:0},
+    'walk-return':{default:2,home:6,ever:10,counter:0}
   };
   assert.deepEqual(C.cards.map(c=>c.id),Object.keys(expected));
   for(const card of C.cards){
@@ -266,4 +267,30 @@ test('沿路带回一支箭按有符号整度判分，接力保留负值和零�
     }
   }
   assert.throws(()=>C.create(id,'unknown'));
+});
+
+test('第十一张卡按同一组 16 条完整路径判分，奇数步的 0 是条数，接力后按题目步数复现',()=>{
+  const id='walk-return',card=C.cards[10];
+  assert.equal(card.id,id);
+  for(const {key,at,event} of card.variants){
+    const s=C.create(id,key);
+    const {study,step}=window.CA.Study.read(s.recipe);
+    assert.equal(study.id,'random-walk');
+    assert.equal(study.config.dimension,1);
+    assert.equal(step,at);assert.equal(s.revealStep(),at);
+    for(let t=0;t<=4;t++){
+      const frame=s.frame(t),truth=window.CA.randomWalk.exact(1,t);
+      const n=truth[event==='ever'?'returned':event];
+      assert.equal(frame.routes.length,16);
+      assert.ok(frame.routes.every(r=>r.points.length===t+1));
+      assert.equal(frame.count,Number(n)*2**(4-t));
+      assert.equal(frame.routes.filter(p=>p.hit).length,frame.count);
+    }
+    const answer=s.frame(at).count;
+    assert.equal(s.score(answer).verdict,'精确命中');
+    assert.equal(s.score(1).error,1-answer);
+    const relay={cardId:id,variantKey:key,senderGuess:answer,note:'请逐条数'};
+    assert.deepEqual(C.read(C.serialize(relay)),relay);
+    for(const n of [1.3,-1,17])assert.throws(()=>s.score(n));
+  }
 });

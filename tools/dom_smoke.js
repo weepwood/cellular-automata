@@ -567,7 +567,7 @@ function sandChecks(){
   ctx.fillText=text=>labels.push(text);
   $('sand-challenge').onclick();
   assert.equal(challenges.session.id,'sand-loss');
-  assert.equal($('challenge-tabs').children.length,10);
+  assert.equal($('challenge-tabs').children.length,11);
   assert.equal($('challenge-clock').disabled,true);
   assert.equal($('challenge-step-btn').disabled,true);
   assert.equal($('challenge-replay').disabled,true);
@@ -1069,6 +1069,24 @@ async function scanChecks(){
   assert.equal(lab.modal,null);
   assert.equal(lab.study.export(),other.batch[0].recipe);
   assert.equal(lab.study.config.closed,true);
+  // 奇数步首次返回为零，累计回返仍为正。核对地图的画面与点进格子后的统计口径。
+  lab.open('random-walk');lab.seek(3);$('lab-scan').onclick();
+  const previews=[],draw=CA.walkPlot.draw;
+  for(const {canvas} of panel.cards)Object.assign(canvas,{clientWidth:98,clientHeight:60});
+  CA.walkPlot.draw=(...args)=>{
+    const label=draw(...args);previews.push(label);return label;
+  };
+  try{drain();}finally{CA.walkPlot.draw=draw;}
+  assert.equal(previews.length,15);
+  for(const [i,r] of panel.run.batch.entries()){
+    assert.ok(r.value>0);
+    assert.ok(previews[i].includes('· '+CA.randomWalk.percent(r.value)+'　精确'));
+  }
+  panel.cards[8].button.onclick();
+  assert.equal(lab.study.export(),panel.run.batch[8].recipe);
+  assert.equal($('walk-ever')['aria-pressed'],'true');
+  assert.equal($('lab-data-b').textContent,previews[8]);
+  $('lab-reset').onclick();
   lab.open('eca');
   CA.download=originalDownload;
   delete box.setTimeout;delete box.clearTimeout;
@@ -1108,11 +1126,11 @@ async function coverChecks(){
   box.document.addEventListener=listen;
   assert.ok(dialog.open&&!$('find-panel').hidden&&$('return-scene').hidden);
   assert.equal(box.document.activeElement,$('find-any'));
-  assert.equal($('find-list').children.length,43);
+  assert.equal($('find-list').children.length,45);
   assert.equal($('exhibits').children.length,0,'直达搜索时不创建图册');
   assert.equal(scripts.length,0);
   dialog.oncancel({preventDefault:noop});
-  assert.equal($('exhibits').children.length,29);
+  assert.equal($('exhibits').children.length,30);
   const halls=$('exhibits').children.map(b=>b.firstElementChild).filter(c=>c.item.h);
   assert.equal(halls.length,12);
   for(const word of ['角亏','平行移动','带箭走一圈','沿路带回一支箭']){
@@ -1240,4 +1258,6 @@ function arrowChecks(){
   require('./arrow-smoke').roundTrips({hall,app,$,box,receive,shortcut,handlers,Element});
 }
 
-relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundChecks).then(scanChecks).then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip, unified search and return')).catch(error=>{console.error(error);process.exitCode=1;});
+relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundChecks).then(scanChecks)
+  .then(()=>require('./walk-smoke')({app,$,box,ctx,motion,predict,runFrames}))
+  .then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip, unified search and return')).catch(error=>{console.error(error);process.exitCode=1;});

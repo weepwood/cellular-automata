@@ -2,10 +2,12 @@
   'use strict';
   const $=key=>document.getElementById('scan-'+key);
   const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
+  // 地图按累计回返频率比较各格，缩略图和打开的 B 图都应显示同一事件。
+  const walkEvent='ever';
   function preview(canvas,s){
     if(s.spec.field)CA.fieldSurface.draw(canvas,s,1,{zoom:1,x:0,y:0,layer:0});
     else if(s.spec.group)CA.flockScene.draw(canvas,s,1);
-    else CA.plots.draw(canvas,s,1);
+    else CA.plots.draw(canvas,s,1,null,s.id==='random-walk'?walkEvent:false);
   }
   const states={pending:'待计算',running:'计算中',done:'已完成',failed:'失败',cancelled:'已停止'};
   const checks={pending:'等待核对',running:'核对中',match:'一致',mismatch:'不一致',failed:'核对失败',cancelled:'核对已停'};
@@ -104,6 +106,7 @@
       if(this.blind||r?.status!=='done')return;
       const {study,step}=CA.Study.read(r.recipe);
       this.lab.close();this.lab.install(study,step);
+      if(study.id==='random-walk')this.lab.walk.event=walkEvent;
       this.lab.layout(this.lab.narrow.matches?'b':'both');
     }
     mount(blind){

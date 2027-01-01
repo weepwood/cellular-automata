@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.31.1</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.32.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="styles/fire.css">
   <link rel="stylesheet" href="styles/finder.css">
   <link rel="stylesheet" href="styles/access.css">
+  <link rel="stylesheet" href="styles/walk.css">
 </head>
 <body>
   <header id="header">
@@ -177,6 +178,19 @@
           <button id="lab-both">并排</button><button id="lab-a">A</button><button id="lab-b">B</button>
         </div>
       </div>
+      <section id="walk-tools" aria-label="随机游走设置" hidden>
+        <div class="walk-dimensions" role="group" aria-label="切换维度">
+          <button id="walk-d1">1D · 直线</button><button id="walk-d2">2D · 平面</button><button id="walk-d3">3D · 空间</button>
+        </div>
+        <form id="walk-settings" novalidate>
+          <label>步数<input id="walk-steps" type="number" inputmode="numeric" min="0" max="256" required></label>
+          <label>种子<input id="walk-seed" type="number" inputmode="numeric" min="0" max="4294967295" required></label>
+          <button type="submit">应用</button><button type="button" id="walk-next">换种子</button>
+        </form>
+        <button id="walk-four">一维 · 数四步</button>
+        <button id="walk-challenge">先猜后看 ↗</button>
+        <span id="walk-error" role="alert" hidden></span>
+      </section>
       <div id="lab-boards">
         <div class="lab-view" id="lab-side-a">
           <div class="lab-cap"><b>A</b><span id="lab-cap-a"></span><small>基准</small></div>
@@ -191,6 +205,35 @@
           <div class="lab-data"><span id="lab-data-b"></span><canvas id="lab-curve-b" aria-label="指标变化"></canvas><button class="plot-open" id="plot-open-b" aria-label="展开群体指标对照" title="指标曲线与轨迹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 14l4-5 4 3 6-7M16 5h4v4"/></svg></button></div>
         </div>
       </div>
+      <section id="walk-results" aria-label="随机游走读数" hidden>
+        <div class="walk-comparison">
+          <div>
+            <div class="walk-heading"><b id="walk-at"></b><span>点事件名切换 B 图</span></div>
+            <table aria-label="同一批路径的抽样与精确概率">
+              <thead><tr><th scope="col">事件</th><th scope="col">条数</th><th scope="col">频率</th><th scope="col">精确概率</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><button id="walk-first">本步首次回家</button></th><td id="walk-first-n"></td><td id="walk-first-p"></td><td id="walk-first-exact"></td></tr>
+                <tr><th scope="row"><button id="walk-home">此刻在原点</button></th><td id="walk-home-n"></td><td id="walk-home-p"></td><td id="walk-home-exact"></td></tr>
+                <tr><th scope="row"><button id="walk-ever">至今回过家</button></th><td id="walk-ever-n"></td><td id="walk-ever-p"></td><td id="walk-ever-exact"></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="walk-limits">
+            <div class="walk-heading"><b>至少回过一次</b><span id="walk-until"></span></div>
+            <div id="walk-limits"></div>
+            <p>波利亚回返定理 · 无限走下去，一维、二维几乎必然回家。三维约有 65.95% 的路径永不返回。</p>
+          </div>
+        </div>
+        <details id="walk-count">
+          <summary>查看精确计数 · 表中百分比显示到两位小数</summary>
+          <p id="walk-counts"></p>
+        </details>
+        <details id="walk-proof">
+          <summary>逐条核对 · 一维四步的 16 条等可能路径</summary>
+          <p>每一步向左、向右的概率各为 ½。第 4 步在原点的共 6 条，其中 2 条这时才首次返回，另 4 条第 2 步已回过家。再算上回过家又离开的 4 条，前四步回过家的共有 10 条。第 0 步不算返回。</p>
+          <ol id="walk-paths"></ol>
+        </details>
+      </section>
       <section id="fire-tools" aria-label="听见同步" hidden>
         <div class="fire-player">
           <div class="fire-line">
@@ -753,11 +796,13 @@
   <script src="src/ui/Spatial.js"></script>
   <script src="src/ui/Pointer.js"></script>
   <script src="src/lab/Experiments.js"></script>
+  <script src="src/lab/RandomWalk.js"></script>
   <script src="src/lab/RuleAtlas.js"></script>
   <script src="src/lab/Witness.js"></script>
   <script src="src/ui/Keyboard.js"></script>
   <script src="src/lab/Catalog.js"></script>
   <script src="src/lab/Plots.js"></script>
+  <script src="src/lab/WalkView.js"></script>
   <script src="src/lab/Recipes.js"></script>
   <script src="src/lab/Flocks.js"></script>
   <script src="src/lab/Landscape.js"></script>
