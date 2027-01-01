@@ -91,8 +91,8 @@ dialog .top #close { min-width: 40px; min-height: 40px }
   #arrow-window .arrow-row { flex-wrap: wrap; gap: 4px }
   #arrow-window .arrow-row button { flex: 1 1 68px }
 }
-#ls-launch {
+#ls-launch,#net-launch {
   pointer-events:auto; min-height:42px; color:#baf7da; border-color:#508979;
   background:#123b36; padding:6px 10px; white-space:normal; touch-action:manipulation;
 }
-.hall-actions:has(#ls-launch:not([hidden])) { flex-wrap:wrap }
+.hall-actions:has(:is(#ls-launch,#net-launch):not([hidden])) { flex-wrap:wrap }

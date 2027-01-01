@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
-for(const k of ['experiments/Comparison','lab/Experiments','lab/RandomWalk','lab/LSystem','lab/PrimeSpiral','fields/History','fields/Crystal',
+for(const k of ['experiments/Comparison','lab/Experiments','lab/RandomWalk','lab/LSystem','lab/PrimeSpiral','lab/Network','fields/History','fields/Crystal',
   'fields/Aggregation','fields/Diffusion','fields/Sand','fields/Brain','fields/Traffic','fields/Particles','fields/Fireflies','lab/Flocks','chaos/Systems','chaos/Magnets','chaos/Flow','lab/Scan'])require('../src/'+k);
 const {Study,models,Scan}=window.CA;
 const rd=models.get('rd');
@@ -72,10 +72,10 @@ test('非法方向、颜色、浓度参数、事件键与半径被拒绝',()=>{
     assert.throws(()=>new Study('rd',patch));
   assert.throws(()=>new Study('snow',{events:[{at:0,x:68,y:68,r:1}]}));
 });
-test('十九个模型各 15 个样本，可由每个配方精确恢复 B 指标，不污染来源',()=>{
-  assert.equal(models.size,19);
+test('二十个模型各 15 个样本，可由每个配方精确恢复 B 指标，不污染来源',()=>{
+  assert.equal(models.size,20);
   for(const id of models.keys()){
-    const s=new Study(id);s.seek(6);
+    const s=new Study(id);s.seek(Math.min(6,s.spec.limit));
     const before=s.export(),run=new Scan(s);run.start();
     while(run.running)run.step(Infinity);
     assert.equal(run.batch.length,15);

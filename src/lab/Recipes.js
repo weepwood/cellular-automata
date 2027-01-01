@@ -41,6 +41,12 @@
     }
     summary(s,t) {
       const {spec,config}=s;
+      if(s.id==='network-bridge'){
+        const copy=new CA.Study(s.id,config);copy.seek(t);
+        return spec.name+' · 编辑 '+t+'/'+spec.limit+' · '+copy.frames.map((frames,i)=>{
+          const f=frames[t];return (i?'B ':'A ')+CA.network.names[f.graph.type]+' '+CA.networkPlot.summary(f);
+        }).join('　');
+      }
       if(s.id==='l-system'){
         const sides=['A','B'].map((name,i)=>{
           const g=CA.lsystem.get(config,i);

@@ -31,8 +31,8 @@ module.exports=function finderChecks({app,$,box,scroll,sections,shortcut,opened,
   assert.ok(slash());
   assert.equal(box.document.activeElement,input);
   assert.equal(input['aria-expanded'],'true');
-  assert.equal(hits().length,49);
-  assert.deepEqual($('find-scopes').children.map(b=>b.textContent),['全部 49','实验台 20','展馆 12','挑战 13','工具 4']);
+  assert.equal(hits().length,51);
+  assert.deepEqual($('find-scopes').children.map(b=>b.textContent),['全部 51','实验台 21','展馆 12','挑战 14','工具 4']);
   assert.equal(active(),'m:forest');
   query('双曲　平行移动');
   assert.deepEqual(hits(),['m:city','c:arrow-turn','t:arrow']);
@@ -83,7 +83,7 @@ module.exports=function finderChecks({app,$,box,scroll,sections,shortcut,opened,
   $('find-back').onclick();assert.equal(scroll.scrollTop,151);
   assert.equal(String(walk['aria-pressed']),'true');
   query('三态元胞');$('clear-filters').onclick();
-  assert.equal($('exhibits').children.length,32);
+  assert.equal($('exhibits').children.length,33);
   assert.equal(box.document.activeElement,input);
   assert.equal(String(walk['aria-pressed']),'false');
   query('规则图鉴');key('Enter');

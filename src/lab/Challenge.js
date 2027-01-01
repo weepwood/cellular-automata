@@ -350,6 +350,36 @@
     };
   }
 
+  function networkSession(card,v){
+    const options=[[1,2],[3,4],[5,6]],which=v.event==='which',distance=v.event==='distance';
+    const [u,w]=which?[3,4]:v.at===1?[1,2]:[4,5];
+    const study=new CA.Study('network-bridge',{a:v.b,b:v.b,edits:[{side:1,type:'cut',u,v:w}]});
+    const before=study.frames[1][0].graph;
+    const frame=t=>{study.seek(t>=1?1:0);return study.frames[1][study.t];};
+    const max=card.variantMax(v);
+    return {
+      ...baseSession({...card,unit:v.unit,max,zeroLabel:which?'填选项编号。0 表示三个选项都不会断网。':
+        distance?'按边数计，填 0 到 5 的整数。':'填 1 表示会断网，填 0 表示仍然连通。'},v),
+      before,cut:[u,w],frame,options,
+      recipe:JSON.stringify({...JSON.parse(study.export()),step:1}),
+      evaluate(){
+        const a=frame(0),b=frame(1),split=b.components>a.components;
+        const answer=which?options.findIndex(([x,y])=>a.bridges.some(([i,j])=>x===i&&y===j))+1:
+          distance?b.distance:Number(split);
+        const answerText=which?(answer?'选项 '+answer+' · '+options[answer-1].join('–'):'0 · 都不会断网'):
+          distance?answer+' 步':split?'1 · 会断网':'0 · 仍然连通';
+        const summary='删去 '+u+'–'+w+' 后，连通分量从 '+a.components+' 变为 '+b.components+
+          '，不可达点对从 '+a.unreachable+' 变为 '+b.unreachable+'。';
+        const explain=split?'这条边是桥。删除后分成 '+b.groups.map(xs=>'['+xs.join('、')+']').join(' 和 ')+
+          (which?'。另外两条候选边各在一个三角形上，删去仍能绕行。':'。'):
+          (which?'两侧三角形中的边都有绕路，3–4 也有 3 → 2 → 5 → 4 这条替代路径。':
+          '仍可沿 '+b.path.join(' → ')+' 通行，最短距离为 '+b.distance+' 步。');
+        return {answer,answerText,sampleStep:1,summary,explain,
+          boundary:'桥的判断看删边后分量是否增加。路径变长和两点失去联系是不同的结果。'};
+      }
+    };
+  }
+
   // 预测范围只取决于题面给出的集合大小，盲猜和接力导入都不需要判素。
   function primeTotal({event,limit}){
     if(event==='all')return limit;
@@ -602,6 +632,21 @@
         {key:'euler',label:'欧拉 · 前 40 项',event:'euler',limit:39,summary:'n 从 0 到 39，n² + n + 41 的 40 个值里有几个质数？'},
         {key:'counter',label:'反例 · 再多一项',event:'euler',limit:40,summary:'n 从 0 到 40，n² + n + 41 的 41 个值里有几个质数？'}
       ]
+    },
+    {
+      id:'network-cut',modelId:'network-bridge',name:'哪条边会断网',tag:'图论 · 网络断边',unit:'号',
+      question:'删除一条边，哪些节点还能相互到达？',
+      prompt:'图中每条边都可双向通行，每条边计一步。断网指删除后连通分量增多。选边题填选项编号，0 表示都不会断网。',
+      min:0,max:5,step:1,tolerance:0,horizon:1,zeroLabel:'按题目预测。',
+      variantMax:v=>v.event==='which'?3:v.event==='distance'?5:1,
+      variants:[
+        {key:'default',label:'双三角 · 选边',event:'which',b:6,unit:'号',summary:'哪条边单独删去会断网？1 选 1–2，2 选 3–4，3 选 5–6，都不会填 0。'},
+        {key:'counter',label:'反例 · 增加一条边',event:'which',b:7,unit:'号',summary:'加上 2–5 后，哪条边单独删去会断网？1 选 1–2，2 选 3–4，3 选 5–6，都不会填 0。'},
+        {key:'ring',label:'六点环 · 删边',event:'split',b:0,at:1,unit:'',summary:'完整六点环删掉 1–2，会断网吗？会填 1，否则填 0。'},
+        {key:'open',label:'开口环 · 再删一条',event:'split',b:8,at:1,unit:'',summary:'六点环已缺 4–5，再删掉 1–2，会断网吗？会填 1，否则填 0。'},
+        {key:'distance',label:'六点环 · 绕行',event:'distance',b:0,at:1,unit:'步',summary:'六点环删去 1–2 后，1 到 3 的最短路径有几步？'},
+        {key:'other',label:'六点环 · 换一条边',event:'distance',b:0,at:2,unit:'步',summary:'六点环删去 4–5 后，1 到 3 的最短路径有几步？'}
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
@@ -688,6 +733,15 @@
         v.key==='counter'?'顶点坐标和走向相同，曲率改变了平行移动。欧氏平面上绕一圈净转角为零。':
         '双曲平面上的净转角取决于有向面积。改变路径或高度会改变面积，原路折返不围住面积。'
     },
+    'network-cut':{
+      next:{default:'counter',counter:'default',ring:'open',open:'ring',distance:'other',other:'distance'},
+      ask:v=>v.event==='which'?'三个选项中哪条边单独删去会断网？':v.event==='split'?'删掉 1–2 后会断网吗？':v.summary,
+      inputs:v=>v.event==='which'?{'图形':'双三角','候选':'1–2、3–4、5–6','另加 2–5':v.b===7?'是':'否'}:
+        v.event==='split'?{'图形':'六点环','删除':'1–2','预先去掉 4–5':v.b===8?'是':'否'}:
+        {'图形':'六点环','最短路':'1 → 3','删除':v.at===1?'1–2':'4–5'},
+      lesson:v=>v.event==='which'?'同一条 3–4 看起来连接两团。增加 2–5 后出现绕路，它就不再是桥。':
+        v.event==='split'?'六点环可绕行，缺一条边后变成路径，剩余每条边都是桥。':'两次删边都保持连通，最短路径却可能变长。'
+    },
     'prime-count':{
       next:{default:'square',square:'default',rise:'fall',fall:'rise',euler:'counter',counter:'euler'},
       ask:v=>v.summary,
@@ -742,7 +796,7 @@
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
     'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession,
     'sand-loss':sandSession,'brain-wave':brainSession,'fire-sync':fireSession,'arrow-turn':arrowSession,
-    'walk-return':walkSession,'l-system-count':grammarSession,'prime-count':primeSession
+    'walk-return':walkSession,'l-system-count':grammarSession,'prime-count':primeSession,'network-cut':networkSession
   };
 
   function create(cardId,variantKey) {

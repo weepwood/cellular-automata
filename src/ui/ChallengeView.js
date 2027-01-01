@@ -116,8 +116,9 @@
       $('challenge-guess').min=card.min;$('challenge-guess').max=card.max;$('challenge-guess').step=card.step;
       $('challenge-guess').value=g;
       $('challenge-guess-number').min=card.min;$('challenge-guess-number').max=card.max;$('challenge-guess-number').step=card.step;
-      $('challenge-guess-number').value=first||cardId==='prime-count'?'':g;
-      $('challenge-guess-number').placeholder=first?'再猜一次':cardId==='prime-count'?'几个质数':'';
+      $('challenge-guess-number').value=first||cardId==='prime-count'||cardId==='network-cut'?'':g;
+      $('challenge-guess-number').placeholder=first?'再猜一次':cardId==='prime-count'?'几个质数':
+        cardId==='network-cut'?'0 至 '+card.max:'';
       $('challenge-guess-number').setAttribute('aria-label',first?'追问预测数值':'预测数值');
       $('challenge-guess-number').setAttribute('aria-describedby',first?'challenge-question challenge-change challenge-zero-label':'challenge-zero-label');
       setText('challenge-status','');
@@ -280,6 +281,8 @@
 
     function liveMetricText(session){
       const t=session.t,f=session.frame(t);
+      if(session.id==='network-cut')return (t?'删后':'原图')+' · '+f.components+' 分量 · '+f.value+' 桥 · '+
+        f.graph.from+' → '+f.graph.to+(f.distance==null?' 不可达':' 最短 '+f.distance+' 步');
       if(session.id==='prime-count')return '第 '+t+' 圈 · 1–'+f.n+' · '+
         (f.total?'质数 '+f.count+' / '+f.total+' · '+(100*f.count/f.total).toFixed(2)+'%':'尚未出现函数值');
       if(session.id==='l-system-count')return '第 '+t+' 代 · '+(session.variant.event==='count'?
@@ -324,8 +327,12 @@
       }
       const reading=locked?liveMetricText(session):'';
       setText('challenge-live-metric',reading);
-      const distribution=cardId==='fire-sync'?' · '+CA.fireChart.describe(session.frame(t).bins):'';
-      canvas.setAttribute('aria-label',(reading||'挑战初态 · '+session.variant.summary)+distribution);
+      let detail=cardId==='fire-sync'?' · '+CA.fireChart.describe(session.frame(t).bins):'';
+      if(cardId==='network-cut'){
+        const graph=locked?session.frame(t).graph:session.before;
+        detail=' · 无向边 '+graph.edges.map(e=>e.join('–')).join('、');
+      }
+      canvas.setAttribute('aria-label',(reading||'挑战初态 · '+session.variant.summary)+detail);
       draw();
     }
 
@@ -860,6 +867,30 @@
       ctx.textAlign='left';
     }
 
+    function drawNetwork(ctx,scene){
+      const {variant:v,cut}=scene,which=v.event==='which';
+      const f=locked?scene.frame(scene.t):{graph:scene.before};
+      ctx.save();ctx.translate(34,92);
+      CA.networkPlot.paint({g:ctx,w:494,h:414},f,0,{challenge:true,blind:!locked,marked:(!which&&!scene.t)?cut.join('–'):null});
+      ctx.restore();
+      ctx.font='bold 32px system-ui,sans-serif';ctx.fillStyle='#e5f4fa';
+      ctx.fillText('网络断边    /    '+v.label,38,55);
+      ctx.fillStyle='#ffd599';ctx.font='bold 30px system-ui,sans-serif';
+      ctx.fillText(which?'哪条边是桥？':'删除 '+cut.join('–'),562,155);
+      ctx.font='26px system-ui,sans-serif';ctx.fillStyle='#d4e5f1';
+      const lines=which?[...scene.options.map((edge,i)=>(i+1)+'   '+edge.join('–')),'0   都不会断网']:
+        v.event==='distance'?['从 1 走到 3','最少经过几条边？']:['1  会断网','0  仍然连通'];
+      lines.forEach((text,i)=>ctx.fillText(text,562,207+i*41));
+      if(locked){
+        ctx.fillStyle='#98f4db';
+        ctx.fillText(scene.t?'已删 '+cut.join('–'):'原始网络',562,411);
+        ctx.fillText(f.components+' 个分量 · '+f.unreachable+' 对不可达',562,455);
+        ctx.fillText(liveMetricText(scene),38,564);
+      }else{
+        ctx.fillStyle='#b3cad9';ctx.fillText('锁定后查看删边前后与最短路',38,564);
+      }
+    }
+
     function drawPrime(ctx,scene){
       const {variant:v,config:c}=scene,S=CA.primeSpiral;
       const frame=locked?scene.frame(scene.t):null;
@@ -923,6 +954,7 @@
       else if(scene.id==='arrow-turn')drawArrow(ctx,scene);
       else if(scene.id==='walk-return')drawWalk(ctx,scene);
       else if(scene.id==='l-system-count')drawGrammar(ctx,scene);
+      else if(scene.id==='network-cut')drawNetwork(ctx,scene);
       else if(scene.id==='prime-count')drawPrime(ctx,scene);
       else if(scene.id==='eca-witness')drawWitness(ctx,scene);
       else drawLorenz(ctx,scene);

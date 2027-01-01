@@ -1,10 +1,11 @@
 /** 实验台与探索页的单一目录配置。纯数据与筛选函数，不持有 DOM。 */
 (function(CA){
   'use strict';
-  const labOrder=['eca','brain','map','snow','dla','rd','sand','fish','birds','fire','traffic','particles','lorenz','pendulum','flow','magnet','random-walk','l-system','prime-spiral'];
+  const labOrder=['eca','brain','map','snow','dla','rd','sand','fish','birds','fire','traffic','particles','lorenz','pendulum','flow','magnet','random-walk','l-system','prime-spiral','network-bridge'];
   const short={eca:'一维',map:'映射',snow:'雪晶',dla:'聚集',rd:'反应',sand:'沙堆',fire:'萤火',traffic:'环路',particles:'粒子',flow:'流场'};
   const categories=[
     {label:'全部',ids:['grid',...labOrder]},
+    {label:'图论与网络',ids:['network-bridge','traffic']},
     {label:'群体协作',ids:['fish','birds','fire','traffic','particles']},
     {label:'概率与随机',ids:['random-walk','dla','prime-spiral']},
     {label:'晶体与生长',ids:['snow','dla','sand','l-system']},
@@ -14,6 +15,8 @@
   ];
   const explorePriority=['m:forest','lorenz','m:maze','fish','m:city','m:fourier','snow','m:loop','pendulum','m:cube','grid','rd'];
   const exploreTags={
+    'network-bridge':'拔掉哪条边会断网 图论 网络 拓扑 图编辑 网络断边 桥 割边 连通分量 度数 最短路径 最短路 平均距离 不可达 BFS DFS Tarjan 断网 六点环 六点树 九点网格 小世界邮局 随机图 双三角加边 开口环 graph network bridge',
+    'c:network-cut':'桥 割边 断网 双三角 六点环 开口环 反例 图论 最短路径 连通性 小世界',
     'prime-spiral':'把整数排成螺旋 乌拉姆螺旋 乌兰螺旋 Ulam spiral prime spiral 质数螺旋 素数螺旋 埃氏筛 埃拉托斯特尼筛 同余类 模数 余数 因子 因数 对角线 数论 等密度随机散布 等量随机 欧拉多项式 Euler n²+n+41',
     'c:prime-count':'质数个数 素数密度 乌拉姆螺旋 数论 对角线 反例 欧拉多项式 Euler n²+n+41',
     'l-system':'L系统 L 系统 L-System LSystem Lindenmayer 分形森林 自相似 公理 产生式 文法 重写 海龟绘图 科赫折线 Koch 谢尔宾斯基 Sierpinski 龙曲线 Dragon 分枝植物 栈 端点距离',
@@ -84,6 +87,7 @@
     growth:['自然生长',item=>item.h?.theme===0||['snow','dla','rd','sand','grid','brain','l-system'].includes(item.id)],
     chaos:['混沌动力学',item=>item.h?.key==='pendulum'||item.tags.includes('混沌')],
     space:['几何空间',item=>item.h?.theme===1],
+    network:['图论与网络',item=>['network-bridge','traffic','m:post'].includes(item.id)],
     flock:['群体行为',item=>['birds','fish','fire','traffic','particles','m:sync','m:post'].includes(item.id)]
   };
   CA.catalog={labOrder,short,categories,explorePriority,exploreTags,exploreTopics,entries,matches,search};

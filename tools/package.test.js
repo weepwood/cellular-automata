@@ -115,9 +115,12 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(main.split(encoded).length,2,'单文件只保存一次封面代码');
   assert.equal(lab.embeddedMuseum.split(lab.embeddedCovers).length,2);
   assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
-  assert.equal(lab.CA.models.size,19);
-  assert.equal(lab.CA.Challenge.cards.length,13);
+  assert.equal(lab.CA.models.size,20);
+  assert.equal(lab.CA.Challenge.cards.length,14);
   assert.equal(typeof lab.CA.lsystemPlot.paint,'function');
+  assert.equal(lab.CA.network.analyze(lab.CA.network.preset(0)).value,0);
+  assert.equal(lab.CA.Challenge.create('network-cut').evaluate().answer,2);
+  assert.equal(lab.CA.Challenge.followUp('network-cut','default').evaluate().answer,0);
   assert.equal(lab.CA.primeSpiral.count(10000),1229);
   assert.equal(lab.CA.Challenge.create('prime-count').evaluate().answer,25);
   assert.match(lab.CA.Challenge.followUp('prime-count','euler').evaluate().explain,/1681/);
@@ -249,6 +252,7 @@ test('独立展馆的返回入口和带箭挑战都指向指定的实验台文�
   const html=pack('主实验台.html');
   assert.match(html,/id="lab" href="主实验台\.html#grid"/);
   assert.match(html,/id="ls-launch" href="主实验台\.html#l-system"/);
+  assert.match(html,/id="net-launch" href="主实验台\.html#network-bridge\/post"/);
   assert.match(html,/id="arrow-challenge" href="主实验台\.html#challenges\/arrow-turn"/);
   assert.doesNotMatch(html,/href="index\.html#/);
 });

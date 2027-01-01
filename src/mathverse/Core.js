@@ -2,6 +2,18 @@
 (function(M){
   'use strict';
   const tau=Math.PI*2, mint='#86ecd0', gold='#ffbf79', ice='#73beff';
+  // 展馆与实验台共用邮局的原始拓扑，每次返回新数组，避免一侧编辑改写另一侧。
+  M.postGraph=function(){
+    const {sin,cos,PI}=Math;
+    const links=[];
+    const nodes=range(24,i=>{
+      const k=i%4,j=(i-k)/4,a=tau*j/6-PI/2,b=a+PI+k*PI/2;
+      links.push([i,k===3?i-3:i+1]);
+      if(k===0)links.push([i,(i+4)%24]);
+      return [.72*cos(a)+.184*cos(b),.72*sin(a)+.184*sin(b)];
+    });
+    return {links,nodes};
+  };
   function random(seed){
     return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
   }

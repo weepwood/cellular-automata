@@ -26,6 +26,7 @@
   const unit=run=>run.id==='l-system'?' 代':run.id==='prime-spiral'?' 圈':' 步';
   function describe(run){
     const format=x=>CA.formatParameter(x,run.spec);
+    if(run.id==='network-bridge')return '网络断边 · 预设图按端点编号顺序删边 · 种子 '+run.config.seedB;
     return run.spec.name+' · '+run.spec.label+' '+format(run.axis[0])+' 至 '+format(run.axis.at(-1))+
       ' · 第 '+run.target+unit(run)+(run.id==='prime-spiral'?' · 1 到 '+CA.primeSpiral.through(run.config.upper,run.target):run.seeds?' · 种子 '+run.seeds.join(' / '):
         run.config.seed==null?'':' · 基准种子 '+run.config.seed);
@@ -170,7 +171,8 @@
       document.getElementById('lab-heading').textContent=run.spec.name+' · 参数地图';
       $('info').textContent=describe(run)+' · B 侧'+run.metric;
       grid.dataset.imported=String(run.imported);
-      grid.replaceChildren(node('span',run.spec.label),...run.axis.map(x=>node('span',CA.formatParameter(x,run.spec))));
+      const column=x=>run.id==='network-bridge'?CA.network.names[x]:CA.formatParameter(x,run.spec);
+      grid.replaceChildren(node('span',run.spec.label),...run.axis.map(x=>node('span',column(x))));
       if(grid.parentElement)grid.parentElement.scrollLeft=0;
       this.cards=[];
       for(const row of run.rows){
@@ -178,7 +180,7 @@
         for(const x of run.axis){
           const i=this.cards.length;
           const button=node('button'),canvas=node('canvas'),line=node('span'),stamp=node('small');
-          const label=row.label+'，'+run.spec.label+' '+CA.formatParameter(x,run.spec);
+          const label=row.label+'，'+run.spec.label+' '+column(x);
           canvas.setAttribute('aria-hidden','true');
           grid.append(button);
           const card={button,canvas,line,stamp,label,painted:false};
@@ -330,6 +332,7 @@
         run.imported?'点格子查看配方条件。只核对已完成的样本，文件原值与复算分开显示。新跑一轮会计算全部 15 格。':
         '点已完成的样本回到实验。JSON 只保存当前一轮，CSV 包含本页全部轮次。'+
         (run.id==='snow'?'增减供给从第 61 步开始。':run.id==='rd'?'沿用当前 B 的方向与配色。':
+          run.id==='network-bridge'?'每列按较小端点、较大端点排序删边。打开样本可比较 A 原图与 B 删边结果。':
           run.id==='prime-spiral'?'各格统计该余数下的质数个数。各同余类的整数总数可能不同，换种子不影响结果。':'');
       if(run.seeds)this.drawGroups(cells);
       else run.batch.forEach((r,i)=>{
@@ -439,7 +442,7 @@
       text($('info').textContent,55,129,28,CA.plots.inks[1]);
       const pos=i=>398+328*i;
       const cells=run.seeds&&run.statistics();
-      run.axis.forEach((x,i)=>text(CA.formatParameter(x,run.spec),pos(i),190));
+      run.axis.forEach((x,i)=>text(run.id==='network-bridge'?CA.network.names[x]:CA.formatParameter(x,run.spec),pos(i),190));
       run.rows.forEach((r,i)=>text(r.label,125,330+256*i,21));
       this.cards.forEach(({canvas,line,stamp,painted,bounds,check},i)=>{
         const x=pos(i%5),y=208+256*Math.floor(i/5);

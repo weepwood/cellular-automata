@@ -569,7 +569,7 @@ function sandChecks(){
   ctx.fillText=text=>labels.push(text);
   $('sand-challenge').onclick();
   assert.equal(challenges.session.id,'sand-loss');
-  assert.equal($('challenge-tabs').children.length,13);
+  assert.equal($('challenge-tabs').children.length,14);
   assert.equal($('challenge-clock').disabled,true);
   assert.equal($('challenge-step-btn').disabled,true);
   assert.equal($('challenge-replay').disabled,true);
@@ -1102,6 +1102,27 @@ async function scanChecks(){
   assert.equal(lab.study.t,4);
   assert.equal(lab.study.config.b,60);
   $('lab-reset').onclick();
+  lab.open('network-bridge');
+  $('net-preset').value='4';$('net-preset').onchange();$('net-shuffle').click();
+  const network=lab.study.export();
+  $('lab-scan').onclick();
+  assert.match($('scan-info').textContent,/网络断边.*种子 43.*桥的条数/);
+  const drawNetwork=CA.networkPlot.paint,graphs=[];
+  CA.networkPlot.paint=(box,f,side,options)=>{
+    graphs.push([f.graph.type,f.graph.seed,f.value]);
+    return drawNetwork(box,f,side,options);
+  };
+  for(const {canvas} of panel.cards)Object.assign(canvas,{clientWidth:98,clientHeight:60});
+  try{drain();}finally{CA.networkPlot.paint=drawNetwork;}
+  assert.equal(graphs.length,15);
+  for(const [i,r] of panel.run.batch.entries())assert.deepEqual(graphs[i],[i%5,43,r.value]);
+  assert.equal(lab.study.export(),network);
+  assert.match(panel.cards[14].button.title,/删 2 条.*随机图/);
+  panel.cards[14].button.click();
+  assert.equal(lab.study.export(),panel.run.batch[14].recipe);
+  assert.match($('net-report-a').textContent,/10 点 · 12 边/);
+  assert.match($('net-report-b').textContent,/10 点 · 10 边/);
+  $('lab-reset').onclick();
   lab.open('eca');
   CA.download=originalDownload;
   delete box.setTimeout;delete box.clearTimeout;
@@ -1141,11 +1162,11 @@ async function coverChecks(){
   box.document.addEventListener=listen;
   assert.ok(dialog.open&&!$('find-panel').hidden&&$('return-scene').hidden);
   assert.equal(box.document.activeElement,$('find-any'));
-  assert.equal($('find-list').children.length,49);
+  assert.equal($('find-list').children.length,51);
   assert.equal($('exhibits').children.length,0,'直达搜索时不创建图册');
   assert.equal(scripts.length,0);
   dialog.oncancel({preventDefault:noop});
-  assert.equal($('exhibits').children.length,32);
+  assert.equal($('exhibits').children.length,33);
   const halls=$('exhibits').children.map(b=>b.firstElementChild).filter(c=>c.item.h);
   assert.equal(halls.length,12);
   for(const word of ['角亏','平行移动','带箭走一圈','沿路带回一支箭']){
@@ -1279,6 +1300,7 @@ relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundC
   .then(()=>require('./routes-smoke')(entry))
   .then(()=>require('./l-system-smoke')(entry))
   .then(()=>require('./prime-spiral-smoke')(entry))
+  .then(()=>require('./network-smoke')(entry))
   .then(()=>require('./scan-stability-smoke')(entry))
   .then(()=>require('./readout-smoke')(entry))
   .then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip, unified search and return')).catch(error=>{console.error(error);process.exitCode=1;});
