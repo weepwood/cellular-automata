@@ -25,5 +25,5 @@
     return {format:'oc-fire-beats',version:1,side:side?'B':'A',slots,slotMs,
       recipe:JSON.parse(study.export()),events};
   }
-  CA.fireBeats={sample,circle,table};
+  CA.fireBeats={slots,sample,circle,table};
 })(window.CA=window.CA||{});

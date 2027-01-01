@@ -1,0 +1,71 @@
+/* 核算层在画布下方参加正常排版。大整数断行，表格每次最多显示四行。 */
+.readout-panel {
+  --readout-ink:#88efd4; --readout-line:#345364;
+  flex:none; min-width:0; padding:0 clamp(10px,2vw,28px);
+  background:#101f2c; color:#e9f5ff; border-block:1px solid var(--readout-line);
+  font-size:14px; font-variant-numeric:tabular-nums; line-height:1.6;
+  overflow-wrap:anywhere; scroll-margin-block:10px;
+}
+.readout-panel[data-kind=fire] { --readout-ink:#c7ef97 }
+.readout-panel[data-kind=random-walk] { --readout-ink:#ffcb8a }
+.readout-panel[data-kind=arrow] { --readout-ink:#a9d6ff; scroll-margin-top:76px }
+body.focus-mode #lab-readout { display:none }
+#lab:has(#lab-readout-toggle[aria-expanded=true]) #lab-boards { flex-shrink:0 }
+:is(#lab,#arrow-window) .readout-panel :is(button,select) {
+  min-width:0; min-height:44px; height:auto; padding:5px 12px;
+  font:inherit; line-height:1.45; color:inherit; background:#142b3c;
+  border:1px solid var(--readout-line); border-radius:7px;
+  white-space:normal; overflow-wrap:anywhere; touch-action:manipulation;
+}
+:is(#lab,#arrow-window) .readout-panel button:enabled:hover { border-color:var(--readout-ink) }
+:is(#lab,#arrow-window) .readout-panel :is(button,select):focus-visible { outline:2px solid #fff; outline-offset:2px }
+:is(#lab,#arrow-window) .readout-panel button[aria-pressed=true] {
+  background:#1d3c4a; color:var(--readout-ink); border-color:var(--readout-ink);
+}
+:is(#lab,#arrow-window) .readout-panel .readout-toggle {
+  width:100%; display:flex; align-items:center; gap:10px; padding-inline:5px;
+  background:transparent; color:var(--readout-ink); border-color:transparent; font-weight:600;
+}
+.readout-toggle::before { content:"+"; font-size:20px; line-height:1 }
+.readout-toggle[aria-expanded=true]::before { content:"−" }
+.readout-toggle span { margin-left:auto; text-align:right; color:#bbd2e0; font-size:13px; font-weight:400 }
+.readout-body {
+  display:grid; gap:10px clamp(12px,2vw,30px); padding:6px 0 12px;
+  grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+}
+.readout-sides,.readout-pager { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.readout-sides { margin-bottom:7px }
+.readout-status { display:block; color:var(--readout-ink); font-size:16px }
+.readout-status[data-state=check] { color:#ffbb96 }
+:is(#lab,#arrow-window) .readout-panel p { line-height:1.6; font-size:13px; margin:6px 0; color:#bad1e0 }
+:is(#lab,#arrow-window) .readout-panel .readout-formula {
+  font-size:15px; white-space:pre-line; color:#f3f8fc;
+}
+.readout-table,.readout-summary,.readout-cell { min-width:0 }
+.readout-columns,:is(#lab,#arrow-window) .readout-panel .readout-row {
+  width:100%; display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr));
+  gap:4px; align-items:center; text-align:right; padding:4px 9px;
+}
+.readout-columns { font-size:13px; color:#c0d8e8 }
+.readout-rows { display:grid; gap:5px; align-content:start }
+.readout-table:has(.readout-pager:not([hidden])) .readout-rows { min-height:191px }
+.readout-cell:first-child { text-align:left; font-weight:600 }
+.readout-pager { justify-content:space-between; margin-top:6px; font-size:13px; color:#d1e6f2 }
+.readout-pager select { text-align:center; max-width:100%; cursor:pointer }
+.readout-detail {
+  grid-column:1/-1; padding:10px 12px; background:#0b1823; border-radius:6px;
+  border-left:3px solid var(--readout-ink); color:#e0f1f8;
+}
+@media(max-width:760px) {
+  .readout-body { grid-template-columns:minmax(0,1fr) }
+  .readout-panel { font-size:13px; padding-inline:10px }
+  :is(#lab,#arrow-window) .readout-panel .readout-toggle { font-size:14px; gap:6px }
+  :is(#lab,#arrow-window) .readout-panel .readout-formula { font-size:14px }
+}
+@media(max-width:420px) {
+  .readout-columns,:is(#lab,#arrow-window) .readout-panel .readout-row {
+    padding-inline:4px; font-size:12px; gap:3px;
+  }
+  .readout-toggle span { font-size:12px; max-width:45% }
+  .readout-pager { gap:4px }
+}

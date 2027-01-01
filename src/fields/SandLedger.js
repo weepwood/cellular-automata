@@ -31,21 +31,22 @@
     const ticks=node(rail,'div','sand-ticks'),marks=node(rail,'div','sand-marks');
     ticks.setAttribute('aria-hidden','true');
     const pos=n=>100*n/lab.study.spec.limit+'%';
-    let last,config,signature,firstLoss;
+    let last,tickKey,signature,firstLoss;
     function jump(t){
       lab.fields.v.pick=null;
       lab.note='';
       lab.seek(t);
     }
     first.onclick=()=>{if(firstLoss>0)jump(firstLoss);};
-    function updateMarks(s,series){
-      // 回看时保留已探索的峰值。重算、撤回或在过去投沙会生成新的标量或配方。
-      if(last===series.at(-1)&&config===s.config)return;
-      last=series.at(-1);
-      if(config!==s.config){
-        config=s.config;
+    function updateMarks(s,frames){
+      // 重播缓存可以比游标长。首失、峰值、投沙标记与逐步账目只取相同的已走区间。
+      if(last===frames[s.t])return;
+      last=frames[s.t];
+      const series=frames.slice(0,s.t+1),steps=[];
+      for(let t=1;t<=s.t;t++)if(series[t].stepAdded)steps.push(t);
+      if(tickKey!==steps.join(',')){
+        tickKey=steps.join(',');
         ticks.replaceChildren();
-        const steps=[...new Set(config.events.map(e=>e.at+1))];
         const deposits=steps.length?'，投沙生效步数 '+steps.join('、'):'';
         rail.setAttribute('aria-label',name+' 侧雪崩时间轴，点击峰值步数定位'+deposits);
         for(const t of steps){
@@ -55,12 +56,13 @@
       firstLoss=series.findIndex(f=>f.stepLost>0);
       first.disabled=firstLoss<0;
       first.textContent=firstLoss>0?'首失 '+firstLoss:'未流失';
-      first.title=name+' 侧'+(firstLoss>0?'首次流失 · 第 '+firstLoss+' 步 · 流失 '+series[firstLoss].stepLost+' 粒':'已计算的步数内没有流失');
+      first.title=name+' 侧'+(firstLoss>0?'首次流失 · 第 '+firstLoss+' 步 · 流失 '+series[firstLoss].stepLost+' 粒':'截至当前步没有流失');
       first.setAttribute('aria-label',first.title);
       const peaks=s.spec.peaks(series);
       const key=peaks.map(t=>[t,series[t].value,series[t].stepLost].join('/')).join(',');
       if(key===signature)return;
       signature=key;
+      const focused=[...marks.children].find(b=>b===document.activeElement)?.dataset.step;
       marks.replaceChildren();
       if(!peaks.length)node(marks,'small','','尚无峰值');
       for(const t of peaks){
@@ -70,6 +72,7 @@
         button.title=name+' 侧大雪崩 · 第 '+t+' 步 · 倾倒 '+point.value+' 次 · 流失 '+point.stepLost+' 粒';
         button.setAttribute('aria-label',button.title);
         button.onclick=()=>jump(t);
+        if(focused===String(t))button.focus({preventScroll:true});
       }
     }
     return s=>{

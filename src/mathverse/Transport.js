@@ -25,7 +25,8 @@
   };
   // 等双曲弧长插值。双曲面模型上的 sinh 权重投回上半平面，竖边也无需特判圆心。
   function along({a,b,len,flat},t){
-    if(t<=0)return a;
+    // 余量仍舍入为 1 时，直接返回起点，避免双曲投影的舍入误差造出一段切线。
+    if(t<=0||1-t===1)return a;
     if(t>=1)return b;
     if(flat)return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
     const u=sinh((1-t)*len)/a[1],v=sinh(t*len)/b[1];
@@ -72,13 +73,39 @@
     for(const edge of edges)edge.stop=(edge.start+edge.len)/total;
     function at(fraction){
       const t=Math.max(0,Math.min(1,fraction));
-      const index=edges.findIndex(e=>t<=e.stop);
-      const edge=edges[index],f=t===edge.stop?1:(total*t-edge.start)/edge.len;
+      // 相等的边经浮点累加后，边界可能与滑块的 1/4 等位置相差几个末位。
+      // 仅吸附内部顶点，接近 1 时仍要等到实际闭合。
+      const atEnd=stop=>t===stop||t>0&&t<1&&stop<1&&abs(t-stop)<=4*Number.EPSILON;
+      const index=edges.findIndex(e=>t<e.stop||atEnd(e.stop));
+      const edge=edges[index],f=atEnd(edge.stop)?1:(total*t-edge.start)/edge.len;
       const point=along(edge,f),angle=edge.angle+rotation(edge.a,point,flat);
       return {t,index,point,angle,f};
     }
     return {points,flat,edges,total,turn,area,angles,sum,defect,at};
   }
   const make=options=>trace(vertices(options),options.flat);
-  M.transport={bounds,preset,vertices,make,trace,along,tangent,degrees,angleText};
+  // 用切线方向独立复核沿边积分。当前边只算到游标，过顶点时不累加两边之间的转向。
+  function contributions(path,pose){
+    const rows=[];
+    let total=0;
+    for(let i=0;i<=pose.index&&pose.t>0;i++){
+      const edge=path.edges[i],a=edge.a,b=i===pose.index?pose.point:edge.b;
+      // 浮点弧长舍入可能刚好跨过顶点，插值位置仍与起点重合。零长段没有切线。
+      if(a[0]===b[0]&&a[1]===b[1])continue;
+      const [x,y]=tangent(a,b,path.flat),[u,v]=tangent(b,a,path.flat);
+      // 终点的反向切线要反号。用叉积和点积跨过 ±π 的方向分支。
+      const start=atan2(y||0,x),end=atan2(-v||0,-u);
+      const delta=atan2(y*u-x*v,-x*u-y*v);
+      total+=delta;
+      rows.push({a,b,start,end,delta,total,partial:i===pose.index&&pose.f<1});
+    }
+    const error=abs(total-pose.angle);
+    if(pose.t!==1)return {rows,total,error,closed:false};
+    // 折返的两段相消，没有多边形内角。仅在闭合时取图形内角参与对照。
+    const angles=path.angles;
+    const defect=angles.length?(angles.length-2)*PI-angles.reduce((s,a)=>s+a,0):null;
+    return {rows,total,error,closed:true,angles,defect,
+      closureError:abs(abs(total)-(defect??0))};
+  }
+  M.transport={bounds,preset,vertices,make,trace,along,tangent,degrees,angleText,contributions};
 })(window.MV);

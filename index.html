@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.34.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.35.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="styles/access.css">
   <link rel="stylesheet" href="styles/walk.css">
   <link rel="stylesheet" href="styles/routes.css">
+  <link rel="stylesheet" href="styles/readout.css">
 </head>
 <body>
   <header id="header">
@@ -274,11 +275,15 @@
         <div class="sand-head">
           <button id="sand-toggle" aria-controls="sand-rows" aria-expanded="true">守恒账本</button>
           <span id="sand-step"></span>
-          <span class="sand-guide">单位为粒 · 点首失或峰值步数回看，短线标出投沙生效步</span>
+          <span class="sand-guide">单位为粒 · 只标到当前步，点首失或峰值回看，短线表示投沙生效</span>
           <button id="sand-boundary" title="切换两侧边界并重算到当前步"></button>
           <button id="sand-challenge">先猜后看 ↗</button>
         </div>
         <div id="sand-rows"></div>
+      </section>
+      <section id="lab-readout" class="readout-panel" aria-label="读数核算" hidden>
+        <button id="lab-readout-toggle" class="readout-toggle" type="button" aria-expanded="false" aria-controls="lab-readout-body">读数从哪里来<span id="lab-readout-label"></span></button>
+        <div id="lab-readout-body" class="readout-body" hidden></div>
       </section>
       <div id="lab-controls">
         <div class="lab-control-row">
@@ -916,6 +921,9 @@
   <script src="src/lab/Playback.js"></script>
   <script src="src/lab/RuleAtlasPanel.js"></script>
   <script src="src/ui/WitnessBoard.js"></script>
+  <script src="src/lab/Readouts.js"></script>
+  <script src="src/ui/ReadoutView.js"></script>
+  <script src="src/lab/ReadoutPanel.js"></script>
   <script src="src/lab/LabView.js"></script>
   <script src="src/core/Plane.js"></script>
   <script src="src/ui/PlaneView.js"></script>

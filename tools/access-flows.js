@@ -240,6 +240,44 @@ async function accessFlows(page,entry){
       await waitFocus('route-'+id);
     }
     console.log('PASS three first routes, exit, resume and reset',width,height);
+
+    for(const id of ['sand','fire','random-walk','mathverse/arrow']){
+      await page.goto('about:blank');
+      await page.goto(entry+'#'+id);
+      const arrow=id==='mathverse/arrow',root=arrow?hall:page;
+      const panel=arrow?'#arrow-readout':'#lab-readout',button=root.locator(panel+'-toggle');
+      if(arrow)await hall.locator('#arrow-finish').tap();
+      else await page.waitForFunction(()=>window.app?.lab.target==null&&window.app?.lab.study?.t>0);
+      if(id==='random-walk'){
+        await tap('walk-d3');
+        await page.fill('#walk-steps','256');
+        await page.press('#walk-steps','Enter');
+        await page.waitForFunction(()=>app.lab.target==null&&app.lab.study.t===256);
+      }
+      await button.press('Enter');
+      await fits(root,[panel,panel+'-body','.readout-summary','.readout-table','.readout-detail']);
+      const separated=await root.locator(panel).evaluate((el,selector)=>{
+        const canvas=document.querySelector(selector).getBoundingClientRect(),style=getComputedStyle(el);
+        return style.pointerEvents!=='none'&&!['absolute','fixed'].includes(style.position)&&
+          canvas.height>0&&canvas.bottom<=el.getBoundingClientRect().top+1;
+      },arrow?'#arrow-map':'#lab-boards');
+      assert.ok(separated,id+' 核算层不能盖在画布上');
+      const rows=root.locator('.readout-row');
+      await rows.first().tap();
+      await press('Home');
+      if(id==='random-walk'){
+        assert.ok((await root.locator('.readout-detail').textContent()).includes(String(6n**254n)));
+        await fits(root,['.readout-detail','.readout-formula','.readout-pager']);
+      }
+      await press('End');
+      await root.locator('.readout-row[aria-pressed=true]:focus').waitFor();
+      if(arrow)await hall.locator('#arrow-time').press('Tab');
+      await press('Escape');
+      assert.equal(await button.getAttribute('aria-expanded'),'false');
+      assert.ok(await button.evaluate(el=>document.activeElement===el));
+      if(arrow)assert.ok(await hall.locator('#arrow-window').isVisible());
+    }
+    console.log('PASS inline readouts, row keys, touch, Escape and canvas separation',width,height);
   }
   await page.goto('about:blank');
   await page.emulateMedia({reducedMotion:'no-preference'});

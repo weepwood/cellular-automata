@@ -108,6 +108,10 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   before('src/ui/Finder.js','src/ui/Explore.js');
   before('src/lab/Routes.js','src/ui/RouteView.js');
   before('src/ui/RouteView.js','src/ui/Explore.js');
+  before('src/fields/FireBeats.js','src/lab/Readouts.js');
+  before('src/lab/Readouts.js','src/lab/ReadoutPanel.js');
+  before('src/ui/ReadoutView.js','src/lab/ReadoutPanel.js');
+  before('src/lab/ReadoutPanel.js','src/lab/LabView.js');
   before('src/ui/Explore.js','src/ui/Museum.js');
   assert.equal(boot.at(-1).src,'src/ui/App.js');
 

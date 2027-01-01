@@ -30,6 +30,7 @@
     }
     bind() {
       this.recipes=new CA.Recipes(this);
+      this.drawReadout=CA.mountLabReadout(this);
       this.interval=new CA.Playback(this);
       this.selections=new Map();
       for(const id of CA.studio.order) {
@@ -320,6 +321,7 @@
       $('clock').value=this.target??t;
       el('back').disabled=t===0;
       el('btn-step').disabled=t>=spec.limit;
+      this.drawReadout(s);
       if(id==='fire')this.sound.draw();
       if(spec.field)return this.fields.draw();
       if(id==='random-walk')return this.walk.draw();

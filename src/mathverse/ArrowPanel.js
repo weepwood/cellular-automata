@@ -4,8 +4,40 @@
   const T=M.transport,$=key=>document.getElementById('arrow-'+key);
   const text=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(v*10)/10));
+  const coords=p=>'('+p.map(x=>Number(x.toFixed(4))).join(', ')+')';
+  function breakdown(path,pose,letter){
+    const audit=T.contributions(path,pose),{rows,total,error,closed}=audit;
+    const angle=a=>T.angleText(a,true);
+    const terms=rows.map((r,i)=>i?(r.delta<0?' − ':' + ')+T.angleText(Math.abs(r.delta)):angle(r.delta));
+    let formula=(terms.length>1?terms.join('')+' ≈ '+angle(total):terms.length?'首段贡献 '+terms[0]:'尚未出发，累计转角为 0°')+
+      '\n与箭头读数相差 '+error.toExponential(2)+' 弧度';
+    let note='切线从正 x 轴开始量，逆时针为正。只累计沿边的方向变化，过顶点不加角。';
+    if(closed){
+      if(audit.defect===null)formula+='\n原路折返，两段相消，不定义角亏。';
+      else {
+        const angles=audit.angles.map(a=>T.angleText(a)).join(' + ');
+        formula+='\n角亏 = '+(audit.angles.length-2)*180+'° − ('+angles+') ≈ '+T.angleText(audit.defect);
+        note+='闭路转角的绝对值与角亏相差 '+audit.closureError.toExponential(2)+' 弧度。';
+      }
+    }else note+='闭合后再核对终点。';
+    const ok=error<1e-10&&(!closed||audit.closureError<1e-10);
+    return {
+      ok,status:(closed?'闭路':'已走部分')+' · '+angle(total)+(ok?'':' · 转角有差异'),formula,
+      note:note+'按未舍入弧度核算，显示到 0.01°。',
+      columns:['路段','起始切线','到达切线','贡献'],length:rows.length,
+      empty:'还在 A 点。拖动时间轴或点「下一顶点」查看沿边的贡献。',
+      item(i){
+        const r=rows[i],from=letter(i),to=r.partial?'当前':letter((i+1)%path.points.length);
+        return {cells:[from+' → '+to,angle(r.start),angle(r.end),angle(r.delta)],
+          explain:from+' '+coords(r.a)+' → '+to+' '+coords(r.b)+'。切线从 '+angle(r.start)+' 转至 '+angle(r.end)+
+            '，沿边贡献 '+angle(r.delta)+'，累计 '+angle(r.total)+'。'};
+      }
+    };
+  }
   M.arrowPanel=function(reduced,embedded){
     const dialog=$('window'),canvas=$('map');
+    const readout=window.CA.mountReadout('arrow',pause);
+    let lastPath,lastTime;
     let guided=false;
     let config=T.preset(),path=T.make(config),t=0,running=false,scale=1,drag=null;
     const letter=i=>String.fromCharCode(65+(config.reverse&&i?path.points.length-i:i));
@@ -27,9 +59,13 @@
       const percent=(done?100:Math.floor(t*100))+'%';
       text('route',route);text('leg',leg);text('progress',percent);
       text('angle',value);text('state',done?'闭路转角':'当前偏转');
-      const side=path.turn>0?'逆时针':'顺时针';
-      text('result',!done?'逆时针为正，顺时针为负。':Math.abs(path.turn)<1e-10?
-        '回到 A，箭头方向与出发时相同。':'回到 A，'+side+'转 '+T.angleText(Math.abs(path.turn))+'。');
+      const side=pose.angle>0?'逆时针':'顺时针';
+      text('result',!done?'逆时针为正，顺时针为负。':Math.abs(pose.angle)<1e-10?
+        '回到 A，箭头方向与出发时相同。':'回到 A，'+side+'转 '+T.angleText(Math.abs(pose.angle))+'。');
+      if(path!==lastPath||t!==lastTime){
+        lastPath=path;lastTime=t;
+        readout.update('arrow','逐段转角 · '+percent,pose,()=>breakdown(path,pose,letter));
+      }
       text('run',running?'暂停':reduced.matches?'到终点':done?'重走一圈':t?'继续':'播放');
       const focused=document.activeElement;
       $('run').disabled=reduced.matches&&done;
@@ -130,7 +166,7 @@
       if(drag?.id===e.pointerId)drag=null;
     };
     dialog.onkeydown=e=>{
-      if(window.OCKeys.blocked(e))return;
+      if(window.OCKeys.blocked(e)||readout.escape(e))return;
       const k=e.key;
       if(k==='Escape'){e.preventDefault();close();return;}
       if(window.OCKeys.editing(e.target))return;

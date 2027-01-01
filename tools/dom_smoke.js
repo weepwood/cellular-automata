@@ -532,9 +532,10 @@ function sandChecks(){
   const peak=findClass(b,'sand-peak');
   peak.onclick();
   assert.equal(lab.study.t,16);
-  assert.equal(lab.study.end,end,'回看不预演后续步或清除已探索的峰');
-  assert.deepEqual(peaks(b),[16,77]);
-  assert.equal(peak['aria-current'],'true');
+  assert.equal(lab.study.end,end,'回看保留重播缓存');
+  assert.deepEqual(peaks(b),[16],'回看只显示游标以前和当前步的峰');
+  assert.equal(findClass(a,'sand-first').disabled,true,'不能提前显示第 52 步的首失');
+  assert.equal(findClass(b,'sand-peak')['aria-current'],'true');
   assert.equal($('lab-clock').value,16);
   assert.deepEqual(numbers(b),[44402,0,43997,405]);
   assert.equal(findClass(b,'sand-detail').firstElementChild.textContent,'倾倒 75213 次');
@@ -551,6 +552,7 @@ function sandChecks(){
   assert.ok(peaks(b).every(t=>t<=10),'分支后清除旧的雪崩峰值');
   lab.seek(9);
   assert.equal(numbers(a)[1],0);
+  assert.equal(findClass(a,'sand-ticks').children.length,0,'回看不显示下一步才生效的投沙');
   $('field-undo').onclick();
   assert.equal(findClass(a,'sand-ticks').children.length,0);
   assert.doesNotMatch(findClass(a,'sand-rail')['aria-label'],/投沙/);
@@ -1262,4 +1264,5 @@ relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundC
   .then(()=>require('./walk-smoke')({app,$,box,ctx,motion,predict,runFrames}))
   .then(()=>require('./followup-smoke')({app,$,box,ctx,motion,predict,runFrames,inCard}))
   .then(()=>require('./routes-smoke')(entry))
+  .then(()=>require('./readout-smoke')(entry))
   .then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip, unified search and return')).catch(error=>{console.error(error);process.exitCode=1;});

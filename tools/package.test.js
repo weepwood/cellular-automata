@@ -41,6 +41,22 @@ test('三页及所有相对依赖均随站点打包，提交号一致，手册�
   assert.deepEqual(actual.map(f=>f.split(path.sep).join('/')).sort(),[...files].sort());
 });
 
+test('核算层与展馆原有的悬浮读数使用不同样式，折叠按钮关联各自的明细',t=>{
+  const {read}=fixture(t);
+  for(const [page,key] of [['index','lab'],['mathverse','arrow']]){
+    const html=read(page+'.html'),css=read('styles/'+page+'.css');
+    assert.ok(html.includes('id="'+key+'-readout" class="readout-panel"'));
+    assert.ok(html.includes('aria-expanded="false" aria-controls="'+key+'-readout-body"'));
+    assert.ok(html.includes('id="'+key+'-readout-body" class="readout-body" hidden'));
+    assert.match(css,/\.readout-panel\s*\{/);
+    if(key==='arrow'){
+      // 展馆的 .readout 绝对定位且忽略指针事件，不能同时用在对话框内。
+      assert.match(html,/<main>[\s\S]*class="readout"[\s\S]*<\/main>/);
+      assert.doesNotMatch(html.split('id="arrow-window"')[1],/class="[^"]*\breadout(?=\s|")/);
+    }
+  }
+});
+
 test('主入口只引用一份样式和一份 defer 脚本，三页依赖与源码顺序相同，封面独立共享',t=>{
   const {site}=fixture(t);
   for(const page of ['index.html','mathverse.html','mathverse-plan.html']){
@@ -102,6 +118,11 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(lab.CA.models.size,17);
   assert.equal(lab.CA.Challenge.cards.length,11);
   assert.equal(lab.CA.firstRoutes.list.length,3);
+  assert.equal(typeof lab.CA.mountReadout,'function');
+  assert.equal(typeof lab.CA.mountLabReadout,'function');
+  assert.equal(typeof lab.MV.transport.contributions,'function');
+  assert.deepEqual(Object.keys(lab.CA.readouts).sort(),['fire','sand','walk']);
+  assert.ok(main.includes('id="lab-readout-toggle"'));
   assert.equal(typeof lab.CA.mountRoutes,'function');
   for(const {id} of lab.CA.firstRoutes.list){
     assert.ok(main.includes('href="#routes/'+id+'"'));
@@ -151,12 +172,15 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.doesNotMatch(lab.embeddedMuseum,/mathverse-plan\.html/);
   const museum=load(lab.embeddedMuseum,'mathverse.html');
   assert.equal(museum.MV.halls.length,12);
+  assert.equal(typeof museum.CA.mountReadout,'function');
+  assert.match(lab.embeddedMuseum,/id="arrow-readout-toggle"/);
   assert.equal(typeof museum.MV.arrowPanel,'function');
   assert.equal(typeof museum.MV.drawTransport,'function');
   assert.match(lab.embeddedMuseum,/id="arrow-launch"/);
   for(const variant of lab.CA.Challenge.cards[9].variants){
     const card=lab.CA.Challenge.create('arrow-turn',variant.key);
     const T=museum.MV.transport,path=T.make(T.preset(variant.key));
+    assert.ok(T.contributions(path,path.at(1)).closureError<1e-10);
     assert.equal(path.at(1).angle,card.frame(card.horizon).angle);
     assert.equal(Math.round(T.degrees(path.turn)),card.evaluate().answer);
   }

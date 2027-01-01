@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
-for(const file of ['experiments/Comparison','lab/Experiments','fields/History','fields/Sand'])require('../src/'+file);
+for(const file of ['experiments/Comparison','lab/Experiments','fields/History','fields/Sand','lab/Readouts'])require('../src/'+file);
 const {Study}=window.CA;
 
 // 独立数格内存量、倾倒次数与四条边的外向份额。角落有两个外向邻居。
@@ -28,6 +28,13 @@ function audit(study,side){
   assert.equal(point.value,topples);
   assert.equal(point.busy,busy);
   assert.equal(point.lost,(study.frames[side][t-1]?.lost??0)+point.stepLost);
+  const ledger=window.CA.readouts.sand(study,side),row=ledger.rows[t];
+  assert.ok(ledger.balanced);
+  assert.deepEqual([row.step,row.stepAdded,row.stepLost,row.total,row.added,row.lost],
+    [t,now,config.closed?0:out,grains,added,point.lost]);
+  assert.equal(row.opening+row.stepAdded,row.total+row.stepLost);
+  assert.equal(row.difference,0);
+  assert.equal(row.residual,0);
   assert.deepEqual(point,spec.measure(f));
 }
 
