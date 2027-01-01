@@ -87,9 +87,12 @@
         this.observer.observe(canvas);
         canvas.onclick=e=>this.pickCell(canvas,e);
       }
-      document.addEventListener('visibilitychange',()=>{
-        if(document.hidden&&this.active)this.app.pause();
-      });
+      const background=()=>{
+        if(this.active)this.app.pause();
+        this.sound?.player.close();
+      };
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)background();});
+      window.addEventListener('pagehide',background);
       for(let bit=7;bit>=0;bit--){
         button($('bits'),'',()=>this.update({b:this.study.config.b^(1<<bit)}));
       }
@@ -138,6 +141,7 @@
     }
     leave() {
       this.app.pause();
+      this.sound?.player.close();
       this.target=null;
       this.speed=this.app.speed;
       this.setSpeed(this.boardSpeed);
@@ -151,6 +155,7 @@
     }
     install(s,t) {
       this.app.pause();
+      if(s.id!=='fire')this.sound?.player.close();
       this.target=null;
       this.study=s;
       el('pick-study').firstElementChild.textContent='实验台 · '+s.spec.name;
@@ -166,6 +171,9 @@
     }
     setup() {
       const {id,spec,config}=this.study;
+      el('lab').classList.toggle('fire-lab',id==='fire');
+      el('fire-tools').hidden=id!=='fire';
+      if(id==='fire')this.sound??=new CA.FireSound(this);
       if(!spec.group)for(const {key} of this.views) {
         $('side-'+key).querySelector('small').textContent=key==='a'?'基准':'可调';
         const why=el('herd-why-'+key);
@@ -221,6 +229,7 @@
       this.seek(target);
     }
     layout(key) {
+      if(this.visible!==key)this.sound?.player.stop();
       this.visible=key;
       this.flocks.gestures.forEach(g=>g.points.clear());
       for(const k of ['a','b','both'])$(k).setAttribute('aria-pressed',String(k===key));
@@ -254,6 +263,8 @@
       const t=action==='restart'?0:action==='back'?Math.max(0,s.t-1):this.interval.next(s.t,s.spec.limit,this.app.running);
       if(t<s.t)this.flocks.playFrom=t;
       s.seek(t);
+      if(this.app.running&&s.id==='fire'&&this.sound.player.ready)
+        this.sound.player.advance(this.sound.current(),this.app.speed,this.interval);
       if(t===s.spec.limit&&!this.interval.active)this.app.pause();
     }
     locate() {
@@ -281,6 +292,7 @@
       $('clock').value=this.target??t;
       el('back').disabled=t===0;
       el('btn-step').disabled=t>=spec.limit;
+      if(id==='fire')this.sound.draw();
       if(spec.field)return this.fields.draw();
       if(!spec.group)$('find').textContent=id==='map'?'B 首次分离':'定位首差';
       $('hint').textContent=this.target!=null?'正在重算至第 '+this.target+' 步…':

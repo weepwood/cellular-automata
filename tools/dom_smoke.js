@@ -8,7 +8,9 @@ const entry=process.argv[2]||path.join(__dirname,'..');
 const {html,boot,covers}=inspect(entry);
 const standalone=!boot[0].src;
 const noop = () => {};
+const gradient=()=>({addColorStop:noop});
 const ctx = {fillRect:noop,strokeRect:noop,clearRect:noop,beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
+  createLinearGradient:gradient,createRadialGradient:gradient,rotate:noop,drawImage:noop,ellipse:noop,quadraticCurveTo:noop,
   arc:noop,stroke:noop,fill:noop,save:noop,restore:noop,translate:noop,scale:noop,setLineDash:noop,fillText:noop,setTransform:noop};
 class Element {
   constructor() {
@@ -51,6 +53,7 @@ const $ = id => {
 };
 $('speed').value = '12';
 const handlers = {};
+const visibilityHandlers=[],pageHideHandlers=[];
 let rafSeq=0;
 const rafs=new Map();
 const runFrames=ts=>{const batch=[...rafs.values()];rafs.clear();for(const cb of batch)cb(ts);};
@@ -58,9 +61,10 @@ let boardReads=0;
 const localFiles=new Map([['ca_lab_v1:sample',JSON.stringify({name:'测试棋盘',current:{generation:12}})]]);
 const box = vm.createContext({
   performance:{now:()=>0},
-  document: {body:new Element(),getElementById:$, createElement:()=>new Element(),addEventListener:noop},
+  document: {body:new Element(),getElementById:$, createElement:()=>new Element(),
+    addEventListener(type,fn){if(type==='visibilitychange')visibilityHandlers.push(fn);}},
   window: {devicePixelRatio:2, matchMedia:()=>({matches:false,addEventListener:noop}),
-    addEventListener:(name,fn)=>{handlers[name]=fn;}},
+    addEventListener:(name,fn)=>{handlers[name]=fn;if(name==='pagehide')pageHideHandlers.push(fn);}},
   Option: class { constructor(text, value) { this.text=text; this.value=value; } },
   ResizeObserver: class { observe() {} },
   localStorage: {
@@ -593,7 +597,7 @@ function sandChecks(){
   ctx.fillText=text=>labels.push(text);
   $('sand-challenge').onclick();
   assert.equal(challenges.session.id,'sand-loss');
-  assert.equal($('challenge-tabs').children.length,8);
+  assert.equal($('challenge-tabs').children.length,9);
   assert.equal($('challenge-clock').disabled,true);
   assert.equal($('challenge-step-btn').disabled,true);
   assert.equal($('challenge-replay').disabled,true);
@@ -745,6 +749,169 @@ async function brainChecks(){
   lab.open('eca');
 }
 
+// 用可控的音频时钟测试实验、挑战和切换场景时的声音生命周期。
+async function soundChecks(){
+  const {lab,challenges}=app,{CA}=box.window;
+  const event={isTrusted:true},toggle=()=>$('fire-toggle').onclick(event);
+  const hide=()=>{
+    box.document.hidden=true;
+    for(const fn of visibilityHandlers)fn();
+    box.document.hidden=false;
+  };
+  const pageHide=()=>pageHideHandlers.forEach(fn=>fn());
+  lab.open('fire');
+  const player=lab.sound.player;
+  assert.equal($('fire-tools').hidden,false);
+  assert.equal($('fire-toggle').disabled,true);
+  assert.match($('fire-status').textContent,/无音频/);
+  await toggle();
+  assert.equal(player.ctx,null);
+  $('fire-opposite').onclick();
+  assert.equal(lab.study.t,0);
+  assert.match($('fire-bars')['aria-label'],/第 2、14 格.*120/);
+  assert.equal($('fire-peak').textContent,'峰值 120 只');
+  assert.match($('fire-reading').textContent,/B · 330 Hz/);
+  const {Context,contexts}=require('./fire-audio-fixture')();
+  box.window.AudioContext=Context;
+  $('fire-together').onclick();
+  assert.equal($('fire-peak').textContent,'峰值 240 只');
+  assert.match($('fire-reading').textContent,/770 Hz/);
+  $('fire-opposite').onclick();
+  $('fire-volume').value='45';$('fire-volume').oninput();
+  app.togglePlay();lab.advance();app.pause();lab.seek(0);
+  assert.equal(contexts.length,0,'初始化、切换示例、调音量和运行都不应创建音频设备');
+  await $('fire-toggle').onclick({isTrusted:false});assert.equal(contexts.length,0);
+  await toggle();
+  assert.equal($('fire-toggle')['aria-pressed'],'true');
+  assert.equal($('fire-level').textContent,'45%');
+  assert.equal(contexts[0].tones.length,2);
+  assert.equal($('fire-preview').textContent,'停止试听');
+  // 每次只允许推进一步，模拟慢设备在两个动画帧之间收到输入。
+  const now=box.performance.now;
+  let elapsed=0;
+  box.performance.now=()=>elapsed+=10;
+  lab.seek(48);
+  assert.equal(lab.target,48);
+  assert.equal($('fire-preview').disabled,true);
+  assert.equal($('fire-export').disabled,true);
+  $('fire-preview').onclick();
+  assert.equal(lab.target,48,'试听不能取消尚未完成的定位');
+  assert.equal(player.voices.size,0);
+  await toggle();assert.equal(player.ctx,null,'重算中仍能静音');
+  await toggle();assert.equal(contexts.length,1,'重算中不会为中间帧开声');
+  box.performance.now=now;
+  lab.tick(0);lab.draw();
+  assert.equal(lab.study.t,48);
+  assert.equal(lab.target,null);
+  assert.equal($('fire-export').disabled,false);
+  await toggle();
+  assert.equal($('fire-preview').disabled,false);
+  lab.seek(12);assert.equal(player.voices.size,0);
+  app.togglePlay();lab.advance();lab.advance();
+  assert.equal(lab.study.t,14);assert.equal(player.voices.size,1);
+  app.togglePlay();
+  assert.equal(player.voices.size,0,'暂停必须移除已排程短音');
+  const before=lab.study.export();
+  let saved;
+  const download=CA.download;
+  CA.download=(name,text,type)=>{saved={name,text,type};};
+  $('fire-export').onclick();
+  assert.equal(saved.name,'fire-beats-B-14.json');
+  assert.equal(saved.type,'application/json');
+  const data=JSON.parse(saved.text);
+  assert.equal(data.events[14].flashes,120);
+  assert.equal(JSON.stringify(data.recipe),before);
+  lab.layout('a');$('fire-export').onclick();assert.equal(JSON.parse(saved.text).side,'A');
+  lab.layout('both');$('fire-export').onclick();assert.equal(JSON.stringify(data),saved.text);
+  CA.download=download;
+  // 短循环的末步闪光已排到 35 ms 后，下一步回绕时它还没开始发声。
+  const speed=app.speed;
+  lab.setSpeed(60);
+  lab.interval.mark(13);lab.interval.mark(14);
+  app.togglePlay();
+  for(let i=0;i<3;i++){
+    player.ctx.currentTime=10+i/60;
+    lab.advance();
+  }
+  assert.equal(lab.study.t,14);
+  assert.equal(player.voices.size,2,'合法的区间回绕应保留已排程的末步闪光');
+  const [a,b]=player.ctx.tones.slice(-2);
+  assert.ok(Math.abs(b.at-a.at-2/60)<1e-9);
+  app.pause();lab.interval.clear();lab.setSpeed(speed);
+  assert.equal(player.voices.size,0);
+  $('fire-preview').onclick();assert.ok(player.voices.size);
+  const shortcut={...event,code:'KeyM',key:'m',target:{tagName:'BUTTON'},preventDefault:noop};
+  const key=target=>handlers.keydown({...shortcut,target});
+  key({tagName:'TEXTAREA'});assert.ok(player.ready);
+  key({tagName:'INPUT',type:'range'});assert.equal(player.ctx,null);
+  assert.equal(contexts.at(-1).closed,1);assert.equal(lab.study.export(),before);
+  key({tagName:'CANVAS',isContentEditable:true});
+  for(const prop of ['repeat','ctrlKey','altKey','metaKey','isComposing','defaultPrevented'])
+    handlers.keydown({...shortcut,[prop]:true});
+  assert.equal(player.ctx,null);
+  key({tagName:'CANVAS'});await Promise.resolve();
+  assert.ok(player.ready);
+  app.togglePlay();hide();
+  assert.equal(app.running,false);assert.equal(player.ctx,null);
+  await toggle();pageHide();assert.equal(player.ctx,null);
+  await toggle();lab.open('brain');
+  assert.equal($('fire-tools').hidden,true);assert.equal(player.ctx,null);
+  lab.open('fire');assert.equal(lab.study.export(),before);
+  assert.equal($('fire-toggle')['aria-pressed'],'false');
+  await toggle();$('fire-challenge').onclick();
+  assert.equal(player.ctx,null);
+  assert.equal(challenges.session.id,'fire-sync');
+  assert.equal($('challenge-live-metric').textContent,'');
+  assert.equal($('challenge-open-model').hidden,true);
+  assert.doesNotMatch($('challenge-open-model').textContent,/56/);
+  assert.doesNotMatch($('challenge-canvas')['aria-label'],/第 56 步/);
+  const count=contexts.length;
+  assert.equal($('challenge-listen').hidden,false);
+  await $('challenge-listen').onclick(event);
+  assert.equal(contexts.length,count+1);assert.equal(contexts.at(-1).tones.length,24);
+  assert.equal(challenges.session.t,0);
+  motion.matches=true;predict(56);
+  assert.equal(contexts.at(-1).closed,1);assert.equal(contexts.length,count+1);
+  assert.match($('challenge-verdict').textContent,/精确命中/);
+  assert.match($('challenge-live-metric').textContent,/第 56 步.*0.948/);
+  assert.match($('challenge-open-model').textContent,/复现第 56 步/);
+  // 正常动效下主动试听应定格在当前步，不能让后续动画帧改掉读数。
+  motion.matches=false;
+  $('challenge-replay').onclick();
+  const start=box.performance.now();
+  box.performance.now=()=>start+616;runFrames(start+616);
+  assert.equal(challenges.session.t,28);
+  await $('challenge-listen').onclick(event);
+  const heard=contexts.at(-1),frame=challenges.session.frame(28);
+  assert.ok(heard.tones.length>0&&heard.tones.every(t=>t.hz===frame.hz));
+  assert.match($('challenge-status').textContent,/揭晓已暂停/);
+  box.performance.now=()=>start+1500;runFrames(start+1500);
+  assert.equal(challenges.session.t,28);
+  $('challenge-window').onkeydown({...shortcut,target:{tagName:'TEXTAREA'}});
+  assert.equal(heard.closed,0);
+  $('challenge-window').onkeydown({...shortcut,target:{tagName:'INPUT',type:'range'}});
+  assert.equal(heard.closed,1);
+  motion.matches=true;
+  await $('challenge-listen').onclick(event);
+  pageHide();assert.equal(contexts.at(-1).closed,1);
+  $('challenge-counter').onclick();
+  assert.equal(challenges.locked,false);
+  assert.equal($('challenge-live-metric').textContent,'');
+  await $('challenge-listen').onclick(event);
+  assert.equal(contexts.at(-1).tones.length,2);hide();
+  assert.equal(contexts.at(-1).closed,1);
+  predict(0);
+  assert.equal($('challenge-clock').value,120);
+  assert.equal(JSON.parse($('challenge-json').value).guess,0);
+  $('challenge-clock').value=10;$('challenge-clock').oninput();
+  $('challenge-open-model').onclick();
+  assert.equal(lab.study.t,120);assert.equal(lab.study.config.start,'opposite');
+  assert.equal(player.ctx,null);
+  await toggle();lab.leave();assert.equal(player.ctx,null);
+  assert.ok(contexts.every(c=>c.closed===1&&c.tones.every(o=>!o.target)&&c.gains.every(g=>!g.target)));
+  delete box.window.AudioContext;
+  lab.open('eca');
+}
 // 使用可控计时队列跑真实的地图面板，覆盖原实验、异步文件及确认后的本地复算。
 async function scanChecks(){
   const {CA}=box.window,{lab}=app,panel=lab.scan,queue=new Map();
@@ -982,4 +1149,4 @@ async function coverChecks(){
   assert.equal(scripts.length,standalone?1:covers.length,'并发或重复进入只加载一次');
   assert.deepEqual(painted,halls.slice(1,3).map(c=>c.item.h.key));
 }
-relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(scanChecks).then(coverChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, scan import, verification, prediction and lazy covers')).catch(error=>{console.error(error);process.exitCode=1;});
+relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundChecks).then(scanChecks).then(coverChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction and lazy covers')).catch(error=>{console.error(error);process.exitCode=1;});

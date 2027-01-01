@@ -16,6 +16,26 @@
     const isWitness=()=>cardId==='eca-witness';
     const blindText=$('challenge-blind').textContent,transportNote=$('challenge-transport-note').textContent;
     let witnessResult=null;
+    const listen=$('challenge-listen');
+    const player=new CA.FirePlayer(()=>{
+      listen.disabled=!player.supported;
+      listen.textContent=!player.supported?'无音频 · 可看相位图':player.failed?'音频未开启 · 重试':
+        player.ctx?'停止试听 · M':locked?'听当前一圈':'听初态';
+    });
+    listen.onclick=async e=>{
+      if(!dialog.open||cardId!=='fire-sync')return;
+      if(player.ctx){player.close();return;}
+      if(raf!==null)setText('challenge-status','揭晓已暂停，可拖动时间游标试听，或点「重播揭晓过程」。');
+      stop();
+      if(await player.enable(e))player.preview(session.frame(session.t),true);
+    };
+    dialog.onkeydown=e=>{
+      if(player.ctx&&CA.FireSound.shortcut(e)){
+        e.preventDefault();player.close();
+      }
+    };
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)player.close();});
+    window.addEventListener('pagehide',()=>player.close());
 
     const setHidden=(el,on)=>{el.hidden=on;};
     const setText=(id,text)=>{const el=$(id);el.textContent=text;return el;};
@@ -87,13 +107,15 @@
       setHidden(canvas,construct&&locked);
       setHidden($('challenge-witness'),!construct||!locked);
       setHidden($('challenge-transport'),construct);
+      setHidden(listen,cardId!=='fire-sync');
+      if(cardId==='fire-sync')player.onChange();
       setHidden($('challenge-open-model'),(construct||!!session.recipe)&&!locked);
       setText('challenge-lock',construct?'锁定预测并动手构造':'锁定预测并揭晓');
       setText('challenge-blind',construct?'答案已遮住。锁定后在九格棋盘上点选种子，找到最小证人或摆出演示解后再核对预测。':blindText);
       setText('challenge-transport-note',construct?'':transportNote);
       const reproduce=locked&&cardId==='eca-difference';
-      const replayName=cardId==='sand-loss'?'沙堆':'三态元胞';
-      setText('challenge-open-model',session.recipe?`替换${replayName}并复现第 ${session.horizon} 步 ↗`:construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
+      const replay=locked&&session.recipe;
+      setText('challenge-open-model',replay?`替换${CA.models.get(card.modelId).name}并复现第 ${session.revealStep()} 步 ↗`:construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
       const cv=session.card.variants,vi=cv.findIndex(v=>v.key===session.variant.key);
       $('challenge-counter').textContent='换一组：'+cv[(vi+1)%cv.length].label;
       $('challenge-replay').disabled=!locked||construct;
@@ -126,6 +148,7 @@
 
     function liveMetricText(){
       const t=session.t,f=session.frame(t);
+      if(session.id==='fire-sync')return `B 第 ${t} 步 · 集中度 ${f.order.toFixed(3)} · 闪光 ${f.flashes} · ${f.hz} Hz`;
       if(session.id==='brain-wave')return `B 第 ${t} 步 · 开 ${f.on} 格 · 濒死 ${f.dying} 格 · 出生邻数 ${session.variant.b}`;
       if(session.id==='life-split')return `第 ${t} 代：A 活格 ${f.popA}，B 活格 ${f.popB}，不同格数 ${f.diff}`;
       if(session.id==='pendulum-split')return `${t} 步（${(t*.04).toFixed(2)} 秒）：当前末端间距 ${f.distance.toFixed(3)} m`;
@@ -163,7 +186,8 @@
       }
       const reading=locked?liveMetricText():'';
       setText('challenge-live-metric',reading);
-      canvas.setAttribute('aria-label',reading||'挑战初态 · '+session.variant.summary);
+      const distribution=cardId==='fire-sync'?' · '+CA.fireChart.describe(session.frame(t).bins):'';
+      canvas.setAttribute('aria-label',(reading||'挑战初态 · '+session.variant.summary)+distribution);
       draw();
     }
 
@@ -187,7 +211,7 @@
           sync();
           setText('challenge-status','已验证最小证人，预测与实测见判分区。');
         });
-      }else setText('challenge-status','预测已锁定，正在从初态重播揭晓。');
+      }
       sync();
       // 窄屏锁定时回到演示舞台，让用户直接看到重播揭晓过程。
       if(typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=980){
@@ -208,6 +232,7 @@
       const finish=()=>setText('challenge-status','已到关键帧。可拖动时间游标回看。');
       const preference=motionPreference();
       if(preference?.matches||target<=0){session.seek(target);syncProgress();finish();return;}
+      setText('challenge-status','预测已锁定，正在从初态重播揭晓。');
       session.seek(0);syncProgress();
       const nowMs=()=>typeof performance!=='undefined'?performance.now():Date.now();
       const duration=clamp(target*22,1200,6500),start=nowMs(),ticket=token;
@@ -222,9 +247,14 @@
       raf=requestAnimationFrame(tick);
     }
 
-    function stop(){token++;if(raf!==null){if(typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);raf=null;}}
+    function stop(){
+      player.close();
+      token++;
+      if(raf!==null){if(typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);raf=null;}
+    }
 
     function open(card,variant){
+      app.lab.sound?.player.close();
       app.pause();
       if(card)selectCard(card,variant||'default');
       else if(!session)selectCard(cardId,'default');
@@ -526,6 +556,24 @@
       label(locked?'本步流失 '+f.stepLost+' 粒':'共流失多少粒？',501,542);
     }
 
+    function drawFire(ctx){
+      const {t,variant}=session,row=session.frame(t);
+      const text=(str,x,y,px=29,color='#c2d5df')=>{
+        ctx.font='600 '+px+'px system-ui,sans-serif';ctx.fillStyle=color;ctx.fillText(str,x,y);
+      };
+      text('B · '+variant.label,42,62,36,'#ebf6fc');
+      text('脉冲 '+variant.b.toFixed(2),725,61,30,INKS[1]);
+      text('相位分布 · 24 格',42,123);
+      text('峰值 '+Math.max(...row.bins)+' 只',713,123,27,'#bce980');
+      CA.fireChart.bars(ctx,row.bins,42,147,876,208);
+      text('0',42,396);text('半圈',444,396);text('一圈',852,396);
+      text(locked?'集中度 '+row.order.toFixed(3)+'   ·   闪光 '+row.flashes+'   ·   '+row.hz+' Hz':'首次同步在第几步？',42,480,34,'#e4f9c9');
+      text('阈值 0.90',766,480,28,INKS[1]);
+      ctx.fillStyle='#294358';ctx.fillRect(42,516,876,25);
+      if(locked){ctx.fillStyle='#bce980';ctx.fillRect(42,516,876*row.order,25);}
+      ctx.fillStyle=INKS[1];ctx.fillRect(828,503,4,51);
+    }
+
     function drawBrain(ctx){
       const {t,variant}=session,f=session.frame(t),size=CA.models.get('brain').size;
       const text=(value,x,y,color='#e7f0f7',px=29)=>{
@@ -573,6 +621,7 @@
       else if(session.id==='eca-difference')drawEca(ctx);
       else if(session.id==='sand-loss')drawSand(ctx);
       else if(session.id==='brain-wave')drawBrain(ctx);
+      else if(session.id==='fire-sync')drawFire(ctx);
       else if(isWitness())drawWitness(ctx);
       else drawLorenz(ctx);
     }

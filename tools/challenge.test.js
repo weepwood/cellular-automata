@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry','rules/LifeGameRule',
   'templates/library','experiments/Comparison','lab/Experiments','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems',
-  'fields/History','fields/Sand','fields/Brain','lab/Challenge'])require('../src/'+file);
+  'fields/History','fields/Sand','fields/Brain','fields/Fireflies','fields/FireBeats','lab/Challenge'])require('../src/'+file);
 const C=window.CA.Challenge;
 
 test('全部挑战卡与反例变体的真值精确可复现，盲测状态不改变模型读数',()=>{
@@ -15,7 +15,8 @@ test('全部挑战卡与反例变体的真值精确可复现，盲测状态不�
     'eca-difference':{default:31,earlier:0,edge:1,counter:0},
     'eca-witness':{default:3,later:2,gap:2,single:1,empty:0},
     'sand-loss':{default:4757,counter:0,inward:0,closer:7597},
-    'brain-wave':{default:28,counter:0,glider:2,one:12}
+    'brain-wave':{default:28,counter:0,glider:2,one:12},
+    'fire-sync':{default:56,counter:0,coupled:15,strong:6}
   };
   assert.deepEqual(C.cards.map(c=>c.id),Object.keys(expected));
   for(const card of C.cards){

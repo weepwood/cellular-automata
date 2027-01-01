@@ -250,6 +250,32 @@
     };
   }
 
+  function fireSession(card,variant){
+    const study=new CA.Study('fire',{seed:42,start:variant.start,b:variant.b});
+    const frames=[];
+    for(let t=0;t<=card.horizon;t++){
+      study.seek(t);
+      frames.push(CA.fireBeats.sample(study.history.current[1],t));
+    }
+    // 判定使用模型的原始集中度，不能用图上舍入后的数字反推首次达标步。
+    const first=study.history.current[1].first;
+    study.seek(first??card.horizon);
+    return {
+      ...baseSession(card,variant),
+      frame:t=>frames[Math.max(0,Math.min(card.horizon,Math.trunc(t)))],
+      recipe:study.export(),
+      evaluate(){
+        const reached=first!==null;
+        const answerText=reached?'第 '+first+' 步':'观察期内未同步';
+        const summary=reached?
+          '从第 '+(first-1)+' 步的 '+frames[first-1].order.toFixed(3)+' 到第 '+first+' 步的 '+frames[first].order.toFixed(3)+'，首次达到 0.90。':
+          '前 '+card.horizon+' 步内，集中度最高只有 '+Math.max(...frames.map(f=>f.order)).toFixed(3)+'，没有达到 0.90。';
+        return {answer:first??0,answerText,summary,explain:variant.explain,
+          boundary:'只记录首次达标。一次同步不保证永久同步，120 步内未达标也不能推断永远不会同步。'};
+      }
+    };
+  }
+
   function baseSession(card,variant) {
     return {
       id:card.id,card,variant,horizon:card.horizon,t:0,
@@ -381,6 +407,22 @@
         {key:'one',label:'变体 · 单邻出生',start:'wave',b:1,summary:'恢复竖排两个开格，改为恰好 1 个开邻才出生。',
           explain:'两格的共同邻居现在都无法开启。波从两端向外扩散，形成了另一组分叉。'}
       ]
+    },
+    {
+      id:'fire-sync',modelId:'fire',name:'听见同步',tag:'萤火同步 · 相位分布',unit:'步',
+      question:'B 侧第一次同步在第几步？',
+      prompt:'看 240 只萤火虫的相位条，也可以听一圈。相位越集中，音越高。猜前 120 步内集中度首次达到 0.90 的步数，没达到就填 0。',
+      min:0,max:120,step:1,tolerance:3,horizon:120,zeroLabel:'0 表示在 120 步内没有达到 0.90。所有题目使用种子 42。',
+      variants:[
+        {key:'default',label:'随机相位 · 共振',start:'apart',b:.85,summary:'相位随机，脉冲强度 0.85。邻居上一步的闪光会推进自己的相位。',
+          explain:'分散的小群逐渐合拍。相位条聚成一簇时，平均方向变得清晰，短音也随之升高。'},
+        {key:'counter',label:'反例 · 反相双峰',start:'opposite',b:0,summary:'两组各 120 只，起初相差半圈。关闭耦合，各自按固有周期闪光。',
+          explain:'两组各有清楚的节拍，但方向相反，平均时几乎相抵。低集中度也可能来自两个有序的群体。'},
+        {key:'coupled',label:'双峰 · 打开耦合',start:'opposite',b:.85,summary:'保持相同的两个相位峰，只把脉冲强度从 0 改为 0.85。',
+          explain:'领先的一组闪光后，另一组受邻居推动迅速赶上。相同的初态可以有完全不同的后续演化。'},
+        {key:'strong',label:'随机相位 · 强耦合',start:'apart',b:1.6,summary:'回到随机相位，保持空间布局和固有周期，把脉冲强度提高到 1.60。',
+          explain:'这一组里，早期闪光引发的推进足以让许多邻居相继越过阈值，迅速形成一簇。'}
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
@@ -388,7 +430,7 @@
   const sessions={
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
     'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession,
-    'sand-loss':sandSession,'brain-wave':brainSession
+    'sand-loss':sandSession,'brain-wave':brainSession,'fire-sync':fireSession
   };
 
   function create(cardId,variantKey) {

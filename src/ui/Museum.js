@@ -30,6 +30,7 @@
     function enter(key){
       pending=typeof key==='string'?key:'';
       if(panel.open)return;
+      app.lab.sound?.player.close();
       app.pause();
       panel.showModal();
       if(!loaded){

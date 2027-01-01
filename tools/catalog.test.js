@@ -88,6 +88,10 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   before('src/fields/BrainView.js','src/fields/Surfaces.js');
   before('src/fields/BrainView.js','src/ui/ChallengeView.js');
   before('src/fields/Pulses.js','src/ui/ChallengeView.js');
+  before('src/fields/Fireflies.js','src/fields/FireBeats.js');
+  before('src/fields/FireBeats.js','src/lab/Challenge.js');
+  before('src/fields/FirePlayer.js','src/fields/FireSound.js');
+  before('src/fields/FireSound.js','src/ui/ChallengeView.js');
   before('src/lab/Challenge.js','src/ui/ChallengeView.js');
   before('src/ui/ChallengeView.js','src/ui/App.js');
   before('src/mathverse/Core.js','src/mathverse/Guide.js');
@@ -106,7 +110,7 @@ test('搜索覆盖手册中的规则、模型别名、Unicode 连字符和图鉴
   for(const [q,id] of [['HighLife','grid'],['兰顿蚂蚁','grid'],[' 三磁体摆 ','magnet'],['gray–SCOTT','rd'],
     ['Gray-Scott','rd'],['DLA','dla'],['同图异规','eca'],['找证人','eca'],['九格','eca'],
     ["Brian's Brain",'brain'],['Brian’s Brain','brain'],['会熄灭的波','brain'],['不应期','brain'],['滑翔机','brain'],
-    ['雪崩','sand'],['雪崩去了哪里','sand'],['守恒账本','sand'],['边界流失','sand']]){
+    ['听见同步','fire'],['反相双峰','fire'],['节拍','fire'],['雪崩','sand'],['雪崩去了哪里','sand'],['守恒账本','sand'],['边界流失','sand']]){
     assert.deepEqual(items.filter(e=>catalog.matches(e,q)).map(e=>e.id),[id]);
   }
   assert.equal(items.filter(e=>catalog.matches(e,'')).length,17);
