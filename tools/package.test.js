@@ -101,6 +101,12 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
   assert.equal(lab.CA.models.size,17);
   assert.equal(lab.CA.Challenge.cards.length,11);
+  assert.equal(lab.CA.firstRoutes.list.length,3);
+  assert.equal(typeof lab.CA.mountRoutes,'function');
+  for(const {id} of lab.CA.firstRoutes.list){
+    assert.ok(main.includes('href="#routes/'+id+'"'));
+    assert.equal(lab.CA.firstRoutes.fromHash('#routes/'+id),id);
+  }
   assert.equal(lab.CA.randomWalk.exact(1,4).home,6n);
   const walk=lab.CA.Challenge.create('walk-return');
   assert.equal(walk.evaluate().answer,2);

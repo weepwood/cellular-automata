@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.33.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.34.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="styles/finder.css">
   <link rel="stylesheet" href="styles/access.css">
   <link rel="stylesheet" href="styles/walk.css">
+  <link rel="stylesheet" href="styles/routes.css">
 </head>
 <body>
   <header id="header">
@@ -770,6 +771,29 @@
         </div>
       </section>
       <div class="gallery" id="explore-browse">
+        <section id="first-routes" aria-labelledby="routes-title">
+          <div class="route-index">
+            <h2 id="routes-title">第一次来怎么选？</h2>
+            <nav aria-label="三站新手路线">
+              <a id="route-growth" href="#routes/growth" aria-controls="route-detail">看生长<small id="route-growth-count"></small></a>
+              <a id="route-change" href="#routes/change" aria-controls="route-detail">猜变化<small id="route-change-count"></small></a>
+              <a id="route-space" href="#routes/space" aria-controls="route-detail">走空间<small id="route-space-count"></small></a>
+            </nav>
+          </div>
+          <div id="route-detail" hidden>
+            <h3 id="route-title" tabindex="-1"></h3>
+            <p id="route-intro"></p>
+            <ol id="route-stations"></ol>
+            <p id="route-suggestion" hidden></p>
+            <div class="route-actions">
+              <button type="button" id="route-start"></button>
+              <button type="button" id="route-search" hidden></button>
+              <button type="button" id="route-free">自由探索</button>
+              <button type="button" id="route-reset" hidden>重置这条路线</button>
+            </div>
+            <p id="route-status" role="status"></p>
+          </div>
+        </section>
         <section class="feature">
           <canvas id="ribbon" aria-hidden="true"></canvas>
           <div class="intro">
@@ -786,6 +810,16 @@
       </div>
     </div>
   </dialog>
+  <section id="route-guide" aria-label="新手路线引导" hidden>
+    <div class="route-instruction">
+      <strong id="route-stage"></strong>
+      <span id="route-task" aria-live="polite"></span>
+      <button type="button" id="route-locate" aria-describedby="route-task" hidden>定位操作</button>
+    </div>
+    <span id="route-mark" role="status"></span>
+    <button type="button" id="route-next" aria-keyshortcuts="N" disabled>下一站</button>
+    <button type="button" id="route-exit">退出路线</button>
+  </section>
   <dialog id="museum-window" aria-label="数学宇宙博物馆">
     <iframe title="Mathverse 数学宇宙博物馆" name="mathverse" id="museum-frame"></iframe>
     <button id="museum-cancel">返回实验台</button>
@@ -836,6 +870,7 @@
   <script src="src/lab/Witness.js"></script>
   <script src="src/ui/Keyboard.js"></script>
   <script src="src/lab/Catalog.js"></script>
+  <script src="src/lab/Routes.js"></script>
   <script src="src/lab/Plots.js"></script>
   <script src="src/lab/WalkView.js"></script>
   <script src="src/lab/Recipes.js"></script>
@@ -893,6 +928,7 @@
   <script src="src/ui/Skyline.js"></script>
   <script src="src/ui/Feature.js"></script>
   <script src="src/ui/Finder.js"></script>
+  <script src="src/ui/RouteView.js"></script>
   <script src="src/ui/Explore.js"></script>
   <script src="src/ui/Museum.js"></script>
   <script src="src/lab/Challenge.js"></script>

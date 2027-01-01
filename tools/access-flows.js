@@ -184,6 +184,62 @@ async function accessFlows(page,entry){
     assert.equal(await page.inputValue('#challenge-variant'),'home');
     assert.equal(await page.textContent('#challenge-second-answer'),'');
     console.log('PASS follow-up, independent prediction and paired replay',width,height);
+
+    // 不预填进度。由时间轴、图鉴、账本和内嵌展馆的实际操作解锁下一站。
+    for(const [id,guess] of [['growth',31],['change',4757],['space',-34]]){
+      await page.goto('about:blank');
+      await page.goto(entry+'#routes'+(id==='growth'?'':'/'+id));
+      if(id==='growth'){
+        await waitFocus('route-growth');
+        await press('Enter');
+      }
+      await waitFocus('route-title');
+      await fits(page,['#first-routes','.route-index','#route-detail','#route-stations']);
+      await tab('route-start');await press('Enter');
+      await fits(page,['#route-guide','#route-exit','#route-next']);
+      assert.ok(await page.isDisabled('#route-next'));
+      if(id==='space'){
+        await hall.locator('#arrow-launch').waitFor();
+        await hall.locator('#stage').press('/');
+        await waitFocus('find-any');await tap('return-scene');
+        await page.waitForSelector('#museum-window #route-guide');
+        await hall.locator('#perspective').tap();
+        await waitFocus('route-next');
+      }else{
+        await page.waitForSelector(id==='growth'?'#lab-side-a':'#lab-side-b');
+        await tap('route-locate');await waitFocus('lab-clock');
+        assert.equal(await page.getAttribute('#lab-clock','aria-describedby'),'route-task');
+        await press('ArrowLeft');
+      }
+      await page.waitForSelector('#route-next:enabled');
+      await tap('route-exit');
+      assert.match(await page.textContent('#route-start'),/继续第 2 站/);
+      await tap('route-start');
+      await fits(page,['#challenge-window','#route-guide','.challenge-body']);
+      assert.ok(await page.isDisabled('#route-next'));
+      await tap('route-locate');await waitFocus('challenge-guess-number');
+      await page.fill('#challenge-guess-number',String(guess));
+      await press('Enter');await waitFocus('challenge-clock');
+      assert.ok(await page.isHidden('#route-locate'));
+      await press('n');
+      if(id==='space'){
+        await hall.locator('#arrow-finish').tap();
+      }else{
+        await tap('route-locate');
+        const target=id==='growth'?'atlas-overlay':'sand-toggle';
+        await waitFocus(target);await press('Enter');
+        if(id==='change')await page.waitForSelector('#sand-rows [data-side=B]');
+      }
+      await fits(page,['#route-guide','#route-next']);
+      await tap('route-next');
+      assert.match(await page.textContent('#route-title'),/路线完成/);
+      assert.equal(await page.locator('#route-stations [data-state=done]').count(),3);
+      await tap('route-reset');
+      assert.equal(await page.locator('#route-stations [data-state=done]').count(),0);
+      await tap('route-free');
+      await waitFocus('route-'+id);
+    }
+    console.log('PASS three first routes, exit, resume and reset',width,height);
   }
   await page.goto('about:blank');
   await page.emulateMedia({reducedMotion:'no-preference'});

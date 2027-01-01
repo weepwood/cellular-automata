@@ -140,7 +140,10 @@
     $('prev').onclick=()=>select(results[start-pageSize]);
     $('next').onclick=()=>select(results[start+pageSize]);
     $('mirror').onclick=()=>select(atlas.mirror(selected));
-    $('overlay').onclick=()=>{overlay=!overlay;draw();};
+    $('overlay').onclick=()=>{
+      overlay=!overlay;draw();
+      if(overlay)lab.app.routes?.signal('overlay');
+    };
     $('apply').onclick=()=>{
       lab.close();
       lab.update({b:selected});

@@ -87,26 +87,32 @@
     let slide=0,filter='all',back=false,topic='all';
     const feature=CA.feature($('ribbon')),scroll=dialog.querySelector('.portal-scroll');
     function close(){
+      app.routes.dismiss(false);
       finder.close(false);feature.stop();dialog.close();observer.disconnect();
       library.replaceChildren();
     }
-    function open(id){
+    function open(id,station){
       close();
       // 只浏览搜索或重新选中当前题时，保留未提交的输入、变体与回看位置。
       if($('challenge-window').open){
-        if(id==='c:'+app.challenges.session.id||id==='c:')return;
+        if(!station&&(id==='c:'+app.challenges.session.id||id==='c:'))return;
         app.challenges.close();
       }
+      app.routes.stop();
+      if(station&&!$('exit-focus').hidden)$('exit-focus').click();
       if(id.startsWith('c:'))openChallenges(id.slice(2)||undefined);
       else if(id==='t:atlas'||id==='t:witness'){
         if(!app.lab.active||app.lab.study?.id!=='eca')app.lab.open('eca');
         app.lab.focusCanvas();
-        app.lab.dialog(id.slice(2));
+        app.lab.dialog(id.slice(2),station?{rule:station.rule}:undefined);
       }
-      else if(id.startsWith('m:')||id.startsWith('t:'))enter(id.slice(2));
+      else if(id.startsWith('m:')||id.startsWith('t:'))enter(id.slice(2),undefined,!!station);
       else if(id==='grid'){if(app.lab.active)app.lab.leave();app.focusWorkspace();}
       else {
-        if(!app.lab.active||app.lab.study?.id!==id)app.lab.open(id);
+        // 新实验从短时间片开始。已有实验只切换到提示中的一侧，保留配方和游标。
+        if(!app.lab.active||app.lab.study?.id!==id)app.lab.open(id,station?8:undefined);
+        if(station?.side&&app.lab.visible!=='both'&&app.lab.visible!==station.side)app.lab.layout(station.side);
+        if(station?.action==='ledger')app.lab.fields.ledger.expand(false);
         app.lab.focusCanvas();
       }
     }
@@ -135,6 +141,9 @@
       finder.close(false);
       observer.disconnect();library.replaceChildren();
       const visible=filter==='all'&&topic==='all';
+      app.routes.dismiss(false);
+      $('first-routes').hidden=!visible;
+      if(visible)app.routes.counts();
       $('section-title').textContent=({all:'探索目录',lab:'实验台',museum:'数学宇宙'})[filter];
       dialog.querySelector('.feature').hidden=!visible;
       if(visible)renderSlide(slide);else feature.stop();
@@ -167,7 +176,16 @@
         else if(filter==='all'&&topic==='all')feature.show(slide);
       }
     });
-    function show(returnMuseum=false,focus=false,initial=false){
+    app.routes=CA.mountRoutes(app,{
+      launch:station=>open(station.entry,station),
+      home:id=>show(false,false,false,id),
+      search:query=>{$('find-any').value=query;finder.focus();},
+      scroll
+    });
+    function show(returnMuseum=false,focus=false,initial=false,route=null){
+      // 临时搜索保留当前站，真正选择其他入口时再离开。
+      const previous=focus?null:app.routes.stop();
+      if(!focus&&previous&&route===null)route=previous;
       app.lab.sound?.player.close();
       if($('challenge-window').open)app.challenges.pause();
       back=returnMuseum;app.pause();filter=topic='all';
@@ -176,7 +194,11 @@
       dialog.showModal();
       // 直达时先只显示文字结果。需要回到目录时才创建推荐图和卡片。
       if(focus){scroll.scrollTop=0;finder.focus();}
-      else {render();dialog.focus();}
+      else {
+        render();
+        if(route!==null)app.routes.show(route);
+        else dialog.focus();
+      }
     }
     function resume(){
       close();
@@ -204,8 +226,14 @@
       if(filter!=='all'||topic!=='all'){filter=topic='all';render();}
       scroll.scrollTop=0;
     };
-    dialog.oncancel=e=>{e.preventDefault();if(finder.active)finder.close();else resume();};
+    dialog.oncancel=e=>{
+      e.preventDefault();
+      if(finder.active)finder.close();
+      else if(app.routes.selected)app.routes.dismiss();
+      else resume();
+    };
     document.addEventListener('keydown',e=>{
+      if(app.routes.key(e))return;
       if(e.key!=='/'||e.repeat||window.OCKeys.blocked(e)||window.OCKeys.editing(e.target)||
           $('museum-window').open||bar.matches?.(':popover-open')||app.lab.modal||app.activeTab)return;
       e.preventDefault();if(dialog.open)finder.focus();else show(false,true);

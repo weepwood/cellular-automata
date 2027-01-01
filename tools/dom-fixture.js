@@ -80,3 +80,21 @@ module.exports=function fixture(html){
   return {noop,ctx,Element,elements,$,handlers,visibilityHandlers,pageHideHandlers,runFrames,
     boardReads:()=>boardReads,localFiles,box};
 };
+
+// 启动测量和路线上下文共用完整首页的最小父子关系。
+module.exports.explore=function explore(html){
+  const scene=module.exports(html),{box,Element,$}=scene;
+  const dialog=$('explore'),scroll=new Element(),feature=new Element();
+  dialog.querySelector=name=>name==='.portal-scroll'?scroll:feature;
+  dialog.querySelectorAll=()=>[];
+  $('ribbon').parentElement=feature;
+  $('lab-name').parentElement=new Element();
+  $('pick-study').append(new Element());
+  box.document.getElementById=id=>id.startsWith('lab-go-')?$('lab-nav').children.find(b=>b.id===id):$(id);
+  box.document.createElementNS=()=>new Element();
+  box.location=box.window.location={hash:'',protocol:'file:'};
+  box.matchMedia=box.window.matchMedia=query=>({matches:/min-width:\s*980px/.test(query),addEventListener(){}});
+  // 不触发异步相交或动画。首屏指标到同步创建目录为止，不包括延迟加载的封面。
+  box.IntersectionObserver=class {observe(){} disconnect(){}};
+  return {...scene,scroll};
+};

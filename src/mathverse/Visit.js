@@ -2,6 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id),canvas=$('stage'),slider=$('range');
   const embedded=window.parent!==window&&window.name==='mathverse';
+  let guidedEntry='';
   const {halls,themes}=M,modal=document.querySelector('dialog'),title=document.querySelector('h1');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const arrows=M.arrowPanel(reduced,embedded);
@@ -95,6 +96,10 @@
   }
   function visit(i,reset=false,draft=null){
     endGesture();
+    if(guidedEntry&&(draft||halls[i].key!=='city')){
+      guidedEntry='';arrows.leaveRoute();
+      window.parent.postMessage('mv:leave-city','*');
+    }
     if(work&&!draft)M.flush?.();
     work=draft;index=i;hall=work?.hall||halls[i];
     if(!work){
@@ -274,6 +279,9 @@
   $('through').onclick=()=>through();
   $('perspective').onclick=()=>{
     endGesture();scene.roam?.cancel();scene.walk=!scene.walk;if(scene.walk&&scene.graph)scene.locate(scene.roam.p);perspective();
+    if(guidedEntry==='city'&&!scene.walk){
+      window.parent.postMessage('mv:city-map','*');
+    }
   };
   $('space').onclick=()=>{
     const other=classic.get(index);
@@ -310,16 +318,20 @@
     $('lab').onclick=e=>{e.preventDefault();parent.postMessage('mv:exit','*');};
     window.addEventListener('message',e=>{
       if(e.source!==parent)return;
-      if(e.data==='mv:pause'){arrows.pause();M.flush?.();suspended=true;keys.clear();endGesture();}
+      if(e.data==='mv:pause'||e.data==='mv:suspend'){
+        if(e.data==='mv:pause'){guidedEntry='';arrows.leaveRoute();}
+        arrows.pause();M.flush?.();suspended=true;keys.clear();endGesture();
+      }
       if(e.data?.type==='mv:lab')M.labTrace=e.data.trace;
       if(e.data==='mv:atlas'){arrows.close();$('atlas').click();}
       if(e.data?.type==='mv:open'){
         const key=e.data.key,i=halls.findIndex(h=>h.key===key);
-        if(key!=='arrow'&&arrows.active)arrows.close();
+        guidedEntry=e.data.guided===true?key:'';
+        if(key!=='arrow'){arrows.leaveRoute();if(arrows.active)arrows.close();}
         if(key==='arrow'){
           if(document.body.classList.contains('immersive'))focusMode(false);
           go(halls.findIndex(h=>h.key==='city'));
-          keys.clear();arrows.open(e.data.variant);
+          keys.clear();arrows.open(e.data.variant,e.data.guided===true);
         }else if(key==='journey'||key==='resume'){
           if(document.body.classList.contains('immersive'))focusMode(false);
           $('journey').click();

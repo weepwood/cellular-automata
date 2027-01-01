@@ -106,6 +106,8 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   before('src/mathverse/Guide.js','src/ui/Explore.js');
   before('src/lab/Catalog.js','src/ui/Finder.js');
   before('src/ui/Finder.js','src/ui/Explore.js');
+  before('src/lab/Routes.js','src/ui/RouteView.js');
+  before('src/ui/RouteView.js','src/ui/Explore.js');
   before('src/ui/Explore.js','src/ui/Museum.js');
   assert.equal(boot.at(-1).src,'src/ui/App.js');
 
@@ -139,6 +141,10 @@ function directory(){
 
 test('直达搜索包含每个实验、展馆、挑战与四个工具，不改变图册顺序或预先求解',()=>{
   const {gallery,all,CA,MV}=directory();
+  for(const route of CA.firstRoutes.list){
+    for(const step of route.steps)assert.ok(all.some(item=>item.id===step.entry),step.entry);
+    assert.ok(catalog.search(all,route.search).length,route.search);
+  }
   assert.equal(gallery.length,30);
   const [topic,include]=catalog.exploreTopics.chance;
   assert.equal(topic,'概率与随机');
