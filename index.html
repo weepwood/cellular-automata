@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.25.2</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.26.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="styles/atlas.css">
   <link rel="stylesheet" href="styles/witness.css">
   <link rel="stylesheet" href="styles/polish.css">
+  <link rel="stylesheet" href="styles/sand.css">
 </head>
 <body>
   <header id="header">
@@ -184,6 +185,16 @@
           <div class="lab-data"><span id="lab-data-b"></span><canvas id="lab-curve-b" aria-label="指标变化"></canvas><button class="plot-open" id="plot-open-b" aria-label="展开群体指标对照" title="指标曲线与轨迹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 14l4-5 4 3 6-7M16 5h4v4"/></svg></button></div>
         </div>
       </div>
+      <section id="sand-ledger" aria-label="沙堆守恒账本" hidden>
+        <div class="sand-head">
+          <button id="sand-toggle" aria-controls="sand-rows" aria-expanded="true">守恒账本</button>
+          <span id="sand-step"></span>
+          <span class="sand-guide">单位为粒 · 点首失或峰值步数回看，短线标出投沙生效步</span>
+          <button id="sand-boundary" title="切换两侧边界并重算到当前步"></button>
+          <button id="sand-challenge">先猜后看 ↗</button>
+        </div>
+        <div id="sand-rows"></div>
+      </section>
       <div id="lab-controls">
         <div class="lab-control-row">
           <div class="lab-param">
@@ -673,6 +684,7 @@
   <script src="src/chaos/Orbits.js"></script>
   <script src="src/chaos/Fields.js"></script>
   <script src="src/fields/Surfaces.js"></script>
+  <script src="src/fields/SandLedger.js"></script>
   <script src="src/fields/FieldView.js"></script>
   <script src="src/lab/Scan.js"></script>
   <script src="src/lab/ScanPanel.js"></script>

@@ -52,7 +52,7 @@
       this.config={b:spec.b,...spec.defaults,...changes};
       const c=this.config;
       check(inRange(c.b,spec));
-      check(Object.keys(c).every(k=>k==='b'||Object.hasOwn(spec.defaults||{},k)));
+      check(Object.keys(c).every(k=>k==='b'||Object.hasOwn(spec.defaults||{},k)||spec.optionalKeys?.includes(k)));
       if (spec.validate) spec.validate(c);
       this.params=[c.a??spec.a,c.b];
       if(spec.field) {

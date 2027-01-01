@@ -100,7 +100,8 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(lab.embeddedMuseum.split(lab.embeddedCovers).length,2);
   assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
   assert.equal(lab.CA.models.size,15);
-  assert.equal(lab.CA.Challenge.cards.length,6);
+  assert.equal(lab.CA.Challenge.cards.length,7);
+  assert.equal(lab.CA.Challenge.create('sand-loss').evaluate().answer,4757);
   assert.equal(lab.CA.Challenge.create('eca-witness','later').evaluate().answer,2);
   assert.doesNotMatch(lab.embeddedMuseum,/mathverse-plan\.html/);
   const museum=load(lab.embeddedMuseum,'mathverse.html');
