@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.26.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.27.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="styles/witness.css">
   <link rel="stylesheet" href="styles/polish.css">
   <link rel="stylesheet" href="styles/sand.css">
+  <link rel="stylesheet" href="styles/scan.css">
 </head>
 <body>
   <header id="header">
@@ -320,10 +321,40 @@
         <button id="scan-start">开始扫描</button><button id="scan-stop">停止</button>
         <button id="scan-csv">导出 CSV</button><button id="scan-image">导出 PNG</button>
       </div>
-      <div id="scan-grid"></div>
+      <div class="scan-row scan-share">
+        <button id="scan-json">导出地图 JSON</button>
+        <button id="scan-import">导入地图</button>
+        <input type="file" id="scan-upload" accept=".json,application/json" aria-label="选择参数地图文件" hidden>
+        <span>把 JSON 发给朋友，在任一实验的参数地图中导入，确认后点「核对全部」。</span>
+      </div>
+      <div id="scan-preview" hidden>
+        <p id="scan-pending" tabindex="-1"></p>
+        <div class="scan-row">
+          <button id="scan-accept">确认载入</button>
+          <button id="scan-guess">先猜最高格</button>
+          <button id="scan-cancel">取消</button>
+        </div>
+      </div>
+      <p id="scan-note" role="status"></p>
+      <div class="scan-scroll" tabindex="0" role="region" aria-label="三行五列的参数地图，窄屏可左右滑动">
+        <div id="scan-grid"></div>
+      </div>
       <div class="scan-row scan-foot">
         <span id="scan-summary"></span><div id="scan-hist"></div>
         <output id="scan-state"></output>
+      </div>
+      <div id="scan-compare" hidden>
+        <div class="scan-row">
+          <strong id="scan-result" role="status"></strong>
+          <button id="scan-find" hidden>定位差异</button>
+          <button id="scan-all">核对全部</button>
+          <button id="scan-one">核对这一格</button>
+          <button id="scan-open">带回实验台 ↗</button>
+          <button id="scan-lock">锁定并核对</button>
+          <button id="scan-skip">跳过预测</button>
+        </div>
+        <p id="scan-detail" aria-live="polite"></p>
+        <p id="scan-verdict" role="status"></p>
       </div>
       <p id="scan-tip"></p>
     </section>
@@ -357,6 +388,7 @@
       <p class="hint">两侧从相同起点运行。修改参数时会暂停，按新规则重新计算到同一步。切换实验会保留进度，刷新前可导出配方。</p>
     </div>
     <div id="lab-storage">
+      <button id="lab-map-files">参数地图 · 导出与复现</button>
       <p id="lab-summary"></p>
       <div class="row"><button id="lab-export" class="accent">导出 JSON</button><button id="lab-save">另存本地</button></div>
       <select id="lab-saved" aria-label="已保存配方"></select>

@@ -99,6 +99,7 @@
       this.witness=CA.mountWitness(this);
       $('atlas-open').onclick=()=>this.dialog('atlas');
       $('scan').onclick=()=>this.dialog('map');
+      $('map-files').onclick=()=>{this.recipes.clear();this.dialog('map');};
       CA.studio.mount(this);
       for(const key of ['a','b'])el('plot-open-'+key).onclick=()=>this.dialog('charts');
       this.chartObserver=new ResizeObserver(()=>{if(this.modal==='charts')CA.diagnostics(this.study);});
@@ -300,6 +301,7 @@
     }
     dialog(name,options) {
       this.app.pause();
+      if(this.modal==='map')this.scan.close();
       // 打开面板时固定已展示的逻辑步，避免保存期间游标漂移。
       if(this.target!=null){this.target=null;this.draw();}
       this.modal=name;
@@ -318,7 +320,7 @@
       if(name==='charts')CA.diagnostics(this.study);
     }
     close() {
-      if(this.modal==='map')this.scan.stop();
+      if(this.modal==='map')this.scan.close();
       this.modal=null;
       this.recipes.clear();
       $('dialog').close();

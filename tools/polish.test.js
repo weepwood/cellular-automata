@@ -43,7 +43,7 @@ for(const id of CA.catalog.labOrder){
   });
 }
 
-test('15 个参数地图逐格回读，每个 CSV 样本的指标等于配方在目标步的 B 侧读数',()=>{
+test('15 个参数地图 JSON 往返与复算，每个 CSV 样本的指标等于配方在目标步的 B 侧读数',()=>{
   let total=0;
   for(const id of CA.catalog.labOrder){
     const source=new CA.Study(id);
@@ -52,6 +52,12 @@ test('15 个参数地图逐格回读，每个 CSV 样本的指标等于配方在
     scan.start();
     while(scan.running)scan.step(Infinity);
     assert.equal(scan.batch.length,15);
+    const json=scan.export(),restored=CA.Scan.read(json);
+    assert.equal(restored.verify(),true);
+    while(restored.running)restored.step(Infinity);
+    assert.equal(restored.export(),json);
+    assert.equal(restored.checks.length,15);
+    assert.ok(restored.checks.every((c,i)=>c.status==='match'&&c.value===scan.batch[i].value),id);
     const csv=scan.csv().split('\r\n');
     assert.equal(csv.length,16);
     for(const r of scan.batch){

@@ -111,6 +111,7 @@ async function test(page, url) {
   await require('./atlas-flows')(page,url);
   await require('./witness-flows')(page,url);
   await require('./sand-flows')(page,url);
+  await require('./scan-flows')(page,url);
   await require('./museum-flows')(page,url);
 }
 
