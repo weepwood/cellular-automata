@@ -1,0 +1,60 @@
+/* 参数地图保留一行五列，窄屏只滚动表格，行名固定在左侧。 */
+#lab-dialog[data-page=map] { overflow-x:hidden }
+#lab-map .scan-row { flex-wrap:wrap; gap:7px }
+#lab-map .scan-row strong { min-width:0; overflow-wrap:anywhere }
+#lab-map .scan-row button { padding:5px 11px; white-space:normal }
+#lab-map .scan-share { padding:9px 0; border-block:1px solid var(--keyline); margin-bottom:6px }
+.scan-share span { flex:1 1 290px; margin-left:4px; color:var(--secondary); line-height:1.55 }
+#lab-map :is(#scan-json,#scan-accept,#scan-all,#scan-lock) {
+  background:var(--tide); border-color:#376b64; color:var(--side-a)
+}
+#lab-map .scan-row button:enabled:hover { border-color:var(--side-a); color:white }
+#scan-preview,#scan-compare {
+  margin-block:10px; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--keyline)
+}
+#lab-map :is(#scan-preview,#scan-compare) .scan-row { margin:0 }
+#lab-map :is(#scan-pending,#scan-detail,#scan-verdict,#scan-note,#scan-tip) {
+  font-size:13px; line-height:1.55; overflow-wrap:anywhere; margin:6px 0
+}
+#lab-map #scan-pending { margin-top:0 }
+#lab-map :is(#scan-verdict,#scan-note) { color:var(--side-b) }
+#lab-map :is(#scan-verdict,#scan-note):empty { display:none }
+#lab-map #scan-detail { margin-bottom:0; color:var(--paper-white) }
+.scan-scroll { overflow-x:auto; overscroll-behavior-x:contain; padding:4px; margin-inline:-4px }
+#scan-grid { min-width:610px; grid-template-columns:104px repeat(5,minmax(0,1fr)); gap:6px }
+#scan-grid > span { overflow-wrap:anywhere }
+#scan-grid > span:nth-child(6n+1) {
+  position:sticky; left:0; z-index:2; align-self:stretch; display:grid; align-content:center;
+  background:#101b25; padding:4px; font-size:12px; color:var(--secondary); box-shadow:4px 0 #101b25
+}
+#scan-grid button { position:relative; min-width:0; font-variant-numeric:tabular-nums; scroll-margin-left:108px }
+#scan-grid button:disabled { opacity:.8 }
+#scan-grid button[aria-pressed=true] { outline:2px solid var(--side-b); outline-offset:1px }
+#scan-grid button canvas { height:clamp(50px,9vh,110px) }
+#scan-grid button[data-preview=false] canvas { visibility:hidden }
+#scan-grid[data-imported=true] button[data-preview=false][data-state=done] {
+  background:linear-gradient(145deg,rgba(53,183,157,var(--strength,.08)),transparent),#09141d
+}
+#scan-grid small {
+  position:absolute; top:4px; left:5px; padding:2px 5px; border-radius:4px; color:var(--paper-white);
+  background:#07111de6; font:550 12px/1.4 var(--font)
+}
+#scan-grid button[data-preview=false] small { top:calc(50% - 24px); left:50%; transform:translateX(-50%); background:none }
+#scan-grid small:empty { display:none }
+#scan-grid [data-state=match] small { color:var(--side-a) }
+#scan-grid button:is([data-state=mismatch],[data-state=failed]) { border-color:#ff9989 }
+#scan-grid :is([data-state=mismatch],[data-state=failed]) small,#scan-compare[data-alert=true] #scan-result { color:#ffab9e }
+#lab-map .scan-foot { height:auto; min-height:28px; margin-block:8px; gap:8px 18px }
+#scan-summary,#scan-state { white-space:normal; overflow-wrap:anywhere }
+#scan-hist { min-width:150px }
+@media(max-width:700px){
+  #lab-dialog[data-page=map] { width:100%; max-height:96dvh; padding-inline:12px }
+  #lab-map .scan-row { gap:6px }
+  #lab-map .scan-row strong { flex-basis:100% }
+  #lab-map .scan-row button { min-height:38px; padding-inline:8px; flex:1 1 auto }
+  #lab-map .scan-share span { margin-left:0 }
+  #scan-grid { min-width:550px; grid-template-columns:88px repeat(5,minmax(0,1fr)); gap:5px }
+  #scan-grid button span { font-size:12px; padding-inline:1px }
+  #scan-hist { order:3; min-width:100%; height:26px }
+  #lab-map #scan-tip { margin-top:8px }
+}

@@ -56,12 +56,15 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   const before=(a,b)=>assert.ok(order[a]<order[b],`${a} 必须在 ${b} 之前加载`);
   before('src/core/Grid.js','src/core/Automaton.js');
   before('src/rules/registry.js','src/rules/LifeGameRule.js');
-  for(const view of ['ui/Files','ui/Gallery','ui/PlaneView','lab/Recipes','ui/ChallengeView']){
+  for(const view of ['ui/Files','ui/Gallery','ui/PlaneView','lab/Recipes','lab/ScanPanel','ui/ChallengeView']){
     before('src/ui/FileIO.js','src/'+view+'.js');
   }
   for(const view of ['lab/RuleAtlasPanel','ui/WitnessBoard','ui/ChallengeView']){
     before('src/lab/Plots.js','src/'+view+'.js');
   }
+  before('src/lab/Experiments.js','src/lab/Scan.js');
+  before('src/lab/Scan.js','src/lab/ScanPanel.js');
+  before('src/lab/ScanPanel.js','src/lab/LabView.js');
   before('src/lab/Experiments.js','src/fields/History.js');
   before('src/lab/Experiments.js','src/lab/Catalog.js');
   before('src/experiments/Comparison.js','src/lab/RuleAtlas.js');

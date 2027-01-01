@@ -70,6 +70,7 @@
       if(!file)return;
       return this.reader.read(file,text=>{
         const data=JSON.parse(text);
+        if(data?.format==='oc-scan')throw Error('这是参数地图，请点「参数地图 · 导出与复现」后选择「导入地图」。');
         this.review(data?.format==='ca-experiment'?CA.Experiment.unpack(text):CA.Study.read(text));
       },e=>{
         $('note').textContent=e instanceof SyntaxError?'JSON 无法解析，已保留原实验。':e.message;
