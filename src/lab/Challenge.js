@@ -170,6 +170,33 @@
     };
   }
 
+  function witnessVariant(key,b,limit){
+    const a=CA.ruleAtlas.base;
+    return {key,a,b,limit,label:`${a} 与 ${b} · ${limit===1?'首步':'8 步内'}`,
+      summary:`A = ${a}，B = ${b} · ${limit===1?'第 1 步就要出现差异':'第 1 到 8 步中出现过差异即可'}`};
+  }
+
+  function witnessSession(card,variant){
+    const {a,b,limit}=variant;
+    const task=CA.Witness.task(a,b,limit);
+    const {first,count,rows}=task.best;
+    return {
+      ...baseSession(card,variant),task,
+      frame:t=>rows[Math.max(0,Math.min(card.horizon,Math.trunc(t)))],
+      evaluate(){
+        const rule=`邻域 ${first.neighborhood} 让 A 输出 ${first.a}、B 输出 ${first.b}。`;
+        return {
+          answer:count,sampleStep:first.t,answerText:`最少 ${count} 个亮格`,
+          summary:`规则 ${a} 和 ${b} 只在一处不同。${rule}`,
+          explain:limit===1?
+            '首步的输入直接来自种子。要摆出这个邻域，至少需要其中的所有亮格，其余位置全暗就够了。':
+            '相邻两个亮格能在下一行长出 111，第二步就能触发差异。一个亮格只会交替点亮奇数列和偶数列，永远凑不齐 111。空盘也不会变化。',
+          boundary:'这里比较的是九格、固定零边界下的初始亮格数。第一步分歧与允许等待几步，最少用量可能不同。'
+        };
+      }
+    };
+  }
+
   function baseSession(card,variant) {
     return {
       id:card.id,card,variant,horizon:card.horizon,t:0,
@@ -185,6 +212,7 @@
         const error=guess-answer,abs=Math.abs(error),tol=card.tolerance;
         let verdict;
         if(abs===0)verdict='精确命中';
+        else if(card.id==='eca-witness')verdict=error>0?'比最小值多估了 '+abs+' 格':'比最小值少估了 '+abs+' 格';
         else if(abs<=tol)verdict='非常接近';
         else if(abs<=tol*4)verdict='方向有感，数值偏了一点';
         else if(sampleStep===undefined&&answer===0)verdict='你预期它会发生，但这次没有发生';
@@ -253,13 +281,23 @@
         ecaVariant('edge','改动 001 · 第 32 步',88,32),
         ecaVariant('counter','反例 · 改动 111 · 第 32 步',218,32)
       ]
+    },
+    {
+      id:'eca-witness',modelId:'eca',name:'找证人',tag:'一维元胞 · 隐形开关',unit:'格',
+      question:'最少点亮几个格子，才能让两条规则露出差别？',
+      prompt:'两侧共用九格种子，盘外恒为 0。让两侧在规定时限内至少一格不同，这颗种子就是证人。先猜最少的初始亮格数，锁定后亲手构造。',
+      min:0,max:9,step:1,tolerance:0,horizon:CA.Witness.horizon,zeroLabel:'0 = 全暗的种子就能区分两条规则',
+      variants:[
+        witnessVariant('default',218,1),witnessVariant('later',218,8),
+        witnessVariant('gap',122,1),witnessVariant('single',94,1),witnessVariant('empty',91,1)
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
 
   const sessions={
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
-    'lorenz-threshold':lorenzSession,'eca-difference':ecaSession
+    'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession
   };
 
   function create(cardId,variantKey) {

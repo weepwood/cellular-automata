@@ -87,6 +87,7 @@
       for(let i=0;i<grid.children.length;i++)
         grid.children[i].setAttribute('aria-pressed',String(rule===results[start+i]));
       $('title').textContent='B · 规则 '+rule;
+      $('witness').textContent='找证人 · 90 与 '+rule;
       const mirror=atlas.mirror(rule);
       $('mirror').textContent=mirror===rule?'左右对称':'镜像 '+mirror+' ↗';
       $('mirror').disabled=mirror===rule;
@@ -129,13 +130,14 @@
       lab.update({b:selected});
       lab.layout('both');
     };
+    $('witness').onclick=()=>lab.dialog('witness',{a:atlas.base,b:selected});
     $('challenge').onclick=()=>{
       lab.close();
       lab.app.challenges.open('eca-difference');
     };
 
-    return {open(){
-      selected=lab.study.config.b;
+    return {open({rule=lab.study.config.b}={}){
+      selected=rule;
       filter.value='all';
       overlay=false;
       filterRules();
