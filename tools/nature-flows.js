@@ -13,7 +13,7 @@ module.exports=async function nature(page){
   assert.equal(await cards.count(),await page.evaluate(()=>CA.catalog.labOrder.length+1));
   for(const i of [2,3,4,5,1]){
     await paths.nth(i).click();
-    const groups=[[],['fish','birds','fire','traffic','particles'],['snow','dla','sand'],['grid','eca','rd','particles'],['eca','map','sand','traffic'],['lorenz','pendulum','flow','magnet']];
+    const groups=[[],['fish','birds','fire','traffic','particles'],['snow','dla','sand'],['grid','eca','brain','rd','particles'],['eca','brain','map','sand','traffic'],['lorenz','pendulum','flow','magnet']];
     assert.deepEqual(await cards.evaluateAll(a=>a.map(b=>b.dataset.model)),groups[i]);
     assert.equal(await paths.nth(i).getAttribute('aria-pressed'),'true');
   }

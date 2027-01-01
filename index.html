@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.27.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.28.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="styles/polish.css">
   <link rel="stylesheet" href="styles/sand.css">
   <link rel="stylesheet" href="styles/scan.css">
+  <link rel="stylesheet" href="styles/brain.css">
 </head>
 <body>
   <header id="header">
@@ -186,6 +187,17 @@
           <div class="lab-data"><span id="lab-data-b"></span><canvas id="lab-curve-b" aria-label="指标变化"></canvas><button class="plot-open" id="plot-open-b" aria-label="展开群体指标对照" title="指标曲线与轨迹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 14l4-5 4 3 6-7M16 5h4v4"/></svg></button></div>
         </div>
       </div>
+      <section id="brain-tools" aria-label="三态图例与画笔" hidden>
+        <select id="brain-pattern" aria-label="更换起点，清除画笔并回到第 0 步" title="更换起点会清除画笔，回到第 0 步"></select>
+        <div id="brain-pens" role="group" aria-label="选中状态后点按或拖绘">
+          <button id="brain-on" title="画开格">开</button>
+          <button id="brain-dying" title="画濒死格，下一步必关">濒死 · 不应期</button>
+          <button id="brain-off" title="画关格，擦除当前位置">关</button>
+        </div>
+        <span id="brain-rule">开 → 濒死 → 关 · 只数八邻中的开格</span>
+        <button id="brain-boundary" title="切换两侧的环绕或固定边界"></button>
+        <button id="brain-challenge">先猜后看 ↗</button>
+      </section>
       <section id="sand-ledger" aria-label="沙堆守恒账本" hidden>
         <div class="sand-head">
           <button id="sand-toggle" aria-controls="sand-rows" aria-expanded="true">守恒账本</button>
@@ -698,6 +710,8 @@
   <script src="src/lab/Diagnostics.js"></script>
   <script src="src/lab/FlockControls.js"></script>
   <script src="src/fields/History.js"></script>
+  <script src="src/fields/Brain.js"></script>
+  <script src="src/fields/BrainView.js"></script>
   <script src="src/fields/Crystal.js"></script>
   <script src="src/fields/Aggregation.js"></script>
   <script src="src/fields/Diffusion.js"></script>

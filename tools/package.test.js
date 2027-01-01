@@ -99,9 +99,14 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(main.split(encoded).length,2,'单文件只保存一次封面代码');
   assert.equal(lab.embeddedMuseum.split(lab.embeddedCovers).length,2);
   assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
-  assert.equal(lab.CA.models.size,15);
-  assert.equal(lab.CA.Challenge.cards.length,7);
+  assert.equal(lab.CA.models.size,16);
+  assert.equal(lab.CA.Challenge.cards.length,8);
   assert.equal(lab.CA.Challenge.create('sand-loss').evaluate().answer,4757);
+  const brain=lab.CA.Challenge.create('brain-wave');
+  assert.equal(brain.evaluate().answer,28);
+  const replay=lab.CA.Study.read(brain.recipe);
+  replay.study.seek(replay.step);
+  assert.deepEqual(replay.study.history.current[1].cells,brain.frame(8).cells);
   const source=new lab.CA.Study('eca');
   source.seek(9);
   const scan=new lab.CA.Scan(source);

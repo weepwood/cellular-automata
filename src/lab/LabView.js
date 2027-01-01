@@ -48,15 +48,18 @@
       }
       $('nav').onkeydown=e=>{
         const popup=$('nav').hasAttribute('popover');
-        const step={ArrowLeft:-1,ArrowRight:1};
-        if(popup)Object.assign(step,{ArrowUp:-4,ArrowDown:4});
+        const cols=4,step={ArrowLeft:-1,ArrowRight:1};
+        if(popup)Object.assign(step,{ArrowUp:-cols,ArrowDown:cols});
         if(e.metaKey||e.ctrlKey||e.altKey||!(e.key in step||e.key==='Home'||e.key==='End'))return;
         const buttons=[...this.selections.values()].filter(b=>b.clientWidth);
         if(popup)buttons.unshift($('home'));
         const i=buttons.indexOf(e.target);
         if(i<0)return;
         e.preventDefault();e.stopPropagation();
-        const j=e.key==='Home'?0:e.key==='End'?buttons.length-1:i+step[e.key];
+        let j=e.key==='Home'?0:e.key==='End'?buttons.length-1:i+step[e.key];
+        // 四列菜单的最后一行可能未填满，上下循环始终留在同一列。
+        if(e.key==='ArrowDown'&&j>=buttons.length)j=i%cols;
+        if(e.key==='ArrowUp'&&j<0)j=i+cols*Math.floor((buttons.length-1-i)/cols);
         buttons[(j+buttons.length)%buttons.length].focus();
       };
       $('home').onclick=()=>{if(this.active)this.leave();};

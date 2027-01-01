@@ -37,7 +37,10 @@ function measure(entry,index){
   const parsed=performance.now();
   for(const script of compiled)script.runInContext(context);
   const end=performance.now();
-  if(!globals.ready||globals.window.CA.models.size!==15||globals.window.MV.halls.length!==12)
+  // 同一轮可以包含旧版站点，每份产物按自己的实验目录检查脚本是否注册完整。
+  const {CA,MV}=globals.window,order=CA?.studio?.order;
+  if(!globals.ready||!order?.length||CA.models.size!==order.length||
+    !order.every(id=>CA.models.has(id))||MV.halls.length!==12)
     throw Error('启动脚本未正常注册');
   return {compile:parsed-start,execute:end-parsed,total:end-start};
 }

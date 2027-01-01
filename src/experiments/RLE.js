@@ -56,10 +56,11 @@
   }
 
   function encode(auto) {
-    check(auto.rule instanceof CA.LifeGameRule, 'RLE 只支持二值生命类规则，请用 JSON 保存蚂蚁。');
+    check(auto.rule instanceof CA.LifeGameRule, 'RLE 只支持二值生命类规则，其他模型请用 JSON 保存。');
     const {grid} = auto;
     let x0 = grid.width, y0 = grid.height, x1 = -1, y1 = -1;
     grid.data.forEach((v,i) => {
+      check(v===0||v===1,'RLE 不支持多态格值，请用 JSON 保存。');
       if (!v) return;
       const x = i % grid.width, y = Math.floor(i/grid.width);
       x0 = Math.min(x0,x); x1 = Math.max(x1,x);

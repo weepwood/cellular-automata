@@ -10,8 +10,8 @@
       $('probe').onclick=()=>this.mode(false);
       $('seed').onclick=()=>this.mode(true);
       $('undo').onclick=()=>{
-        const events=lab.study.config.events;
-        lab.update({events:events.filter(e=>e.at!==events[events.length-1].at)});
+        const {id,config:{events}}=lab.study;
+        lab.update({events:id==='brain'?events.slice(0,-1):events.filter(e=>e.at!==events[events.length-1].at)});
       };
       $('origin').onclick=()=>{
         const list=lab.study.spec.starts||(lab.study.id==='rd'?['scatter','center','empty']:lab.study.id==='snow'?['single','pair','empty']:['single','pair','bar']);
@@ -31,7 +31,11 @@
         s.config={...c,brush:next([1,2,3,4,5],c.brush),events:c.events.map(e=>({r:c.brush,...e}))};
         lab.draw();
       };
-      $('random').onclick=()=>lab.update({seed:(lab.study.config.seed+1)>>>0});
+      $('random').onclick=()=>{
+        const seed=(lab.study.config.seed+1)>>>0;
+        if(lab.study.id==='brain')this.brain.seed('random',seed);
+        else lab.update({seed});
+      };
       $('picture').onclick=()=>this.picture();
       $('minus').onclick=()=>this.zoom(.8);
       $('plus').onclick=()=>this.zoom(1.25);
@@ -63,6 +67,10 @@
       const {study:s}=this.lab;
       const on=!!s.spec.field;
       el('lab').classList.toggle('in-field',on);
+      el('lab').classList.toggle('brain-lab',s.id==='brain');
+      el('brain-tools').hidden=s.id!=='brain';
+      $('origin').hidden=s.id==='brain';
+      if(s.id==='brain')this.brain??=new CA.brainView.Controls(this);
       el('lab').classList.toggle('sand-lab',s.id==='sand');
       el('sand-ledger').hidden=s.id!=='sand';
       if(s.id==='sand')this.ledger??=new CA.SandLedger(this.lab);
@@ -131,6 +139,24 @@
       const pos=e=>c.fieldProjection.world(...xy(e));
       let down=null;
       const stroke=e=>{
+        if(this.lab.study.id==='brain'){
+          // 按经过的有效格去重。反复描同一格或移出画布不能耗掉后半笔的额度。
+          const {size,valid}=this.lab.study.spec;
+          const [x,y]=pos(e),[u,v]=down.last??down.points[0];
+          down.last=[x,y];
+          down.seen??=new Set(valid(u,v)?[v*size+u]:[]);
+          const dx=x-u,dy=y-v,wide=Math.abs(dx)>=Math.abs(dy);
+          // 长轴每步恰好走一格，跳过整段在盘外的采样。
+          const start=wide?u:v,delta=wide?dx:dy,steps=Math.abs(delta);
+          const enter=delta>0?-start:start-size+1,end=Math.min(steps,enter+size-1);
+          for(let j=Math.max(1,enter);j<=end;j++){
+            const col=Math.round(u+dx*j/steps),row=Math.round(v+dy*j/steps),i=row*size+col;
+            if(!valid(col,row)||down.seen.has(i))continue;
+            down.seen.add(i);
+            down.points.push([col,row]);
+          }
+          return;
+        }
         if(this.lab.study.id!=='rd'||down.points.length>=48)return;
         const p=xy(e),a=down.prev,proj=c.fieldProjection;
         const steps=Math.floor(Math.hypot(p[0]-a[0],p[1]-a[1])/(proj.z*this.lab.study.config.brush));
@@ -147,6 +173,9 @@
         if(!this.active||e.button!==0)return;
         if(!e.isPrimary){down=null;return;}
         if(!c.fieldProjection)return;
+        if(this.v.seed&&this.lab.study.id==='brain'){
+          this.lab.app.pause();this.lab.target=null;
+        }
         c.setPointerCapture(e.pointerId);
         down={id:e.pointerId,study:this.lab.study,spin:this.lab.study.id==='lorenz'&&this.v.layer!==2&&!e.shiftKey,
           yaw:this.v.yaw??-.27,pitch:this.v.pitch??.16,prev:xy(e),p:xy(e),x:this.v.x,y:this.v.y,drag:false,points:[pos(e)],view:this.v};
@@ -174,6 +203,7 @@
       c.addEventListener('lostpointercapture',cancel);
       c.addEventListener('pointerup',e=>{
         if(!current(e))return;
+        if(this.v.seed&&this.lab.study.id==='brain')stroke(e);
         const start=down;down=null;
         if(this.v.seed)this.tap(start.points);
         else if(!start.drag)this.tap([pos(e)]);
@@ -199,6 +229,10 @@
       if(!points.length){this.v.pick=null;l.note='请在有效范围内操作';}
       else if(s.id==='snow'&&this.v.layer===3)l.note='切回平面图层可探测格值';
       else if(!this.v.seed)this.v.pick=points[0];
+      else if(s.id==='brain'){
+        try{CA.brain.paint(s,points,this.v.pen??CA.brain.ON);}
+        catch{l.note='画笔最多记录 128 笔、4096 格，请撤回后再试。';}
+      }
       else if(s.t===s.spec.limit)l.note='已到终点，请先回看';
       else{
         // at=t 在 t → t+1 才生效。回到 t 后重新落笔时，旧的这一笔仍属于未来。
@@ -207,10 +241,8 @@
         else{
           for(const [x,y] of points)events.push(s.id==='rd'?{at:s.t,x,y,r:s.config.brush}:{at:s.t,x,y});
           // 原历史前缀有效。切断同一游标之后的检查点再继续。
-          const h=s.history;
           s.config={...s.config,events};
-          for(const t of h.marks.keys())if(t>s.t)h.marks.delete(t);
-          for(const row of s.frames)row.length=s.t+1;
+          s.history.truncate();
           l.advance();
         }
       }
@@ -219,6 +251,7 @@
     draw(){
       const lab=this.lab,s=lab.study,c=s.config,v=this.v;
       if(s.id==='sand')this.ledger.draw(s);
+      if(s.id==='brain')this.brain.draw(c,v);
       pressed($('probe'),!v.seed);pressed($('seed'),v.seed);
       [...$('layers').children].forEach((b,i)=>pressed(b,i===v.layer));
       $('fit').textContent=Math.round(100*v.zoom)+'%';
@@ -226,7 +259,8 @@
       $('random').hidden=(s.spec.chaos&&!s.spec.random)||s.id==='snow'||(s.id==='sand'&&c.start!=='rough');
       $('origin').textContent=(s.spec.labels?.[c.start]||{flat:'平底',rough:'随机底',apart:'随机相位',together:'同相起点',scatter:'散布',center:'中心',single:'单核',pair:'双核',bar:'线核',empty:'空场'}[c.start])+' ↻';
       $('stage').textContent=({'':'恒定供给',rich:'60 步后增供',poor:'60 步后减供'}[c.stage]||'')+' ↻';
-      $('random').textContent='种子 '+c.seed+' ↻';
+      $('random').textContent=s.id==='brain'?'随机播种 ↻':'种子 '+c.seed+' ↻';
+      $('random').title=s.id==='brain'?'当前种子 '+c.seed+'，换种子会清除画笔，回到第 0 步':'';
       $('match').textContent=this.match?'同步时间':'近等面积';
       $('undo').hidden=!c.events.length;
       const hint=el('lab-hint');

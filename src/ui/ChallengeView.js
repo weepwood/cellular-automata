@@ -87,13 +87,13 @@
       setHidden(canvas,construct&&locked);
       setHidden($('challenge-witness'),!construct||!locked);
       setHidden($('challenge-transport'),construct);
-      const sand=cardId==='sand-loss';
-      setHidden($('challenge-open-model'),(construct||sand)&&!locked);
+      setHidden($('challenge-open-model'),(construct||!!session.recipe)&&!locked);
       setText('challenge-lock',construct?'锁定预测并动手构造':'锁定预测并揭晓');
       setText('challenge-blind',construct?'答案已遮住。锁定后在九格棋盘上点选种子，找到最小证人或摆出演示解后再核对预测。':blindText);
       setText('challenge-transport-note',construct?'':transportNote);
       const reproduce=locked&&cardId==='eca-difference';
-      setText('challenge-open-model',sand?'替换沙堆并复现第 8 步 ↗':construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
+      const replayName=cardId==='sand-loss'?'沙堆':'三态元胞';
+      setText('challenge-open-model',session.recipe?`替换${replayName}并复现第 ${session.horizon} 步 ↗`:construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
       const cv=session.card.variants,vi=cv.findIndex(v=>v.key===session.variant.key);
       $('challenge-counter').textContent='换一组：'+cv[(vi+1)%cv.length].label;
       $('challenge-replay').disabled=!locked||construct;
@@ -126,6 +126,7 @@
 
     function liveMetricText(){
       const t=session.t,f=session.frame(t);
+      if(session.id==='brain-wave')return `B 第 ${t} 步 · 开 ${f.on} 格 · 濒死 ${f.dying} 格 · 出生邻数 ${session.variant.b}`;
       if(session.id==='life-split')return `第 ${t} 代：A 活格 ${f.popA}，B 活格 ${f.popB}，不同格数 ${f.diff}`;
       if(session.id==='pendulum-split')return `${t} 步（${(t*.04).toFixed(2)} 秒）：当前末端间距 ${f.distance.toFixed(3)} m`;
       if(session.id==='fish-order')return `${t} 步：A 侧 P=${f.a.P.toFixed(3)}、M=${f.a.M.toFixed(3)}；B 侧 P=${f.b.P.toFixed(3)}、M=${f.b.M.toFixed(3)}`;
@@ -312,7 +313,7 @@
     };
     $('challenge-open-model').onclick=()=>{
       const modelId=session.card.modelId;
-      if(cardId==='sand-loss'&&!locked)return;
+      if(session.recipe&&!locked)return;
       close();
       if(modelId){
         if(!app.lab.active||app.lab.study?.id!==modelId)app.lab.open(modelId);
@@ -322,10 +323,10 @@
         }else if(locked&&cardId==='eca-difference'){
           app.lab.install(new CA.Study('eca',{b:session.variant.b}),session.variant.at);
           app.lab.layout('both');
-        }else if(cardId==='sand-loss'){
+        }else if(session.recipe){
           const {study,step}=CA.Study.read(session.recipe);
           app.lab.install(study,step);
-          app.lab.fields.ledger.expand(true);
+          if(cardId==='sand-loss')app.lab.fields.ledger.expand(true);
           app.lab.layout(app.lab.narrow.matches?'b':'both');
         }
       }
@@ -525,6 +526,24 @@
       label(locked?'本步流失 '+f.stepLost+' 粒':'共流失多少粒？',501,542);
     }
 
+    function drawBrain(ctx){
+      const {t,variant}=session,f=session.frame(t),size=CA.models.get('brain').size;
+      const text=(value,x,y,color='#e7f0f7',px=29)=>{
+        ctx.fillStyle=color;ctx.font='600 '+px+'px system-ui,sans-serif';ctx.fillText(value,x,y);
+      };
+      text('B · '+CA.models.get('brain').labels[variant.start],34,46,INKS[1],33);
+      CA.brainView.grid(ctx,f,{size,x:34,y:68,z:23,offset:(size-21)/2,count:21});
+      text('中央 21 × 21 格',34,587,'#bed1e3',24);
+      text('出生条件',565,88,'#9db3c7',25);
+      text('恰好 '+variant.b+' 个开邻',565,140);
+      text('开 → 濒死 → 关',565,205,'#dae5f4');
+      text('紫框有一步不应期',565,248,'#c6adff',26);
+      text(locked?'第 '+t+' 步':'第 8 步预测',565,340,'#9db3c7',27);
+      text(locked?f.on+' 个开格':'？ 个开格',565,420,'#6ff2ce',53);
+      text(locked?f.dying+' 个濒死格':'只数实心青格',565,483,'#c6adff',31);
+      text(locked?'拖动时间轴逐步看':'锁定预测后揭晓',565,550,'#bed1e3',25);
+    }
+
     function drawWitness(ctx){
       const {a,b,limit}=session.variant;
       ctx.textAlign='center';
@@ -553,6 +572,7 @@
       else if(session.id==='fish-order')drawFish(ctx);
       else if(session.id==='eca-difference')drawEca(ctx);
       else if(session.id==='sand-loss')drawSand(ctx);
+      else if(session.id==='brain-wave')drawBrain(ctx);
       else if(isWitness())drawWitness(ctx);
       else drawLorenz(ctx);
     }

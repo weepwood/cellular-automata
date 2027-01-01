@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
-for(const file of ['experiments/Comparison','lab/Experiments','fields/History','fields/Sand','fields/Diffusion','fields/FieldView'])
+for(const file of ['experiments/Comparison','lab/Experiments','fields/History','fields/Sand','fields/Brain','fields/Diffusion','fields/FieldView'])
   require('../src/'+file);
 const {Study,FieldView}=window.CA;
 
@@ -120,4 +120,51 @@ test('鼠标取样、触笔平移、旋转和键盘操作独立，切换或重�
   rot.send('pointerdown');rot.send('pointermove',54);rot.send('pointerup',54);
   assert.equal(rot.view.v.yaw,-.27+50*.008);
   assert.equal(rot.view.v.pick,null);
+});
+
+test('三态拖绘时反复经过同一排不会耗尽格数上限或截断笔尾',()=>{
+  const {send,lab}=gestures('brain');
+  send('pointerdown',0);
+  for(let i=0;i<40;i++){
+    send('pointermove',64);
+    send('pointermove',0);
+  }
+  send('pointerup',0,{clientY:24});
+  const line=Array.from({length:65},(_,x)=>18*65+x);
+  assert.deepEqual(lab.study.config.events,[{at:0,state:1,cells:[...line,19*65]}]);
+  send('pointerdown',5,{clientY:10005});
+  send('pointerup',5,{clientY:-9995});
+  assert.deepEqual(lab.study.config.events[1].cells,Array.from({length:65},(_,i)=>(64-i)*65+5));
+});
+
+test('三态触摸画笔在当前帧连线，同步落到双侧，多次点按可逐笔撤回',()=>{
+  const {send,lab,view,nodes}=gestures('brain');
+  lab.study.seek(16);
+  for(const cancel of ['pointercancel','lostpointercapture','blur','pointerdown']){
+    send('pointerdown');send('pointermove',14);
+    send(cancel,14,cancel==='pointerdown'?{isPrimary:false,pointerId:11}:{});
+    send('pointerup',20);
+    assert.equal(lab.study.config.events.length,0,cancel);
+  }
+  send('pointerdown');send('pointermove',10);send('pointerup',14);
+  const line=Array.from({length:11},(_,i)=>18*65+4+i);
+  assert.deepEqual(lab.study.config.events,[{at:16,state:1,cells:line}]);
+  assert.equal(lab.study.t,16);
+  for(const frame of lab.study.history.current)assert.ok(line.every(i=>frame.cells[i]===1));
+  view.v.pen=2;
+  send('pointerdown',8);send('pointerup',8);
+  view.v.pen=0;
+  send('pointerdown',8);send('pointerup',8);
+  for(const expected of [0,2,1]){
+    assert.equal(lab.study.t,16);
+    for(const frame of lab.study.history.current)assert.equal(frame.cells[line[4]],expected);
+    nodes.get('field-undo').onclick();
+  }
+  assert.equal(lab.study.config.events.length,0);
+  const original=new Study('brain');original.seek(16);
+  assert.deepEqual(lab.study.history.current,original.history.current);
+  send('keydown',0,{code:'KeyD',key:'d'});
+  view.v.pen=2;
+  send('keydown',0,{code:'Enter',key:'Enter'});
+  assert.deepEqual(lab.study.config.events,[{at:16,state:2,cells:[32*65+33]}]);
 });
