@@ -40,7 +40,7 @@ async function test(page, url) {
     await page.waitForSelector('#museum-window',{state:'hidden'});
     await page.click('#open-lab');
     await page.click('#lab-challenge');
-    assert.equal(await page.locator('#challenge-tabs button').count(),9);
+    assert.equal(await page.locator('#challenge-tabs button').count(),10);
     await page.click('#challenge-tab-sand-loss');
     assert.equal(await page.textContent('#challenge-heading'),'雪崩去了哪里');
     assert.equal(await page.textContent('#challenge-live-metric'),'');
@@ -114,6 +114,7 @@ async function test(page, url) {
   await require('./scan-flows')(page,url);
   await require('./brain-flows')(page,url);
   await require('./fire-flows')(page,url);
+  await require('./arrow-flows')(page,url);
   await require('./museum-flows')(page,url);
 }
 

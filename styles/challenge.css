@@ -72,3 +72,14 @@
   #challenge-tabs{order:3;flex-basis:100%}
   #challenge-canvas{max-height:none}
 }
+/* 保持等比例，俯瞰图与罗盘的角度应和实测相同。 */
+#challenge-canvas.arrow-diagram { flex:none; min-height:0; max-height:none; aspect-ratio:8/5; height:auto }
+#challenge-direction { display:flex; gap:6px; margin:10px 0 }
+#challenge-window #challenge-direction button { flex:1; padding:5px 3px; font-size:14px; min-height:42px; touch-action:manipulation }
+#challenge-window #challenge-direction [aria-pressed=true] { background:#173e39; color:var(--sea); border-color:var(--sea) }
+@media(max-width:520px){
+  #challenge-window:has(.arrow-diagram) :is(.challenge-panel,.challenge-stage) { padding:14px 12px }
+  #challenge-window:has(.arrow-diagram) .challenge-transport { flex-wrap:wrap; gap:8px }
+  #challenge-window:has(.arrow-diagram) #challenge-clock { min-width:110px }
+  #challenge-window:has(.arrow-diagram) .challenge-actions-row { gap:8px }
+}

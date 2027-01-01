@@ -23,7 +23,7 @@ function pack(lab='index.html',planner=false,source=root,workbench='index.html')
     return html.replace(/<article>[\s\S]*?<\/article>/,()=>'<article>'+doc+'</article>')
       .replace('href="mathverse.html"',()=>'href="'+lab+'"');
   }
-  return html.replace('href="index.html#grid"',()=> 'href="'+lab+'#grid"');
+  return html.replaceAll('href="index.html#','href="'+lab+'#');
 }
 if(require.main===module){
   const [, ,out,lab,planner]=process.argv;

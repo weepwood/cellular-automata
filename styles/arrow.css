@@ -1,0 +1,90 @@
+/* 双曲城市内的俯瞰图独占一个对话框，关闭后继续原来的漫游。 */
+#arrow-launch {
+  pointer-events:auto; color:#d7fff4; background:#153e3a; border-color:#528d82;
+  font-weight:600; padding-inline:10px
+}
+#arrow-window {
+  --edge:#2e495c; width:min(1160px,96vw); max-width:100vw; max-height:95dvh;
+  padding:0; border:1px solid #39526b; border-radius:18px; color:#e9f6ff;
+  background:#0b1825; overflow:auto; overscroll-behavior:contain;
+  font-variant-numeric:tabular-nums
+}
+#arrow-window::backdrop { background:#020912cf }
+#arrow-window :is(button,a) {
+  border:1px solid var(--edge); background:#112537; min-height:40px; color:#cce2f1;
+  padding:6px 10px; font-size:14px; border-radius:8px; touch-action:manipulation
+}
+#arrow-window :is(button,a):enabled:hover,#arrow-window a:hover { border-color:var(--mint) }
+#arrow-window button[aria-pressed=true] { background:#183d3a; border-color:#4b9080; color:#a2fce0 }
+#arrow-window button:disabled { opacity:.48; cursor:default }
+.arrow-head,.arrow-key,.arrow-time,.arrow-row,.arrow-transport,.arrow-turn,#arrow-window label {
+  display:flex; align-items:center; gap:8px; min-width:0
+}
+.arrow-head { justify-content:space-between; padding:14px 22px; border-bottom:1px solid var(--edge) }
+.arrow-head small { color:var(--mint); font-size:12px; letter-spacing:.08em }
+#arrow-title { font-size:24px; margin:2px 0 0; line-height:1.3 }
+.arrow-grid { display:grid; grid-template-columns:minmax(0,1fr) 352px }
+.arrow-stage { min-width:0; padding:14px 20px 20px; display:flex; flex-direction:column }
+.arrow-key { margin-bottom:10px; color:var(--gold); flex-wrap:wrap; font-size:13px }
+.arrow-key span:nth-child(2) { color:var(--mint) }
+#arrow-route { margin-left:auto; color:#c3d4e4 }
+#arrow-map {
+  flex:1 0 auto; width:100%; height:clamp(345px,50dvh,620px); min-height:0;
+  border-radius:10px; background:#11273b; touch-action:none; cursor:move; display:block
+}
+.arrow-time { margin:9px 0; font-size:13px; color:#b6cde1 }
+#arrow-leg { min-width:84px }
+#arrow-progress { min-width:42px; text-align:right }
+#arrow-window input[type=range] { flex:1; width:0; min-width:32px; height:32px; margin:0; accent-color:var(--mint) }
+.arrow-transport button,.arrow-row button { flex:1 }
+#arrow-window #arrow-run { background:var(--mint); border-color:var(--mint); font-weight:650; color:#062a27 }
+.arrow-controls { padding:18px; border-left:1px solid var(--edge); min-width:0 }
+.arrow-result { background:#132839; border:1px solid var(--edge); padding:10px 12px; border-radius:10px; margin-bottom:14px }
+.arrow-turn { justify-content:space-between; color:#c5d8e6; font-size:14px }
+#arrow-angle { font-size:30px; font-weight:600; color:var(--mint); line-height:1.4 }
+.arrow-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; color:#aec3d6; font-size:13px; margin-block:9px }
+#arrow-window .arrow-stats b { display:block; font-size:16px; color:#e9f3fe; font-weight:500 }
+#arrow-window #arrow-defect { color:var(--gold) }
+#arrow-window p { font-size:13px; line-height:1.65; margin:8px 0 0 }
+#arrow-window #arrow-result { margin:0; min-height:1.65em; color:var(--mint) }
+.arrow-row { margin-bottom:8px }
+#arrow-window label { color:#c5dbe9; gap:13px; font-size:14px }
+#arrow-window output { text-align:right; width:32px; color:var(--mint) }
+#arrow-window #arrow-formula { color:var(--gold) }
+#arrow-window #arrow-challenge { margin-top:14px; color:var(--gold); border-color:#7b573b; background:#322922 }
+@media(max-width:940px){
+  #arrow-window { width:100vw; max-height:100dvh; border-radius:0; border:0 }
+  .arrow-head { padding:10px 14px }
+  .arrow-grid { grid-template-columns:minmax(0,1fr) 316px }
+  .arrow-stage,.arrow-controls { padding:12px }
+  #arrow-window :is(button,a) { padding-inline:7px; font-size:13px }
+  .arrow-transport { gap:5px; flex-wrap:wrap }
+}
+@media(max-width:740px){
+  .caption:has(#arrow-launch:not([hidden])) { max-width:calc(100% - 32px); left:16px }
+  #arrow-launch:not([hidden]) ~ button,#arrow-launch { padding-inline:6px; font-size:12px }
+  .hall-actions:has(#arrow-launch:not([hidden])) { flex-wrap:wrap; gap:4px }
+  #arrow-window { height:100dvh; padding-bottom:env(safe-area-inset-bottom) }
+  .arrow-grid { display:block }
+  #arrow-title { font-size:20px }
+  .arrow-head { position:sticky; top:0; z-index:2; background:#0b1825 }
+  .arrow-stage { padding:10px 12px 6px }
+  #arrow-map { height:clamp(240px,37dvh,420px); flex:none }
+  .arrow-key { font-size:12px; gap:5px; margin-bottom:6px }
+  .arrow-time { margin:3px 0 }
+  .arrow-controls { border:0; padding-top:4px }
+  .arrow-result { margin-bottom:10px; padding:6px 12px }
+  .arrow-stats { margin-block:4px }
+  #arrow-angle { font-size:25px }
+  #arrow-window .arrow-transport button { font-size:13px; padding-inline:4px }
+  #arrow-window .arrow-transport button:only-child { width:100% }
+}
+@media(max-height:470px) and (min-width:601px){
+  .arrow-grid { display:grid; grid-template-columns:minmax(0,1fr) 288px }
+  .arrow-head { padding:5px 12px }
+  .arrow-head small { display:none }
+  #arrow-map { flex:none; height:max(168px,calc(100dvh - 205px)) }
+  .arrow-stage { position:sticky; top:51px; align-self:start; padding:8px }
+  .arrow-time { margin:2px 0 }
+  #arrow-window .arrow-transport button { padding-inline:4px }
+}

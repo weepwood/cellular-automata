@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry','rules/LifeGameRule',
   'templates/library','experiments/Comparison','lab/Experiments','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems',
-  'fields/History','fields/Sand','fields/Brain','fields/Fireflies','fields/FireBeats','lab/Challenge'])require('../src/'+file);
+  'fields/History','fields/Sand','fields/Brain','fields/Fireflies','fields/FireBeats','mathverse/Core','mathverse/Transport','lab/Challenge'])require('../src/'+file);
 const C=window.CA.Challenge;
 
 test('全部挑战卡与反例变体的真值精确可复现，盲测状态不改变模型读数',()=>{
@@ -16,7 +16,8 @@ test('全部挑战卡与反例变体的真值精确可复现，盲测状态不�
     'eca-witness':{default:3,later:2,gap:2,single:1,empty:0},
     'sand-loss':{default:4757,counter:0,inward:0,closer:7597},
     'brain-wave':{default:28,counter:0,glider:2,one:12},
-    'fire-sync':{default:56,counter:0,coupled:15,strong:6}
+    'fire-sync':{default:56,counter:0,coupled:15,strong:6},
+    'arrow-turn':{default:-34,reverse:34,counter:0,square:-53,high:-15,back:0}
   };
   assert.deepEqual(C.cards.map(c=>c.id),Object.keys(expected));
   for(const card of C.cards){
@@ -239,4 +240,30 @@ test('规则分歧默认题保持原五格斜角种子，图库的 R 五连格�
   assert.deepEqual(left.grid.data,right.grid.data);
   left.step();right.step();
   assert.notDeepEqual(left.grid.data,right.grid.data);
+});
+
+test('沿路带回一支箭按有符号整度判分，接力保留负值和零，复现固定终点',()=>{
+  const id='arrow-turn';
+  assert.equal(C.cards[9].id,id);
+  for(const v of C.cards[9].variants){
+    const s=C.create(id,v.key),angle=s.frame(s.horizon).angle,answer=s.evaluate().answer;
+    assert.equal(s.frame(0).angle,0);
+    assert.equal(Math.round(angle*180/Math.PI),answer);
+    assert.equal(s.revealStep(),120);
+    assert.equal(s.score(0).error,0-answer);
+    assert.ok(s.score(answer).text.includes('按 '+(answer>0?'+':'')+answer+'° 判分'));
+    if(answer)assert.match(s.score(-answer).verdict,/方向相反/);
+    else assert.match(s.score(10).verdict,/方向不变/);
+    for(const guess of [-180,-34,0,34,180]){
+      const data={cardId:id,variantKey:v.key,senderGuess:guess,note:'先猜转角'};
+      const json=C.serialize(data);
+      assert.deepEqual(C.read(json),data);
+      assert.deepEqual(Object.keys(JSON.parse(json)).sort(),['card','format','guess','note','variant','version']);
+    }
+    for(const guess of [-181,181,-.5,NaN,'-34']){
+      assert.throws(()=>s.score(guess));
+      assert.throws(()=>C.serialize({cardId:id,variantKey:v.key,senderGuess:guess}));
+    }
+  }
+  assert.throws(()=>C.create(id,'unknown'));
 });

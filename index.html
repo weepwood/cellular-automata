@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.29.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.30.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -476,6 +476,11 @@
         </div>
         <form id="challenge-predict-form">
           <label for="challenge-guess">你的预测（<span id="challenge-unit"></span>）</label>
+          <div id="challenge-direction" role="group" aria-label="预测转角方向" hidden>
+            <button type="button" id="challenge-cw">顺时针 −</button>
+            <button type="button" id="challenge-still">不转 0</button>
+            <button type="button" id="challenge-ccw">逆时针 +</button>
+          </div>
           <div class="challenge-guess-row">
             <input id="challenge-guess" type="range" min="0" max="12" value="6" step="1" aria-label="预测滑块">
             <input id="challenge-guess-number" type="number" min="0" max="12" value="6" step="1" aria-label="预测数值">
@@ -772,6 +777,8 @@
   <script src="src/ui/PlaneView.js"></script>
   <script src="src/mathverse/Core.js"></script>
   <script src="src/mathverse/Guide.js"></script>
+  <script src="src/mathverse/Transport.js"></script>
+  <script src="src/mathverse/ArrowDiagram.js"></script>
   <script src="src/mathverse/Drafts.js"></script>
   <script src="src/ui/Marks.js"></script>
   <script src="src/ui/Skyline.js"></script>

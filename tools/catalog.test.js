@@ -95,6 +95,10 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   before('src/lab/Challenge.js','src/ui/ChallengeView.js');
   before('src/ui/ChallengeView.js','src/ui/App.js');
   before('src/mathverse/Core.js','src/mathverse/Guide.js');
+  before('src/mathverse/Core.js','src/mathverse/Transport.js');
+  before('src/mathverse/Transport.js','src/mathverse/ArrowDiagram.js');
+  before('src/mathverse/Transport.js','src/lab/Challenge.js');
+  before('src/mathverse/ArrowDiagram.js','src/ui/ChallengeView.js');
   before('src/mathverse/Guide.js','src/ui/Explore.js');
   assert.equal(boot.at(-1).src,'src/ui/App.js');
 

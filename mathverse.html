@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b151e">
-  <title>数学宇宙博物馆 · Mathverse v0.22</title>
+  <title>数学宇宙博物馆 · Mathverse v0.30.0</title>
   <link rel="stylesheet" href="styles/mathverse.css">
   <link rel="stylesheet" href="styles/visual.css">
+  <link rel="stylesheet" href="styles/arrow.css">
 </head>
 <body>
 <header>
@@ -35,6 +36,7 @@
     <div class="eyebrow"><span id="number"></span><i></i><span id="theme"></span></div>
     <h1></h1><p id="question"></p>
     <div class="hall-actions">
+      <button id="arrow-launch" hidden aria-haspopup="dialog">带箭走一圈 ↗</button>
       <button id="guide" data-icon="book">读懂公式</button>
       <button id="trace" hidden data-icon="path">沿途取线</button>
       <button id="capture" hidden data-icon="path">截取轨迹</button>
@@ -70,6 +72,54 @@
   <div class="top"><h2 id="heading"></h2><button id="close" data-icon="close" aria-label="关闭"></button></div>
   <div id="content"></div>
 </dialog>
+<dialog id="arrow-window" aria-labelledby="arrow-title">
+  <div class="arrow-head">
+    <div><small>双曲几何城市　/　平行移动</small><h2 id="arrow-title">带箭走一圈</h2></div>
+    <button id="arrow-close">返回城市</button>
+  </div>
+  <div class="arrow-grid">
+    <div class="arrow-stage">
+      <div class="arrow-key"><span>⤏ 初始方向</span><span>➜ 携带的箭</span><span id="arrow-route"></span></div>
+      <canvas id="arrow-map" role="img" tabindex="0" aria-describedby="arrow-help"></canvas>
+      <div class="arrow-time">
+        <span id="arrow-leg"></span>
+        <input id="arrow-time" type="range" min="0" max="1000" step="1" aria-label="沿路径移动">
+        <span id="arrow-progress"></span>
+      </div>
+      <div class="arrow-transport">
+        <button id="arrow-run" aria-keyshortcuts="Space">播放</button>
+        <button id="arrow-step" aria-keyshortcuts=".">下一顶点</button>
+        <button id="arrow-reset">回起点</button>
+        <button id="arrow-finish">直接闭合</button>
+      </div>
+    </div>
+    <div class="arrow-controls">
+      <div class="arrow-result">
+        <div class="arrow-turn"><span id="arrow-state"></span><strong id="arrow-angle"></strong></div>
+        <div class="arrow-stats">
+          <span>内角和<b id="arrow-sum"></b></span>
+          <span>角亏<b id="arrow-defect"></b></span>
+          <span>面积<b id="arrow-area"></b></span>
+        </div>
+        <p id="arrow-result" role="status"></p>
+      </div>
+      <div class="arrow-row" role="group" aria-label="平面几何">
+        <button id="arrow-hyperbolic">双曲平面</button><button id="arrow-flat">欧氏对照</button>
+      </div>
+      <div class="arrow-row" role="group" aria-label="路径">
+        <button id="arrow-triangle">三角形</button><button id="arrow-square">四边形</button><button id="arrow-back">原路折返</button>
+      </div>
+      <div class="arrow-row">
+        <button id="arrow-reverse">反向行走</button><button id="arrow-default">恢复标准</button>
+      </div>
+      <label>大小 <input id="arrow-size" type="range" min="0.5" max="1.5" step="0.1"><output id="arrow-size-value" for="arrow-size"></output></label>
+      <label>高度 <input id="arrow-height" type="range" min="0.5" max="2" step="0.1"><output id="arrow-height-value" for="arrow-height"></output></label>
+      <p id="arrow-help">拖动图形，或聚焦画布后按方向键平移、空格播放或暂停、句号到下一顶点。沿边时箭和切线的夹角不变。过顶点时只改走向，箭头方向连续。</p>
+      <p id="arrow-formula"></p>
+      <a id="arrow-challenge" href="index.html#challenges/arrow-turn">先猜后看 · 沿路带回一支箭 ↗</a>
+    </div>
+  </div>
+</dialog>
 <p hidden id="keys">左右键换馆，空格控制播放，句号单步，R 重置，F 沉浸，M 导览。画布获得焦点后，方向键移动十字光标，回车点击，D 切换按住或松开。</p>
 <noscript>请打开浏览器的 JavaScript 功能，再进入展馆。</noscript>
 <script src="src/core/Grid.js"></script>
@@ -91,6 +141,9 @@
 <script src="src/mathverse/Grove.js"></script>
 <script src="src/mathverse/Spires.js"></script>
 <script src="src/mathverse/Connections.js"></script>
+<script src="src/mathverse/Transport.js"></script>
+<script src="src/mathverse/ArrowDiagram.js"></script>
+<script src="src/mathverse/ArrowPanel.js"></script>
 <script src="src/mathverse/Panels.js"></script>
 <script src="src/mathverse/Artwork.js"></script>
 <script src="src/mathverse/Drafts.js"></script>

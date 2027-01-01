@@ -276,6 +276,24 @@
     };
   }
 
+  function arrowSession(card,variant){
+    const T=window.MV.transport,options=T.preset(variant.key),path=T.make(options);
+    return {
+      ...baseSession(card,variant),options,path,
+      frame:t=>path.at(t/card.horizon),
+      evaluate(){
+        const turn=path.at(1).angle,answer=Math.round(T.degrees(turn));
+        const direction=answer<0?'顺时针':answer>0?'逆时针':'方向不变';
+        const summary=path.angles.length?
+          '内角和 '+T.angleText(path.sum)+'，角亏 '+T.angleText(path.defect)+'，面积 '+path.area.toFixed(4)+'。':
+          '两次经过同一条弧，方向相反。折返不围成多边形，面积为零。';
+        return {answer,sampleStep:card.horizon,answerText:T.angleText(turn,true)+'（'+direction+'，按 '+(answer>0?'+':'')+answer+'° 判分）',
+          summary,explain:variant.explain,
+          boundary:'按带符号的整度数判分。这里比较的是同一点的出发和返回方向，转弯时不让箭跟着转。'};
+      }
+    };
+  }
+
   function baseSession(card,variant) {
     return {
       id:card.id,card,variant,horizon:card.horizon,t:0,
@@ -303,6 +321,8 @@
         const error=guess-answer,abs=Math.abs(error);
         let verdict;
         if(abs===0)verdict='精确命中';
+        else if(card.id==='arrow-turn'&&guess*answer<0)verdict='转角方向相反';
+        else if(card.id==='arrow-turn'&&answer===0&&abs>tol)verdict='回到起点时方向不变';
         else if(card.id==='eca-witness')verdict=error>0?'比最小值多估了 '+abs+' 格':'比最小值少估了 '+abs+' 格';
         else if(abs<=tol)verdict='非常接近';
         else if(abs<=tol*4)verdict='方向有感，数值偏了一点';
@@ -423,6 +443,27 @@
         {key:'strong',label:'随机相位 · 强耦合',start:'apart',b:1.6,summary:'回到随机相位，保持空间布局和固有周期，把脉冲强度提高到 1.60。',
           explain:'这一组里，早期闪光引发的推进足以让许多邻居相继越过阈值，迅速形成一簇。'}
       ]
+    },
+    {
+      id:'arrow-turn',name:'沿路带回一支箭',tag:'双曲城市 · 平行移动',unit:'度',
+      question:'回到 A 时，箭头转了几度？',
+      prompt:'箭头起初朝右。沿每条边保持它与前进切线的夹角，过拐角时箭不跟着转。猜回到 A 时的方向和转角大小，四舍五入到整数度。',
+      min:-180,max:180,step:1,tolerance:3,horizon:120,
+      zeroLabel:'顺时针填负数，逆时针填正数，方向不变填 0。可点方向按钮换符号。',
+      variants:[
+        {key:'default',label:'双曲 · 标准三角形',summary:'曲率 −1。沿 A(−1,1) → B(1,1) → C(0,3) → A 逆时针走。',
+          explain:'双曲平面上逆时针围住一片区域，箭头会顺时针偏转。转角绝对值与三角形角亏相等。'},
+        {key:'reverse',label:'双曲 · 反向走',summary:'同一三角形，改走 A(−1,1) → C(0,3) → B(1,1) → A。',
+          explain:'绕行方向反过来，每条边的平行移动也随之反向。面积不变，净转角变号。'},
+        {key:'counter',label:'对照 · 欧氏平面',summary:'在欧氏平面沿直线走 A(−1,1) → B(1,1) → C(0,3) → A，顶点和走向与标准三角形相同。',
+          explain:'每条直线上的箭都保持原方向，拐角也不旋转。这里曲率为零，围住面积也不会产生净转角。'},
+        {key:'square',label:'双曲 · 四边形',summary:'依次经过 A(−1,1)、B(1,1)、C(1,3)、D(−1,3)，再回 A。',
+          explain:'沿对角线可以分成两个三角形。四边形的角亏是 360° 减去内角和，等于两个三角形的角亏之和。'},
+        {key:'high',label:'双曲 · 上移一格',summary:'保持坐标宽高，把标准三角形上移到 A(−1,2)、B(1,2)、C(0,4)，仍逆时针走。',
+          explain:'上半平面越高，同样的坐标间距对应的双曲距离越短。围住的双曲面积和角亏都减小。'},
+        {key:'back',label:'双曲 · 原路折返',summary:'从 A(−1,1) 沿测地线到 B(1,1)，再沿同一条弧走回 A。',
+          explain:'返程恰好撤销去程的平行移动。箭头在折返点保持方向，和人的转身无关。'}
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
@@ -430,7 +471,7 @@
   const sessions={
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
     'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession,
-    'sand-loss':sandSession,'brain-wave':brainSession,'fire-sync':fireSession
+    'sand-loss':sandSession,'brain-wave':brainSession,'fire-sync':fireSession,'arrow-turn':arrowSession
   };
 
   function create(cardId,variantKey) {
