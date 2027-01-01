@@ -48,6 +48,8 @@
         });
         return spec.name+' · 第 '+t+' 代 · '+sides.join('　');
       }
+      if(s.id==='prime-spiral')return spec.name+' · 第 '+t+' 圈 · 1 到 '+CA.primeSpiral.through(config.upper,t)+
+        ' · B '+(config.mode==='random'?'等量随机 · 种子 '+config.seed:'模 '+config.b+' 余 '+config.residue);
       if(s.id==='random-walk')return spec.name+' · '+config.dimension+'D · 第 '+t+' 步 · '+config.b+' 条 · 种子 '+config.seed;
       const parameters=s.id==='rd'?spec.describe(config):
         spec.label+' '+s.params.map(p=>CA.formatParameter(p,spec)).join(' / ')+

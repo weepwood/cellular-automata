@@ -23,11 +23,11 @@
       fire:'按三种初始相位分行',dla:'按三种晶核分行',particles:'按三种初态分行',
       flow:'按三种分布分行','random-walk':'按一至三维分行'}[id];
   }
-  const unit=run=>run.id==='l-system'?' 代':' 步';
+  const unit=run=>run.id==='l-system'?' 代':run.id==='prime-spiral'?' 圈':' 步';
   function describe(run){
     const format=x=>CA.formatParameter(x,run.spec);
     return run.spec.name+' · '+run.spec.label+' '+format(run.axis[0])+' 至 '+format(run.axis.at(-1))+
-      ' · 第 '+run.target+unit(run)+(run.seeds?' · 种子 '+run.seeds.join(' / '):
+      ' · 第 '+run.target+unit(run)+(run.id==='prime-spiral'?' · 1 到 '+CA.primeSpiral.through(run.config.upper,run.target):run.seeds?' · 种子 '+run.seeds.join(' / '):
         run.config.seed==null?'':' · 基准种子 '+run.config.seed);
   }
   class ScanPanel{
@@ -329,7 +329,8 @@
         ' JSON 保存当前轮，CSV 保存本页各轮。':
         run.imported?'点格子查看配方条件。只核对已完成的样本，文件原值与复算分开显示。新跑一轮会计算全部 15 格。':
         '点已完成的样本回到实验。JSON 只保存当前一轮，CSV 包含本页全部轮次。'+
-        (run.id==='snow'?'增减供给从第 61 步开始。':run.id==='rd'?'沿用当前 B 的方向与配色。':'');
+        (run.id==='snow'?'增减供给从第 61 步开始。':run.id==='rd'?'沿用当前 B 的方向与配色。':
+          run.id==='prime-spiral'?'各格统计该余数下的质数个数。各同余类的整数总数可能不同，换种子不影响结果。':'');
       if(run.seeds)this.drawGroups(cells);
       else run.batch.forEach((r,i)=>{
         const {button,line,stamp,label,painted}=this.cards[i];

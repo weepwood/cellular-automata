@@ -44,7 +44,7 @@ for(const id of CA.catalog.labOrder){
   });
 }
 
-test('18 个参数地图 JSON 往返与复算，每个 CSV 样本的指标等于配方在目标步的 B 侧读数',()=>{
+test('19 个参数地图 JSON 往返与复算，每个 CSV 样本的指标等于配方在目标步的 B 侧读数',()=>{
   let total=0;
   for(const id of CA.catalog.labOrder){
     const source=new CA.Study(id);
@@ -73,7 +73,7 @@ test('18 个参数地图 JSON 往返与复算，每个 CSV 样本的指标等于
       total++;
     }
   }
-  assert.equal(total,270);
+  assert.equal(total,285);
 });
 
 test('十二馆封面、主视图、无限版和一次推进均能给出有效绘制坐标与读数',()=>{

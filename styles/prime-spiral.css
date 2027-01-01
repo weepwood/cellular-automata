@@ -1,0 +1,68 @@
+/* 共享圆心、缩放和选格。小屏先看 A，从上方切换 B；放大后才接管单指拖动。 */
+#lab.prime-lab { overflow-y:auto; --ps-tint:#d6b3ff; font-variant-numeric:tabular-nums }
+#lab.prime-lab .lab-control-row :is(.lab-param,#lab-presets),
+#lab.prime-lab :is(#lab-find,#lab-120),
+.focus-mode :is(#ps-tools,#ps-inspector) { display:none }
+#lab.prime-lab #lab-boards { flex:1 0 305px; min-width:0 }
+#lab.prime-lab .lab-scene canvas { touch-action:pan-y pinch-zoom; cursor:crosshair }
+#lab.prime-lab.ps-magnified .lab-scene canvas { touch-action:none; cursor:grab }
+#lab.prime-lab.ps-magnified .lab-scene canvas:active { cursor:grabbing }
+#lab.prime-lab .lab-cap { flex-wrap:wrap; gap:5px 9px; overflow-wrap:anywhere }
+#lab.prime-lab .lab-cap small { display:block }
+#lab.prime-lab .lab-data span { white-space:normal; overflow-wrap:anywhere }
+#lab.prime-lab .lab-data canvas { min-width:36px; max-width:22% }
+body:not(.focus-mode) #lab.prime-lab #lab-controls { display:flex; gap:10px; align-items:center; padding-block:5px }
+#lab.prime-lab #lab-context { position:static; flex:1; margin:0; min-width:0 }
+#lab.prime-lab #lab-hint { white-space:normal; overflow-wrap:anywhere }
+#ps-tools,#ps-inspector {
+  color:#c6d8e2; font:13px/1.55 var(--font,sans-serif); font-variant-numeric:tabular-nums;
+  flex:none; min-width:0; padding:9px 16px; background:#101f29; border-block:1px solid #293e4b
+}
+#ps-tools, #ps-tools form,#ps-mods,#ps-jump,.ps-group,.ps-row,#ps-polynomial,#ps-facts,
+#ps-tools label,#ps-inspector label {
+  display:flex; align-items:center; min-width:0; flex-wrap:wrap; gap:6px
+}
+#ps-tools,.ps-row { gap:8px 16px }
+#ps-tools b { color:var(--side-b) }
+#ps-tools { margin-bottom:6px }
+#ps-inspector { margin-top:6px }
+#lab :is(#ps-tools,#ps-inspector) :is(button,select,input[type=number]){
+  color:#d7e8f2; font:inherit; background:#1c303f; min-height:35px; min-width:34px; max-width:100%;
+  border-radius:7px; border:1px solid #385568; padding:5px 9px
+}
+#lab :is(#ps-tools,#ps-inspector) :is(input[type=number],select) {
+  color:#f1f8ff; font:500 14px/1.4 ui-monospace,monospace; background:#081621
+}
+#lab :is(#ps-upper,#ps-number) { width:86px }
+#lab #ps-seed { width:128px }
+#lab #ps-tools #ps-challenge { margin-left:auto; background:#382d22; border-color:#916737; color:#ffda99 }
+#lab #ps-tools button[aria-pressed=true] { background:#423024; border-color:var(--side-b); color:var(--side-b) }
+#lab #ps-inspector button[aria-pressed=true] { background:#382951; border-color:var(--ps-tint); color:#ecd9ff }
+#lab :is(#ps-inspector,#ps-tools) button:enabled:hover { border-color:#a8f8ed }
+#lab :is(#ps-inspector,#ps-tools) :is(button,select,input,summary):focus-visible { outline:2px solid #fff1a7; outline-offset:1px }
+#ps-error { color:#ffac99; flex-basis:100% }
+#ps-zoom { min-width:40px; text-align:center }
+#ps-facts { margin-block:7px 2px; gap:4px 18px }
+#ps-factor { color:var(--side-a); font-size:15px }
+#ps-line,#ps-term { color:var(--ps-tint) }
+#ps-polynomial { margin-top:6px; gap:10px }
+#ps-polynomial label { flex:1 1 160px; max-width:320px }
+#ps-index { flex:1; width:100px; min-width:0; min-height:40px }
+#ps-more { margin-top:2px; color:var(--secondary) }
+#ps-more summary { cursor:pointer; width:fit-content; padding-block:4px }
+#ps-more p { margin:4px 0; overflow-wrap:anywhere }
+#ps-divisors { color:#dfecf6; user-select:text }
+@media(max-width:700px) {
+  #ps-tools,#ps-inspector { padding:8px; font-size:13px }
+  #ps-tools,.ps-row { gap:6px 8px }
+  #lab :is(#ps-tools,#ps-inspector) :is(button,select,input[type=number]) { min-height:44px; padding:5px 8px }
+  #lab :is(#ps-tools,#ps-inspector) :is(select,input[type=number]) { font-size:16px }
+  #lab #ps-tools #ps-challenge { margin-left:0 }
+  #lab.prime-lab #lab-boards:has(#lab-side-a:not([hidden])):has(#lab-side-b:not([hidden])) { flex-basis:600px }
+  #lab.prime-lab #lab-boards .lab-cap small { display:block }
+  #lab.prime-lab .lab-data canvas { max-width:16% }
+  #ps-more summary { padding-block:10px }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #lab.prime-lab #lab-boards:has(#lab-side-a:not([hidden])):has(#lab-side-b:not([hidden])) { flex-basis:270px }
+}

@@ -6,8 +6,9 @@
   const check=ok=>{if(!ok)throw Error('挑战文件格式、版本或字段无效。');};
   const keys=['card','format','guess','note','variant','version'];
 
-  function validGuess(card,g) {
-    return typeof g==='number'&&Number.isFinite(g)&&g>=card.min&&g<=card.max&&
+  function validGuess(card,g,variant) {
+    const max=variant&&card.variantMax?card.variantMax(variant):card.max;
+    return typeof g==='number'&&Number.isFinite(g)&&g>=card.min&&g<=max&&
       (card.step===1?Number.isInteger(g):Math.abs(g/card.step-Math.round(g/card.step))<1e-6);
   }
 
@@ -349,6 +350,41 @@
     };
   }
 
+  // 预测范围只取决于题面给出的集合大小，盲猜和接力导入都不需要判素。
+  function primeTotal({event,limit}){
+    if(event==='all')return limit;
+    if(event==='euler')return limit+1;
+    return CA.primeSpiral.diagonal(limit,1,event).values.length;
+  }
+  function primeSession(card,variant){
+    const S=CA.primeSpiral,{event,limit}=variant,polynomial=event==='euler';
+    const upper=polynomial?S.euler(limit):limit,horizon=S.layer(upper),max=primeTotal(variant);
+    const line=event==='all'?'off':event;
+    const config={upper,focus:polynomial?upper:1,line,mode:'residue',b:6,residue:1};
+    const study=new CA.Study('prime-spiral',config);
+    const frame=t=>{
+      const n=S.through(upper,Math.min(horizon,Math.max(0,Math.trunc(t))));
+      const values=polynomial?S.terms(n):line==='off'?null:S.diagonal(n,1,line).values;
+      return {n,values,count:values?values.filter(S.isPrime).length:S.count(n),total:values?.length??n};
+    };
+    return {
+      ...baseSession({...card,horizon,max,zeroLabel:'填 0 到 '+max+' 的整数。密度为质数个数除以所选总数。'},variant),frame,config:study.config,
+      recipe:JSON.stringify({...JSON.parse(study.export()),step:horizon}),
+      evaluate(){
+        const {values,count:answer,total}=frame(horizon);
+        const failed=polynomial&&values.findIndex(k=>!S.isPrime(k));
+        const explain=polynomial?(failed<0?'逐个检验 n = 0 到 '+limit+'，每个函数值都通过了质数检验。':
+          '第一个合数在 n = '+failed+'。'+failed+'² + '+failed+' + 41 = '+values[failed]+' = '+S.factors(values[failed]).parts.join(' × ')+'。'):
+          values?'沿这条对角线从左到右，质数为 '+values.filter(S.isPrime).join('、')+'。分母包含中心的 1。':
+          '从 2 开始，依次把每个质数从平方起的倍数划去。1 不计，剩下的数都是质数。';
+        return {answer,answerText:answer+' 个',sampleStep:horizon,
+          summary:'共 '+total+' 个数，其中 '+answer+' 个质数，密度 '+(100*answer/total).toFixed(2)+'%。',explain,
+          boundary:polynomial?'逐项验证只能说明已检查的范围。函数值按整数定位，未必在同一条对角线上。':
+            '这里只统计给定范围，斜线上一段密集不能说明整条线都是质数。'};
+      }
+    };
+  }
+
   function baseSession(card,variant) {
     return {
       id:card.id,card,variant,horizon:card.horizon,t:0,
@@ -552,6 +588,20 @@
         {key:'closed',label:'三边雪花 · 60°',axiom:'F--F--F',angle:60,at:2,event:'distance',unit:'单位',summary:'公理 F--F--F，每个 − 右转 60°。第 2 代两端相距多远？'},
         {key:'counter',label:'反例 · 只改转角',axiom:'F--F--F',angle:45,at:2,event:'distance',unit:'单位',summary:'公理 F--F--F，每个 − 右转 45°。第 2 代两端相距多远？'}
       ]
+    },
+    {
+      id:'prime-count',modelId:'prime-spiral',name:'斜线上的质数',tag:'乌拉姆螺旋 · 数论',unit:'个',
+      question:'给定一组整数，其中有多少个质数？',
+      prompt:'中心为 1，向右写 2，逆时针逐圈展开。按题目数出质数个数，包含范围的两个端点。选对角线时，数穿过中心的整条线。',
+      min:0,max:121,variantMax:primeTotal,step:1,tolerance:0,horizon:20,zeroLabel:'预测不能超过所选整数的总数。',
+      variants:[
+        {key:'default',label:'1 到 100',event:'all',limit:100,summary:'从 1 到 100，质数有几个？'},
+        {key:'square',label:'1 到 121',event:'all',limit:121,summary:'写满 11 × 11 方阵，1 到 121 有几个质数？'},
+        {key:'rise',label:'↗ 右上对角线',event:'rise',limit:121,summary:'1 到 121 中，左下至右上的 11 个数里有几个质数？'},
+        {key:'fall',label:'↘ 右下对角线',event:'fall',limit:121,summary:'1 到 121 中，左上至右下的 11 个数里有几个质数？'},
+        {key:'euler',label:'欧拉 · 前 40 项',event:'euler',limit:39,summary:'n 从 0 到 39，n² + n + 41 的 40 个值里有几个质数？'},
+        {key:'counter',label:'反例 · 再多一项',event:'euler',limit:40,summary:'n 从 0 到 40，n² + n + 41 的 41 个值里有几个质数？'}
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
@@ -638,6 +688,15 @@
         v.key==='counter'?'顶点坐标和走向相同，曲率改变了平行移动。欧氏平面上绕一圈净转角为零。':
         '双曲平面上的净转角取决于有向面积。改变路径或高度会改变面积，原路折返不围住面积。'
     },
+    'prime-count':{
+      next:{default:'square',square:'default',rise:'fall',fall:'rise',euler:'counter',counter:'euler'},
+      ask:v=>v.summary,
+      inputs:v=>v.event==='euler'?{'函数':'n² + n + 41','起点':0,'n 上限':v.limit}:
+        {'中心':1,'范围':'1 到 '+v.limit,'取样':({all:'全部',rise:'↗ 对角线',fall:'↘ 对角线'})[v.event]},
+      lesson:v=>v.event==='euler'?'前 40 项都是质数。多取一项，n = 40 时得到 41²。连续命中不能保证下一项也是质数。':
+        v.event==='all'?'上限从 100 增至 121，新增 101、103、107、109、113 五个质数。':
+        '两条对角线长度相等，右下方向却经过一串奇数的平方。相同的分母可以对应不同的质数密度。'
+    },
     'l-system-count':{
       next:{default:'earlier',earlier:'default',distance:'default',closed:'counter',counter:'closed'},
       ask:v=>v.summary,
@@ -683,7 +742,7 @@
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
     'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession,
     'sand-loss':sandSession,'brain-wave':brainSession,'fire-sync':fireSession,'arrow-turn':arrowSession,
-    'walk-return':walkSession,'l-system-count':grammarSession
+    'walk-return':walkSession,'l-system-count':grammarSession,'prime-count':primeSession
   };
 
   function create(cardId,variantKey) {
@@ -710,8 +769,9 @@
   function serialize({cardId,variantKey='default',senderGuess=null,note='',followUp}) {
     const card=byId.get(cardId);
     if(!card)throw Error('未知挑战卡。');
-    if(!card.variants.some(v=>v.key===variantKey))throw Error('未知挑战变体。');
-    if(senderGuess!==null&&!validGuess(card,senderGuess))throw Error('预测值超出允许范围或步长不正确。');
+    const variant=card.variants.find(v=>v.key===variantKey);
+    if(!variant)throw Error('未知挑战变体。');
+    if(senderGuess!==null&&!validGuess(card,senderGuess,variant))throw Error('预测值超出允许范围或步长不正确。');
     if(typeof note!=='string'||note.length>MAX_NOTE)throw Error(`附言请控制在 ${MAX_NOTE} 字以内。`);
     check(followUp===undefined||typeof followUp==='boolean');
     return JSON.stringify({format:FORMAT,version:VERSION,card:cardId,variant:variantKey,guess:senderGuess,note,followUp},null,2);
@@ -726,8 +786,9 @@
     check(Object.keys(f).length===keys.length+Number(paired)&&(!paired||typeof f.followUp==='boolean'));
     check(f.format===FORMAT&&f.version===VERSION);
     const card=byId.get(f.card);
-    check(card&&card.variants.some(v=>v.key===f.variant));
-    if(f.guess!==null)check(validGuess(card,f.guess));
+    const variant=card?.variants.find(v=>v.key===f.variant);
+    check(variant);
+    if(f.guess!==null)check(validGuess(card,f.guess,variant));
     check(typeof f.note==='string'&&f.note.length<=MAX_NOTE);
     const data={cardId:f.card,variantKey:f.variant,senderGuess:f.guess,note:f.note};
     if(paired)data.followUp=f.followUp;

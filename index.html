@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.37.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.38.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="styles/routes.css">
   <link rel="stylesheet" href="styles/readout.css">
   <link rel="stylesheet" href="styles/l-system.css">
+  <link rel="stylesheet" href="styles/prime-spiral.css">
 </head>
 <body>
   <header id="header">
@@ -181,6 +182,28 @@
           <button id="lab-both">并排</button><button id="lab-a">A</button><button id="lab-b">B</button>
         </div>
       </div>
+      <section id="ps-tools" aria-label="乌拉姆螺旋设置" hidden>
+        <form id="ps-range" novalidate>
+          <label>1 到 <input id="ps-upper" type="number" inputmode="numeric" min="1" max="66049" required></label>
+          <button type="submit">应用</button>
+          <button id="ps-small" type="button">100</button><button id="ps-large" type="button">10,000</button>
+          <button id="ps-max" type="button">66,049</button>
+        </form>
+        <div class="ps-group" role="group" aria-label="B 侧对照方式">
+          <b>B</b><button id="ps-random">等量随机</button><button id="ps-residue">同余类</button>
+        </div>
+        <form id="ps-seeds" novalidate>
+          <label>种子 <input id="ps-seed" type="number" min="0" max="4294967295" inputmode="numeric" required></label>
+          <button type="submit">应用种子</button><button type="button" id="ps-next">换种子</button>
+        </form>
+        <div id="ps-mods" hidden>
+          <label>模数 <select id="ps-mod"></select></label>
+          <label>余数 <select id="ps-rem"></select></label>
+          <button id="ps-match">取选格余数</button>
+        </div>
+        <button id="ps-challenge">先猜后看 ↗</button>
+        <span id="ps-error" role="alert" hidden></span>
+      </section>
       <section id="walk-tools" aria-label="随机游走设置" hidden>
         <div class="walk-dimensions" role="group" aria-label="切换维度">
           <button id="walk-d1">1D · 直线</button><button id="walk-d2">2D · 平面</button><button id="walk-d3">3D · 空间</button>
@@ -236,6 +259,33 @@
           <div class="lab-data"><span id="lab-data-b"></span><canvas id="lab-curve-b" aria-label="指标变化"></canvas><button class="plot-open" id="plot-open-b" aria-label="展开群体指标对照" title="指标曲线与轨迹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 14l4-5 4 3 6-7M16 5h4v4"/></svg></button></div>
         </div>
       </div>
+      <section id="ps-inspector" aria-label="选格与对角线核对" hidden>
+        <div class="ps-row">
+          <form id="ps-jump" novalidate>
+            <label>定位 <input type="number" inputmode="numeric" id="ps-number" min="1" required></label>
+            <button type="submit">选格</button>
+          </form>
+          <div class="ps-group" role="group" aria-label="同步缩放两幅螺旋">
+            <button id="ps-out" aria-label="缩小两幅螺旋">−</button><output id="ps-zoom"></output>
+            <button id="ps-in" aria-label="放大两幅螺旋">＋</button><button id="ps-fit">全图</button>
+          </div>
+          <div class="ps-group" role="group" aria-label="过选格的对角线及多项式">
+            <button id="ps-rise">↗ 右上</button><button id="ps-fall">↘ 右下</button>
+            <button id="ps-off">隐藏线</button><button id="ps-euler">欧拉 n²+n+41</button>
+          </div>
+        </div>
+        <div id="ps-facts" aria-live="polite"><strong id="ps-factor"></strong><span id="ps-class"></span></div>
+        <div id="ps-line"></div>
+        <div id="ps-polynomial" hidden>
+          <label>n <input id="ps-index" type="range" min="0" step="1" aria-label="欧拉多项式的自变量 n"></label>
+          <output id="ps-term" for="ps-index"></output>
+          <button id="ps-fail">找首个合数</button>
+        </div>
+        <details id="ps-more"><summary>查看正因子和标记说明</summary>
+          <p id="ps-divisors"></p>
+          <p>中心为 1，向右写 2，逆时针逐圈展开。A 亮格为质数。B 随机点与 A 数量相同，换范围会重新抽样。同余模式下，B 亮格为同一余数，白芯标出其中的质数。白框标记选格。</p>
+        </details>
+      </section>
       <section id="ls-inspector" aria-label="符号串与海龟轨迹" hidden>
         <div class="ls-caption"><strong id="ls-summary"></strong><span>F / G 画线 · f 空走 · + 左转 · − 右转 · [ 保存 · ] 返回 · 其他字母待改写</span></div>
         <div class="ls-bar">
@@ -943,6 +993,7 @@
   <script src="src/lab/Experiments.js"></script>
   <script src="src/lab/RandomWalk.js"></script>
   <script src="src/lab/LSystem.js"></script>
+  <script src="src/lab/PrimeSpiral.js"></script>
   <script src="src/lab/RuleAtlas.js"></script>
   <script src="src/lab/Witness.js"></script>
   <script src="src/ui/Keyboard.js"></script>
@@ -951,6 +1002,7 @@
   <script src="src/lab/Plots.js"></script>
   <script src="src/lab/WalkView.js"></script>
   <script src="src/lab/LSystemView.js"></script>
+  <script src="src/lab/PrimeSpiralView.js"></script>
   <script src="src/lab/Recipes.js"></script>
   <script src="src/lab/Flocks.js"></script>
   <script src="src/lab/Landscape.js"></script>

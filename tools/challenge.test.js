@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry','rules/LifeGameRule',
-  'templates/library','experiments/Comparison','lab/Experiments','lab/RandomWalk','lab/LSystem','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems',
+  'templates/library','experiments/Comparison','lab/Experiments','lab/RandomWalk','lab/LSystem','lab/PrimeSpiral','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems',
   'fields/History','fields/Sand','fields/Brain','fields/Fireflies','fields/FireBeats','mathverse/Core','mathverse/Transport','lab/Challenge'])require('../src/'+file);
 const C=window.CA.Challenge;
 
@@ -19,7 +19,8 @@ test('全部挑战卡与反例变体的真值精确可复现，盲测状态不�
     'fire-sync':{default:56,counter:0,coupled:15,strong:6},
     'arrow-turn':{default:-34,reverse:34,counter:0,square:-53,high:-15,back:0},
     'walk-return':{default:2,home:6,ever:10,counter:0},
-    'l-system-count':{default:256,earlier:64,distance:81,closed:0,counter:105}
+    'l-system-count':{default:256,earlier:64,distance:81,closed:0,counter:105},
+    'prime-count':{default:25,square:30,rise:6,fall:4,euler:40,counter:40}
   };
   assert.deepEqual(C.cards.map(c=>c.id),Object.keys(expected));
   for(const card of C.cards){
@@ -30,7 +31,9 @@ test('全部挑战卡与反例变体的真值精确可复现，盲测状态不�
       assert.equal(s.t,0,'新挑战游标必须停在初态');
       assert.equal(s.evaluate(),s.evaluate(),'重复读取使用同一结果对象');
       // 来回拖动、跑过头或负值都应限制在区间内，且读数不变。
-      s.seek(card.horizon+500);assert.equal(s.t,card.horizon);
+      const horizon=card.id==='prime-count'&&variant.event!=='euler'?5:card.horizon;
+      assert.equal(s.horizon,horizon);
+      s.seek(card.horizon+500);assert.equal(s.t,horizon);
       s.seek(-20);assert.equal(s.t,0);
       assert.equal(s.evaluate().answer,truth);
       const twin=C.create(card.id,variant.key);
@@ -113,8 +116,11 @@ test('判分覆盖偏差方向、容差和零答案反例，非法预测被拒�
 test('挑战 JSON 规范序列化与往返一致，未附预测和带预测均可读回',()=>{
   for(const card of C.cards){
     for(const {key} of card.variants){
-      const challenge={cardId:card.id,variantKey:key,senderGuess:card.max,note:'再看一行'};
+      // 不同的整数集合有不同的预测上限，其他卡沿用整张卡的上限。
+      const max=card.id==='prime-count'?{default:100,square:121,rise:11,fall:11,euler:40,counter:41}[key]:card.max;
+      const challenge={cardId:card.id,variantKey:key,senderGuess:max,note:'再看一行'};
       assert.deepEqual(C.read(C.serialize(challenge)),challenge);
+      assert.throws(()=>C.serialize({...challenge,senderGuess:max+card.step}),/预测值/);
     }
     const plain=C.read(C.serialize({cardId:card.id,variantKey:card.variants[0].key}));
     assert.deepEqual(plain,{cardId:card.id,variantKey:card.variants[0].key,senderGuess:null,note:''});
@@ -296,7 +302,7 @@ test('第十一张卡按同一组 16 条完整路径判分，奇数步的 0 是�
   }
 });
 
-test('12 张卡的 48 组起题都只改一个条件，追问由原模型复算，预告仅含条件',()=>{
+test('13 张卡的 54 组起题都只改一个条件，追问由原模型复算，预告仅含条件',()=>{
   const expected={
     'life-split':{default:0,six:0,counter:3},
     'pendulum-split':{default:214,closer:156,counter:156},
@@ -309,7 +315,8 @@ test('12 张卡的 48 组起题都只改一个条件，追问由原模型复算�
     'fire-sync':{default:6,counter:15,coupled:0,strong:56},
     'arrow-turn':{default:34,reverse:-34,counter:-34,square:-34,high:-34,back:-34},
     'walk-return':{default:6,home:2,ever:6,counter:8},
-    'l-system-count':{default:64,earlier:256,distance:256,closed:105,counter:0}
+    'l-system-count':{default:64,earlier:256,distance:256,closed:105,counter:0},
+    'prime-count':{default:30,square:25,rise:4,fall:6,euler:40,counter:40}
   };
   // 独立比较原始模型参数，排除变体标题、说明、标签和派生的文字。
   function parameters(id,v){
@@ -344,7 +351,7 @@ test('12 张卡的 48 组起题都只改一个条件，追问由原模型复算�
       total++;
     }
   }
-  assert.equal(total,48);
+  assert.equal(total,54);
   assert.throws(()=>C.followUp('life-split','missing'));
   assert.throws(()=>C.followUpPlan('missing'));
 });
