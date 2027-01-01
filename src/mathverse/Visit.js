@@ -4,6 +4,7 @@
   const embedded=window.parent!==window&&window.name==='mathverse';
   const {halls,themes}=M,modal=document.querySelector('dialog'),title=document.querySelector('h1');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const arrows=M.arrowPanel(reduced,embedded);
   const stored=new Map(),number=i=>String(i+1).padStart(2,'0');
   let view,index=-1,hall,scene,playing=!reduced.matches,dirty=true,work=null,suspended=false;
   const route=M.route(new URLSearchParams(location.search).get('route'));
@@ -101,6 +102,7 @@
       if(reset||!stored.has(i))stored.set(i,dual(hall.key)&&!modes.has(i)?M.infinite(hall.key==='city'):M.create(hall));
     }
     scene=work?.scene||stored.get(i);
+    $('arrow-launch').hidden=!!work||hall.key!=='city';
     $('space').hidden=!dual(hall.key);
     $('space').textContent=scene.infinite?'切至经典版':'进入无限版';
     directionKey='';
@@ -143,9 +145,12 @@
     if(work||i!==index)visit(i);
   }
   function fromURL(){
-    const match=halls.findIndex(s=>'#'+s.key===location.hash);
+    const arrow=location.hash==='#arrow';
+    const match=halls.findIndex(s=>arrow?s.key==='city':'#'+s.key===location.hash);
     const i=match<0?(route[0]??0):match;
-    if(i!==index){modal.close();visit(i);}
+    if(!arrow&&arrows.active)arrows.close();
+    if(i!==index||arrow&&work){modal.close();visit(i);}
+    if(arrow){modal.close();keys.clear();arrows.open();}
   }
   function advance(dt){
     if(work&&scene.generation>=M.Artwork.limit){setPlaying(false);return;}
@@ -153,11 +158,12 @@
     if(work&&(scene.generation>=M.Artwork.limit||scene.finished))setPlaying(false);
   }
   function tick(time){
-    const active=!modal.open&&!document.hidden&&!suspended;
+    const active=!modal.open&&!arrows.active&&!document.hidden&&!suspended;
     const running=playing&&active;
     // An iframe can resume after the browser has already timestamped this frame.
     const dt=Math.max(0,Math.min(.08,(time-last)/1000));
     last=Math.max(last,time);
+    if(arrows.active&&!suspended&&!document.hidden)arrows.tick(dt);
     if(active&&moving()&&keys.size){controls().travel(dt,keys);dirty=true;}
     if(active&&moving()&&scene.roam?.flying){scene.roam.tick(dt);dirty=true;}
     if(running)advance(dt);
@@ -228,7 +234,7 @@
     dirty=true;
   }
   document.addEventListener('keydown',e=>{
-    if(modal.open||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(modal.open||arrows.active||e.ctrlKey||e.metaKey||e.altKey)return;
     const k=e.key.toLowerCase();
     if(k==='e'&&maze()){if(!e.repeat)through();return;}
     if(k==='v'&&M.worlds.includes(hall.key)){if(!e.repeat)$('perspective').click();return;}
@@ -294,18 +300,23 @@
     $('atlas').textContent='数学宇宙';$('atlas').title='展馆导览 (M)';
     document.querySelector('.brand div').innerHTML='秩序与混沌<small>ORDER &amp; CHAOS</small>';
     document.addEventListener('keydown',e=>{
-      if(e.key==='/'&&!modal.open&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('home').click();}
+      if(e.key==='/'&&!modal.open&&!arrows.active&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('home').click();}
     });
     $('lab').textContent='返回实验台';$('lab').removeAttribute('target');$('lab').href='#';
     $('lab').onclick=e=>{e.preventDefault();parent.postMessage('mv:exit','*');};
     window.addEventListener('message',e=>{
       if(e.source!==parent)return;
-      if(e.data==='mv:pause'){M.flush?.();suspended=true;keys.clear();endGesture();}
+      if(e.data==='mv:pause'){arrows.pause();M.flush?.();suspended=true;keys.clear();endGesture();}
       if(e.data?.type==='mv:lab')M.labTrace=e.data.trace;
-      if(e.data==='mv:atlas')$('atlas').click();
+      if(e.data==='mv:atlas'){arrows.close();$('atlas').click();}
       if(e.data?.type==='mv:open'){
         const key=e.data.key,i=halls.findIndex(h=>h.key===key);
-        if(key==='journey'||key==='resume'){
+        if(key!=='arrow'&&arrows.active)arrows.close();
+        if(key==='arrow'){
+          if(document.body.classList.contains('immersive'))focusMode(false);
+          go(halls.findIndex(h=>h.key==='city'));
+          keys.clear();arrows.open(e.data.variant);
+        }else if(key==='journey'||key==='resume'){
           if(document.body.classList.contains('immersive'))focusMode(false);
           $('journey').click();
           if(key==='resume')$('resume-work')?.click();
@@ -321,12 +332,12 @@
       }
       if(e.data==='mv:resume'){
         suspended=false;last=performance.now();resize();
-        if(!modal.open)canvas.focus({preventScroll:true});
+        if(!modal.open&&!arrows.active)canvas.focus({preventScroll:true});
       }
     });
     parent.postMessage('mv:ready','*');
   }
-  reduced.onchange=()=>{if(reduced.matches)setPlaying(false);};
+  reduced.onchange=()=>{if(reduced.matches){setPlaying(false);arrows.pause();}arrows.draw();};
   window.addEventListener('hashchange',fromURL);
   new ResizeObserver(resize).observe(canvas);
   resize();fromURL();setPlaying(playing);requestAnimationFrame(tick);

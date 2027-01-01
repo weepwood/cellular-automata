@@ -1,6 +1,6 @@
 # 打磨方案与版本验收记录
 
-按版本记录 v0.25.1 的体验修复、v0.25.2 的启动性能、v0.26.0 的沙堆守恒、v0.27.0 的参数地图、v0.28.0 的三态元胞和 v0.29.0 的萤火节拍验收。
+按版本记录 v0.25.1 的体验修复、v0.25.2 的启动性能、v0.26.0 的沙堆守恒、v0.27.0 的参数地图、v0.28.0 的三态元胞、v0.29.0 的萤火节拍和 v0.30.0 的闭路平行移动验收。
 
 v0.25.1 的目标是在现有入口、模型和文件格式下，让一次操作、一个读数、一份存档指向同一场实验。先做三项 P0，再按 P1 顺序实施，每项随修复补回归。该轮不增加展馆、挑战、规则或导出格式，不修改积分、边界、邻域或随机序列。
 
@@ -291,3 +291,43 @@ node tools/startup.js "$out/old" . "$out/before" "$out/after" "$out/before.html"
 - 对源码、构建目录、单文件、ZIP 解压目录分别运行 `node tools/dom_smoke.js <入口>`。另用临时 DOM 桩验证 `#fire`、`#challenges/fire-sync` 和探索搜索。离屏 Canvas 每份核对挑战 11,712 个柱位、实验 3,024 个柱位，以及 484 帧集中度条。四份单峰与双峰对照 PNG 逐字节一致。临时验证工具未加入项目依赖。
 - `node tools/startup.js dist/v0.28.0 . dist/v0.29.0 dist/order-chaos-v0.29.0.html` 预热 5 轮后取 31 次中位数。旧目录、源码、新目录、单文件的脚本装载耗时分别为 33.092、36.231、33.557、34.524 毫秒。范围截至就绪回调注册，未计入文件读取、布局和绘图。
 - 浏览器验证受环境限制。`node tools/browser.js dist/v0.29.0 dist/order-chaos-v0.29.0.html` 返回 `listen EPERM: operation not permitted 127.0.0.1`，单独启动预装 Chromium 返回 `Hatch WebGL domain policy is required for browser startup`。真实触屏布局、浏览器音频授权与扬声器听感仍需在可用设备验证。
+
+## v0.30.0 · 沿路带回一支箭（2027-01-02）
+
+[双曲城市俯瞰图](../index.html#mathverse/arrow)与[第十张卡](../index.html#challenges/arrow-turn)共用路径参数和绘制函数。曲率 −1，y 轴向上，逆时针为正。挑战按整数度判分，观测值保留两位小数，底层计算保持弧度精度。
+
+### 几何与读数
+
+标准顶点是 A(−1, 1)、B(1, 1)、C(0, 3)。每条边按弧长插值，在上半平面的正交单位标架 `(y∂x, y∂y)` 中积分 `dθ = −dx/y`。转角由逐边积分相加，内角由相邻测地线的切向量求得，双曲面积由三边长代入双曲 L’Huilier 公式计算。四边形沿 AC 分成两个三角形。折返没有多边形内角，界面用「—」表示。
+
+| 路径 | 内角和 | 角亏 | 面积 | 闭路转角 | 挑战答案 |
+|---|---:|---:|---:|---:|---:|
+| 标准三角形 A → B → C → A | 146.14° | 33.86° | 0.5909 | −33.86° | −34° |
+| 反向 A → C → B → A | 146.14° | 33.86° | 0.5909 | +33.86° | +34° |
+| 欧氏三角形 | 180.00° | 0.00° | 2.0000 | 0.00° | 0° |
+| 四边形，顶边端点为 (±1, 3) | 306.87° | 53.13° | 0.9273 | −53.13° | −53° |
+| 标准三角形上移 1 | 164.72° | 15.28° | 0.2667 | −15.28° | −15° |
+| 原路折返 A → B → A | — | — | 0.0000 | 0.00° | 0° |
+
+### 复核方法
+
+- 运行 `node tools/transport.test.js`。检查反向、折返、大小与高度、等距变换、顶点连续性和沿边夹角不变。用原有城市的凯莱变换、圆盘测地线、距离和移动标架复核。绘制测试还检查平移时的网格比例和长箭实际指向。
+- 补充遍历大小 0.5–1.5、高度 0.5–2.0、横移 −0.8–0.8，步长均为 0.1。两种平面各走三角形正反向、四边形正反向和折返。共 29,920 条路径，每条取含首尾的 121 帧。闭路转角与圆盘标架重算值的最大差约为 1.55 × 10⁻¹⁵ 弧度。双曲面积与转角绝对值的差小于 2 × 10⁻¹⁵，欧氏偏转逐帧为零。
+- 运行 `node tools/challenge.test.js` 和 `node tools/dom_smoke.js`。盲测不显示角亏和终点读数。检查正负号、零、非整数与越界拒绝、接力预览和确认、播放暂停、逐顶点、拖动、键盘、切后台和减少动态。六题揭晓后分别回看第 20 步再进馆，均到达对应闭路终点，原实验导出内容不变。
+
+### 本地验收与交付
+
+- Node.js v24.22.1 执行 `npm test`，43 项自检、29 个测试文件和源码 DOM 冒烟通过。逐个运行测试文件，233 个用例全部通过，无跳过。用 `git diff --check` 检查改动，另对 `src/` 与 `tools/` 下的 174 个 JavaScript 文件做语法检查。
+- 从工作区构建本地预览。环境中 Node 直接调用 Git 报 `spawnSync git EPERM`，改用构建脚本已有的 `COMMIT_REF` 参数。标记来自基线 HEAD，工作区改动尚未提交。以下命令使用新的输出路径。
+
+```sh
+COMMIT_REF="$(git rev-parse HEAD)" npm run build -- dist/v0.30.0
+node tools/standalone.js dist/v0.30.0 dist/order-chaos-v0.30.0.html
+(cd dist/v0.30.0 && zip -q -X -r ../order-chaos-v0.30.0-offline.zip .)
+unzip -tq dist/order-chaos-v0.30.0-offline.zip
+```
+
+- ZIP 解压后 14 个文件与构建目录一致。换临时目录重建，目录内容及单文件逐字节相同。另用 `node tools/mathverse.js` 指定独立实验台文件名，验证返回入口和第十张卡均指向该文件。
+- 源码、构建目录、单文件和 ZIP 解压目录分别通过 `node tools/dom_smoke.js <入口>`。临时脚本从各入口启动，检查 `#mathverse/arrow`、`#mathverse/city`、`#challenges/arrow-turn` 和探索搜索。离屏 Canvas 对每份的 726 帧分别抽检 3,630 个罗盘像素，检查标注范围与盲测遮罩。六题终点图及对照图在四份入口间逐字节相同。临时验证工具未加入项目依赖。
+- `node tools/startup.js dist/v0.29.0 . dist/v0.30.0 dist/order-chaos-v0.30.0.html` 预热 5 轮后取 31 次中位数。四份脚本装载分别耗时 34.105、35.654、33.407、37.533 毫秒。只计编译到注册就绪回调，未计入文件读取、布局和绘图。
+- **浏览器实测待补。** Chromium、Firefox、WebKit 的 `node tools/browser.js dist/v0.30.0 dist/order-chaos-v0.30.0.html` 均在启动本地服务时报 `listen EPERM: operation not permitted 127.0.0.1`。单独启动预装 Chromium 报 `Hatch WebGL domain policy is required for browser startup`。`tools/arrow-flows.js` 已接入浏览器回归，五种视口的排版、触屏点击和真实焦点切换仍需在可用环境复核。

@@ -597,7 +597,7 @@ function sandChecks(){
   ctx.fillText=text=>labels.push(text);
   $('sand-challenge').onclick();
   assert.equal(challenges.session.id,'sand-loss');
-  assert.equal($('challenge-tabs').children.length,9);
+  assert.equal($('challenge-tabs').children.length,10);
   assert.equal($('challenge-clock').disabled,true);
   assert.equal($('challenge-step-btn').disabled,true);
   assert.equal($('challenge-replay').disabled,true);
@@ -1125,6 +1125,10 @@ async function coverChecks(){
   assert.equal($('exhibits').children.length,29);
   const halls=$('exhibits').children.map(b=>b.firstElementChild).filter(c=>c.item.h);
   assert.equal(halls.length,12);
+  for(const word of ['角亏','平行移动','带箭走一圈','沿路带回一支箭']){
+    const ids=halls.filter(c=>CA.catalog.matches(c.item,word)).map(c=>c.item.id);
+    assert.deepEqual(ids,['m:city']);
+  }
   assert.equal(Object.keys(MV.makers).length,0);
   assert.equal(scripts.length,0);
   function expose(...canvases){
@@ -1149,4 +1153,75 @@ async function coverChecks(){
   assert.equal(scripts.length,standalone?1:covers.length,'并发或重复进入只加载一次');
   assert.deepEqual(painted,halls.slice(1,3).map(c=>c.item.h.key));
 }
-relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundChecks).then(scanChecks).then(coverChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction and lazy covers')).catch(error=>{console.error(error);process.exitCode=1;});
+function arrowChecks(){
+  const {museum,exercise}=require('./arrow-smoke');
+  const options={entry,embedded:box.window.embeddedMuseum,Element};
+  exercise(museum(options));
+  const messages=[],hall=museum({...options,send:m=>messages.push(m)});
+  const source=$('museum-frame').contentWindow={postMessage:data=>hall.receive(data)};
+  const receive=()=>handlers.message({source,data:messages.shift()});
+  box.location=box.window.location={hash:'#mathverse/arrow',protocol:'file:'};
+  const before=app.lab.study.export();
+  box.window.CA.mountMuseum(app);receive();
+  assert.ok($('museum-window').open&&hall.$('arrow-window').open);
+  hall.$('arrow-challenge').onclick({preventDefault:noop});receive();
+  const {challenges}=app;
+  assert.equal(challenges.session.id,'arrow-turn');
+  assert.equal($('challenge-live-metric').textContent,'');
+  assert.equal($('challenge-open-model').hidden,true);
+  assert.doesNotMatch($('challenge-canvas')['aria-label'],/33[.]86|34°/);
+  $('challenge-open-model').onclick();assert.ok($('challenge-window').open);
+  motion.matches=true;
+  for(const invalid of ['','-181','180.1','-33.86']){
+    predict(invalid);
+    assert.equal(challenges.locked,false);
+    assert.equal($('challenge-live-metric').textContent,'');
+  }
+  $('challenge-cw').onclick();assert.equal(Number($('challenge-guess').value),-30);
+  $('challenge-guess-number').value=34;$('challenge-guess-number').oninput();
+  assert.equal($('challenge-ccw')['aria-pressed'],'true');
+  $('challenge-cw').onclick();$('challenge-lock').onclick();
+  assert.equal(challenges.session.t,120);
+  assert.match($('challenge-verdict').textContent,/精确命中/);
+  assert.match($('challenge-live-metric').textContent,/-33[.]86°/);
+  const relay=$('challenge-json').value;
+  assert.equal(JSON.parse(relay).guess,-34);
+  assert.ok(challenges.previewImportText(relay));
+  assert.ok(challenges.locked,'导入确认前不动本题');
+  $('challenge-import-accept').onclick();
+  assert.equal(challenges.locked,false);
+  assert.match($('challenge-sender-box').textContent,/-34 度/);
+  assert.equal($('challenge-live-metric').textContent,'');
+  assert.equal(JSON.parse($('challenge-json').value).guess,null);
+  $('challenge-counter').onclick();
+  assert.equal($('challenge-summary').textContent,'');
+  assert.equal($('challenge-live-metric').textContent,'');
+  predict(34);
+  assert.match($('challenge-live-metric').textContent,/\+33[.]86°/);
+  $('challenge-counter').onclick();$('challenge-still').onclick();$('challenge-lock').onclick();
+  assert.match($('challenge-verdict').textContent,/精确命中/);
+  assert.match($('challenge-live-metric').textContent,/ 0[.]00°/);
+  for(const [key,angle,route] of [
+    ['square','-53.13°','A → B → C → D → A'],['high','-15.28°','A → B → C → A'],
+    ['back','0.00°','A → B → A'],['reverse','+33.86°','A → C → B → A'],
+    ['counter','0.00°','A → B → C → A'],['default','-33.86°','A → B → C → A']
+  ]){
+    $('challenge-variant').value=key;$('challenge-variant').onchange();
+    predict(Math.round(parseFloat(angle)));
+    assert.match($('challenge-verdict').textContent,/精确命中/);
+    $('challenge-clock').value=20;$('challenge-clock').oninput();
+    $('challenge-open-model').onclick();
+    assert.ok(hall.$('arrow-window').open);
+    assert.equal(hall.$('arrow-angle').textContent,angle);
+    assert.equal(hall.$('arrow-leg').textContent,'回到 A');
+    assert.equal(hall.$('arrow-route').textContent,route);
+    assert.equal(hall.$('arrow-flat')['aria-pressed'],String(key==='counter'));
+    assert.equal(hall.$('arrow-height-value').textContent,key==='high'?'2.0':'1.0');
+    assert.equal(app.lab.study.export(),before);
+    hall.$('arrow-challenge').onclick({preventDefault:noop});receive();
+    assert.ok($('challenge-window').open&&!challenges.locked);
+    assert.equal($('challenge-live-metric').textContent,'');
+  }
+}
+
+relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundChecks).then(scanChecks).then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip')).catch(error=>{console.error(error);process.exitCode=1;});

@@ -23,12 +23,12 @@
         trace={points:points.reverse(),angle:s.params[side],end:s.t*.04,side};
       }
       post({type:'mv:lab',trace});
-      if(pending){post({type:'mv:open',key:pending});pending='';}
+      if(pending){post(pending);pending='';}
       if(atlas){post('mv:atlas');atlas=false;}
     }
     const destination=location.hash.match(/^#mathverse(?:\/([a-z]+))?$/);
-    function enter(key){
-      pending=typeof key==='string'?key:'';
+    function enter(key,variant){
+      pending=typeof key==='string'?{type:'mv:open',key,variant}:'';
       if(panel.open)return;
       app.lab.sound?.player.close();
       app.pause();
@@ -40,6 +40,7 @@
       }
       if(ready){send();frame.focus();}
     }
+    app.openArrow=variant=>enter('arrow',variant);
     window.addEventListener('message',e=>{
       if(e.source!==frame.contentWindow||location.protocol!=='file:'&&e.origin!==location.origin)return;
       if(e.data==='mv:ready'){
@@ -51,6 +52,9 @@
         panel.close();home.show(true);
       }
       if(e.data==='mv:exit'&&panel.open)panel.close();
+      if(e.data==='mv:arrow-challenge'&&panel.open){
+        panel.close();app.challenges.open('arrow-turn');
+      }
     });
     compact.onclick=button.onclick=enter;
     document.getElementById('lab-museum').onclick=()=>{
@@ -60,7 +64,7 @@
     panel.onclose=()=>{
       if(ready)send();
       else loaded=false;
-      if(!panel.open)(compact.clientWidth?compact:button).focus();
+      if(!panel.open&&!document.getElementById('challenge-window').open)(compact.clientWidth?compact:button).focus();
     };
     const home=CA.mountExplore(app,enter,()=>app.challenges?.open());
     if(destination)enter(destination[1]);

@@ -14,7 +14,7 @@
       return {id,name:spec?.name||'元胞棋盘',text:spec?.title||'二维生命、无界平面与三维元胞',group:'实验台',tags:tags[id]||''};
     });
     const halls=M.halls.map(h=>({id:'m:'+h.key,name:h.name,text:h.question,h,group:'数学宇宙',walk:walks.includes(h.key),
-      tags:M.themes[h.theme]+' '+(walks.includes(h.key)?'3D 漫游 ':'')+(['maze','city'].includes(h.key)?'双曲 无限':'')}));
+      tags:M.themes[h.theme]+' '+(walks.includes(h.key)?'3D 漫游 ':'')+(['maze','city'].includes(h.key)?'双曲 无限 ':'')+(tags['m:'+h.key]||'')}));
     return lab.concat(halls).sort((a,b)=>(priority.indexOf(a.id)+1||100)-(priority.indexOf(b.id)+1||100));
   }
   // 封面只在展馆卡片进入视区时需要。并发卡片共用一次加载，按原依赖顺序执行。

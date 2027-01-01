@@ -100,7 +100,7 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(lab.embeddedMuseum.split(lab.embeddedCovers).length,2);
   assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
   assert.equal(lab.CA.models.size,16);
-  assert.equal(lab.CA.Challenge.cards.length,9);
+  assert.equal(lab.CA.Challenge.cards.length,10);
   const fire=lab.CA.Challenge.create('fire-sync','counter');
   assert.equal(fire.evaluate().answer,0);
   const restoredFire=lab.CA.Study.read(fire.recipe);
@@ -131,6 +131,15 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.doesNotMatch(lab.embeddedMuseum,/mathverse-plan\.html/);
   const museum=load(lab.embeddedMuseum,'mathverse.html');
   assert.equal(museum.MV.halls.length,12);
+  assert.equal(typeof museum.MV.arrowPanel,'function');
+  assert.equal(typeof museum.MV.drawTransport,'function');
+  assert.match(lab.embeddedMuseum,/id="arrow-launch"/);
+  for(const variant of lab.CA.Challenge.cards[9].variants){
+    const card=lab.CA.Challenge.create('arrow-turn',variant.key);
+    const T=museum.MV.transport,path=T.make(T.preset(variant.key));
+    assert.equal(path.at(1).angle,card.frame(card.horizon).angle);
+    assert.equal(Math.round(T.degrees(path.turn)),card.evaluate().answer);
+  }
   assert.ok(museum.MV.halls.every(h=>typeof museum.MV.makers[h.key]==='function'));
   assert.equal(typeof museum.MV.Artwork.read,'function');
   assert.equal(typeof museum.MV.bindJourney,'function');
@@ -157,7 +166,8 @@ test('源码版本、发布说明、手册与本地文档链接同步',()=>{
   const lock=JSON.parse(source('package-lock.json'));
   assert.equal(lock.version,version);
   assert.equal(lock.packages[''].version,version);
-  assert.ok(source('index.html').includes('v'+version+'</title>'));
+  for(const page of ['index.html','mathverse.html'])
+    assert.ok(source(page).includes('v'+version+'</title>'),page);
   for(const file of ['README.md','docs/Mathverse.md','docs/CHANGELOG.md','docs/roadmap.md','docs/polish-plan.md']){
     const doc=source(file);
     assert.ok(doc.includes('v'+version),file);
@@ -167,6 +177,14 @@ test('源码版本、发布说明、手册与本地文档链接同步',()=>{
       assert.ok(fs.existsSync(path.resolve(__dirname,'..',path.dirname(file),target)),file+' → '+url);
     }
   }
+});
+
+test('独立展馆的返回入口和带箭挑战都指向指定的实验台文件',()=>{
+  const pack=require('./mathverse');
+  const html=pack('主实验台.html');
+  assert.match(html,/id="lab" href="主实验台\.html#grid"/);
+  assert.match(html,/id="arrow-challenge" href="主实验台\.html#challenges\/arrow-turn"/);
+  assert.doesNotMatch(html,/href="index\.html#/);
 });
 
 test('独立策展手册逐条改写站内链接，保留路线、片段与站外参考',()=>{

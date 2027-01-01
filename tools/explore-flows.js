@@ -15,7 +15,7 @@ module.exports=async function exploreFlows(page,url){
     await page.click(key==='walk'?'[data-topic="walk"]':'[data-section="'+key+'"]');
     assert.equal(await page.locator('[data-entry]').count(),count);
   };
-  for(const [q,id] of [['兰顿蚂蚁','grid'],['gray–scott','rd'],['同图异规','eca'],['不应期','brain'],['听见同步','fire'],['三磁体摆','magnet']]){
+  for(const [q,id] of [['兰顿蚂蚁','grid'],['gray–scott','rd'],['同图异规','eca'],['不应期','brain'],['听见同步','fire'],['沿路带回一支箭','m:city'],['三磁体摆','magnet']]){
     await page.fill('#find-any',q);
     assert.equal(await page.locator('[data-entry]').count(),1);
     assert.equal(await page.locator('[data-entry]').getAttribute('data-entry'),id);

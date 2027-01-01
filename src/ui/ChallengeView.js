@@ -91,8 +91,15 @@
       });
     }
 
+    function markDirection(){
+      if(cardId!=='arrow-turn')return;
+      const raw=String($('challenge-guess-number').value).trim(),sign=Math.sign(Number(raw));
+      for(const [id,n] of [['cw',-1],['still',0],['ccw',1]])
+        $('challenge-'+id).setAttribute('aria-pressed',String(!!raw&&sign===n));
+    }
+
     function sync(){
-      const card=session.card,construct=isWitness();
+      const card=session.card,construct=isWitness(),arrow=cardId==='arrow-turn';
       for(const [id,b] of tabs)b.setAttribute('aria-pressed',String(id===cardId));
       setText('challenge-heading',card.name);
       setText('challenge-tag',card.tag);
@@ -105,17 +112,20 @@
       $('challenge-clock').max=card.horizon;
       $('challenge-clock').disabled=!locked||construct;
       setHidden(canvas,construct&&locked);
+      canvas.classList.toggle('arrow-diagram',arrow);
+      setHidden($('challenge-direction'),!arrow);
+      markDirection();
       setHidden($('challenge-witness'),!construct||!locked);
       setHidden($('challenge-transport'),construct);
       setHidden(listen,cardId!=='fire-sync');
       if(cardId==='fire-sync')player.onChange();
-      setHidden($('challenge-open-model'),(construct||!!session.recipe)&&!locked);
+      setHidden($('challenge-open-model'),(construct||arrow||!!session.recipe)&&!locked);
       setText('challenge-lock',construct?'锁定预测并动手构造':'锁定预测并揭晓');
       setText('challenge-blind',construct?'答案已遮住。锁定后在九格棋盘上点选种子，找到最小证人或摆出演示解后再核对预测。':blindText);
       setText('challenge-transport-note',construct?'':transportNote);
       const reproduce=locked&&cardId==='eca-difference';
       const replay=locked&&session.recipe;
-      setText('challenge-open-model',replay?`替换${CA.models.get(card.modelId).name}并复现第 ${session.revealStep()} 步 ↗`:construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
+      setText('challenge-open-model',arrow?'在双曲城市复现这条路径 ↗':replay?`替换${CA.models.get(card.modelId).name}并复现第 ${session.revealStep()} 步 ↗`:construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
       const cv=session.card.variants,vi=cv.findIndex(v=>v.key===session.variant.key);
       $('challenge-counter').textContent='换一组：'+cv[(vi+1)%cv.length].label;
       $('challenge-replay').disabled=!locked||construct;
@@ -148,6 +158,7 @@
 
     function liveMetricText(){
       const t=session.t,f=session.frame(t);
+      if(session.id==='arrow-turn')return (t===session.horizon?'回到 A · 闭路转角':'第 '+(f.index+1)+' 段 · 当前偏转')+' '+window.MV.transport.angleText(f.angle,true);
       if(session.id==='fire-sync')return `B 第 ${t} 步 · 集中度 ${f.order.toFixed(3)} · 闪光 ${f.flashes} · ${f.hz} Hz`;
       if(session.id==='brain-wave')return `B 第 ${t} 步 · 开 ${f.on} 格 · 濒死 ${f.dying} 格 · 出生邻数 ${session.variant.b}`;
       if(session.id==='life-split')return `第 ${t} 代：A 活格 ${f.popA}，B 活格 ${f.popB}，不同格数 ${f.diff}`;
@@ -330,8 +341,14 @@
     $('challenge-variant').onchange=()=>{const keepNote=$('challenge-note').value;selectCard(cardId,$('challenge-variant').value);$('challenge-note').value=keepNote;syncJSON();};
     $('challenge-predict-form').onsubmit=e=>{e?.preventDefault?.();lock();};
     $('challenge-lock').onclick=e=>{e?.preventDefault?.();lock();};
-    $('challenge-guess').oninput=()=>{$('challenge-guess-number').value=$('challenge-guess').value;paintRange($('challenge-guess'));};
-    $('challenge-guess-number').oninput=()=>{if(String($('challenge-guess-number').value).trim()){$('challenge-guess').value=$('challenge-guess-number').value;paintRange($('challenge-guess'));}};
+    $('challenge-guess').oninput=()=>{$('challenge-guess-number').value=$('challenge-guess').value;paintRange($('challenge-guess'));markDirection();};
+    $('challenge-guess-number').oninput=()=>{if(String($('challenge-guess-number').value).trim()){$('challenge-guess').value=$('challenge-guess-number').value;paintRange($('challenge-guess'));}markDirection();};
+    for(const [id,n] of [['cw',-1],['still',0],['ccw',1]])$('challenge-'+id).onclick=()=>{
+      if(locked||cardId!=='arrow-turn')return;
+      const slider=$('challenge-guess');
+      slider.value=n*(Math.abs(Number(slider.value))||30);
+      slider.oninput();
+    };
     $('challenge-clock').oninput=()=>{if(locked&&!isWitness()){stop();session.seek(Number($('challenge-clock').value));syncProgress();}};
     $('challenge-step-btn').onclick=()=>{if(locked&&!isWitness()){stop();session.seek(session.t+1);syncProgress();}};
     $('challenge-replay').onclick=play;
@@ -343,8 +360,9 @@
     };
     $('challenge-open-model').onclick=()=>{
       const modelId=session.card.modelId;
-      if(session.recipe&&!locked)return;
+      if((session.recipe||cardId==='arrow-turn')&&!locked)return;
       close();
+      if(cardId==='arrow-turn'){app.openArrow(session.variant.key);return;}
       if(modelId){
         if(!app.lab.active||app.lab.study?.id!==modelId)app.lab.open(modelId);
         if(locked&&isWitness()){
@@ -556,6 +574,32 @@
       label(locked?'本步流失 '+f.stepLost+' 粒':'共流失多少粒？',501,542);
     }
 
+    function drawArrow(ctx){
+      const M=window.MV,T=M.transport,{options,path}=session,pose=session.frame(session.t);
+      M.drawTransport(ctx,600,600,path,pose,options);
+      const x=780,y=235,r=103;
+      ctx.save();ctx.textAlign='center';ctx.lineCap=ctx.lineJoin='round';
+      const label=(s,v,size,color='#cbdce4')=>{
+        ctx.font='600 '+size+'px system-ui,sans-serif';ctx.fillStyle=color;ctx.fillText(s,x,v);
+      };
+      label(session.variant.label,63,30);
+      const polar=(a,d)=>[x+d*Math.cos(a),y-d*Math.sin(a)];
+      M.circle(ctx,x,y,r,'#102638','#416276',2);
+      for(let i=0;i<24;i++){
+        const a=i*M.tau/24;
+        M.line(ctx,[polar(a,r),polar(a,r-(i%6?6:14))],'#92b5c8',2);
+      }
+      ctx.setLineDash([6,7]);M.line(ctx,[[x,y],polar(0,r)],M.gold,4);ctx.setLineDash([]);
+      const a=pose.angle;
+      M.line(ctx,[[x,y],polar(a,79)],M.mint,6);
+      M.line(ctx,[polar(a-.21,58),polar(a,79),polar(a+.21,58)],M.mint,6);
+      M.circle(ctx,x,y,7,M.mint);
+      label(locked?(pose.t===1?'闭路转角':'当前偏转'):'回到 A 时',401,30);
+      label(locked?T.angleText(a,true):'转过多少度？',461,locked?49:36,M.mint);
+      label(locked?(path.angles.length?'角亏 '+T.angleText(path.defect):'原路折返'):'逆时针为正',539,29,M.gold);
+      ctx.restore();
+    }
+
     function drawFire(ctx){
       const {t,variant}=session,row=session.frame(t);
       const text=(str,x,y,px=29,color='#c2d5df')=>{
@@ -622,6 +666,7 @@
       else if(session.id==='sand-loss')drawSand(ctx);
       else if(session.id==='brain-wave')drawBrain(ctx);
       else if(session.id==='fire-sync')drawFire(ctx);
+      else if(session.id==='arrow-turn')drawArrow(ctx);
       else if(isWitness())drawWitness(ctx);
       else drawLorenz(ctx);
     }
