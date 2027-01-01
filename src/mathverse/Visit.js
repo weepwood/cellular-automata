@@ -112,7 +112,8 @@
     $('number').textContent=stop>=0?'路线 '+number(stop)+' / '+route.length:number(i)+' / '+halls.length;
     const single=!work&&stop>=0&&route.length===1;
     $('previous').disabled=$('next').disabled=single;
-    $('next').querySelector('span').textContent=single?'单馆路线':stop>=0&&stop===route.length-1?'回到首馆':'下一馆';
+    const nextLabel=single?'单馆路线':stop>=0&&stop===route.length-1?'回到首馆':'下一馆';
+    $('next').querySelector('span').textContent=nextLabel;
     $('theme').textContent=themes[hall.theme];
     $('formula').textContent=hall.formula;$('gesture').textContent=hall.hint;
     $('question').textContent=hall.question;$('action').textContent=hall.action;
@@ -135,6 +136,7 @@
       $('number').textContent=work.step==='尾声'?'创作尾声':'创作 '+work.step;$('theme').textContent='一条线的旅行';
     }
     $('previous').title=work?'返回上一步':'上一馆 (←)';
+    $('next').setAttribute('aria-label',work?work.next:single?nextLabel:nextLabel+' · '+halls[relative(1)].name);
     $('previous').setAttribute('aria-label',$('previous').title);
     $('restart').title=work?'重置当前创作步骤':'重置本馆 (R)';
     perspective();update();
@@ -234,11 +236,12 @@
     dirty=true;
   }
   document.addEventListener('keydown',e=>{
-    if(modal.open||arrows.active||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(modal.open||arrows.active||window.OCKeys.blocked(e))return;
     const k=e.key.toLowerCase();
+    if(k!=='escape'&&window.OCKeys.editing(e.target))return;
     if(k==='e'&&maze()){if(!e.repeat)through();return;}
     if(k==='v'&&M.worlds.includes(hall.key)){if(!e.repeat)$('perspective').click();return;}
-    if(moving()&&!(e.target===slider&&k.startsWith('arrow'))&&['w','s','a','d','shift','arrowleft','arrowright','arrowup','arrowdown'].includes(k)){
+    if(moving()&&['w','s','a','d','shift','arrowleft','arrowright','arrowup','arrowdown'].includes(k)){
       if(k!=='shift')e.preventDefault();
       if((!scene.roam&&(k==='w'||k==='s'))||scene.course)setPlaying(false);
       if(maze()&&!e.repeat&&['w','s','a','d'].includes(k))scene.roam.stopped=false;
@@ -248,7 +251,6 @@
     if(e.target===canvas&&(k.startsWith('arrow')||k==='enter'||k==='d')){
       e.preventDefault();if(!e.repeat||k.startsWith('arrow'))aim(k,e.shiftKey);return;
     }
-    if(e.target===slider&&k.startsWith('arrow'))return;
     if(k===' '&&e.target.closest('button,a'))return;
     if(k==='escape'){
       e.preventDefault();
@@ -300,8 +302,7 @@
     $('atlas').textContent='数学宇宙';$('atlas').title='展馆导览 (M)';
     document.querySelector('.brand div').innerHTML='秩序与混沌<small>ORDER &amp; CHAOS</small>';
     document.addEventListener('keydown',e=>{
-      if(e.key==='/'&&!modal.open&&!arrows.active&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229&&!e.repeat&&
-          !e.target.isContentEditable&&!e.target.matches('input,select,textarea')){
+      if(e.key==='/'&&!modal.open&&!arrows.active&&!e.repeat&&!window.OCKeys.blocked(e)&&!window.OCKeys.editing(e.target)){
         e.preventDefault();M.flush();parent.postMessage('mv:search','*');
       }
     });

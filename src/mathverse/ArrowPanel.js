@@ -30,10 +30,12 @@
       text('result',!done?'逆时针为正，顺时针为负。':Math.abs(path.turn)<1e-10?
         '回到 A，箭头方向与出发时相同。':'回到 A，'+side+'转 '+T.angleText(Math.abs(path.turn))+'。');
       text('run',running?'暂停':reduced.matches?'到终点':done?'重走一圈':t?'继续':'播放');
+      const focused=document.activeElement;
       $('run').disabled=reduced.matches&&done;
       $('step').disabled=$('finish').disabled=done;
       $('time').value=Math.round(t*1000);
       $('time').setAttribute('aria-valuetext',leg+'，'+percent+'，偏转 '+value);
+      if(focused?.disabled&&[$('step'),$('finish'),$('run')].includes(focused))$('time').focus();
       canvas.setAttribute('aria-label',(config.flat?'欧氏':'双曲')+'路径 '+route+'，'+leg+'，偏转 '+value);
     }
     function change(patch,position=t){
@@ -67,7 +69,9 @@
     }
     function close(){
       pause();
-      if(dialog.open)dialog.close();
+      if(!dialog.open)return;
+      dialog.close();
+      if(document.activeElement===document.body)$('launch').focus();
     }
     function open(key){
       if(!dialog.open)dialog.showModal();
@@ -119,8 +123,10 @@
       if(drag?.id===e.pointerId)drag=null;
     };
     dialog.onkeydown=e=>{
-      if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+      if(window.OCKeys.blocked(e))return;
       const k=e.key;
+      if(k==='Escape'){e.preventDefault();close();return;}
+      if(window.OCKeys.editing(e.target))return;
       if(e.target===canvas&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k)){
         e.preventDefault();
         move(config.x+.1*((k==='ArrowRight')-(k==='ArrowLeft')),config.height+.1*((k==='ArrowUp')-(k==='ArrowDown')));

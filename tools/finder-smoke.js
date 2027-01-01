@@ -58,6 +58,13 @@ module.exports=function finderChecks({app,$,box,scroll,sections,shortcut,opened,
   assert.equal(scroll.scrollTop,327);
   assert.equal(input.value,'');
   assert.equal(input['aria-expanded'],'false');
+  input.focus();
+  assert.ok(panel.hidden,'仅经过输入框仍可访问目录');
+  for(const [arrow,index] of [['ArrowDown',0],['ArrowUp',-1]]){
+    assert.ok(key(arrow));
+    assert.equal(active(),hits().at(index));
+    assert.ok(key('Escape'));
+  }
   for(const trigger of ['/','Enter']){
     assert.ok(key(trigger)&&dialog.open&&!panel.hidden);
     assert.equal(input.value,'');
@@ -70,7 +77,7 @@ module.exports=function finderChecks({app,$,box,scroll,sections,shortcut,opened,
   sections[2].onclick();
   const walk=$('categories').children.find(el=>el.dataset.topic==='walk');
   walk.onclick();assert.equal($('exhibits').children.length,4);
-  scroll.scrollTop=151;input.onfocus();query('双曲');
+  scroll.scrollTop=151;input.onclick();query('双曲');
   assert.deepEqual(hits(),['m:city','m:maze']);
   assert.equal(scope('museum')['aria-pressed'],'true');
   $('find-back').onclick();assert.equal(scroll.scrollTop,151);

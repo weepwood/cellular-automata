@@ -78,20 +78,23 @@
     }
     $('find-all').onclick=()=>choose('all');
     $('find-back').onclick=()=>close();
-    input.onfocus=input.onclick=start;
+    // Tab 经过搜索框时保留目录，只有点击、输入或显式快捷键才打开列表。
+    input.onclick=start;
     input.oninput=()=>active?render():start();
     input.onkeydown=e=>{
-      if(e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey)return;
+      if(window.OCKeys.blocked(e))return;
       if(e.key==='Escape'&&active){e.preventDefault();close();return;}
       // 回到目录时焦点仍在输入框。再次按 / 或回车只展开，不误开首条结果。
       if(!active&&(e.key==='/'||e.key==='Enter')){e.preventDefault();start();return;}
       if(!['Enter','ArrowUp','ArrowDown'].includes(e.key))return;
       e.preventDefault();
+      const collapsed=!active;
       start();
       if(!rows.length)return;
       if(e.key==='Enter'){
         if(!e.repeat)open(rows[selected].id);
-      }else select((selected+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length,true);
+      }else if(collapsed)select(e.key==='ArrowDown'?0:rows.length-1,true);
+      else select((selected+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length,true);
     };
     return {focus,close,get active(){return active;}};
   };

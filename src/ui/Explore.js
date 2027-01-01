@@ -60,29 +60,28 @@
   CA.mountExplore=(app,enter,openChallenges)=>{
     const dialog=$('explore'),library=$('exhibits');
     const {gallery:catalog,all}=CA.catalog.entries(CA.models,M,CA.Challenge.cards);
-    const bar=$('lab-nav'),desktop=matchMedia('(min-width:980px) and (min-height:560px)');
+    const bar=$('lab-nav');
     for(const id of ['grid',...CA.studio.order]){
       const b=$(id==='grid'?'lab-home':'lab-go-'+id);
       b.prepend(CA.mark(id));
     }
-    function switcher(){
-      if(desktop.matches){
-        bar.setAttribute('popover','auto');
-        bar.prepend($('lab-home'));bar.append($('lab-list'));
-      }else{
-        bar.removeAttribute('popover');
-        bar.before($('lab-home'));document.querySelector('.lab-tools').prepend($('lab-list'));
-      }
-    }
-    switcher();desktop.addEventListener('change',switcher);
+    bar.setAttribute('popover','auto');
+    bar.prepend($('lab-home'));bar.append($('lab-list'));
+    bar.addEventListener('toggle',e=>{
+      if(e.newState==='open'&&bar.matches(':popover-open'))
+        (bar.querySelector('[aria-pressed="true"]')||$('lab-home')).focus();
+    });
     bar.addEventListener('click',e=>{
-      if(bar.hasAttribute('popover')&&e.target.closest('button'))bar.hidePopover();
+      if(e.target.closest('button')){
+        bar.hidePopover();
+        $('pick-study').focus({preventScroll:true});
+      }
     },true);
     bar.onbeforetoggle=e=>{
       if(e.newState==='open'){
         const box=$('pick-study').getBoundingClientRect();
-        bar.style.left=box.left+'px';
-        bar.style.top=(box.bottom+8)+'px';
+        bar.style.setProperty('--menu-left',box.left+'px');
+        bar.style.setProperty('--menu-top',(box.bottom+6)+'px');
       }
     };
     let slide=0,filter='all',back=false,topic='all';
@@ -101,11 +100,15 @@
       if(id.startsWith('c:'))openChallenges(id.slice(2)||undefined);
       else if(id==='t:atlas'||id==='t:witness'){
         if(!app.lab.active||app.lab.study?.id!=='eca')app.lab.open('eca');
+        app.lab.focusCanvas();
         app.lab.dialog(id.slice(2));
       }
       else if(id.startsWith('m:')||id.startsWith('t:'))enter(id.slice(2));
-      else if(id==='grid'){if(app.lab.active)app.lab.leave();$('ca-canvas').focus();}
-      else if(!app.lab.active||app.lab.study?.id!==id)app.lab.open(id);
+      else if(id==='grid'){if(app.lab.active)app.lab.leave();app.focusWorkspace();}
+      else {
+        if(!app.lab.active||app.lab.study?.id!==id)app.lab.open(id);
+        app.lab.focusCanvas();
+      }
     }
     function renderSlide(n){
       slide=(n+slides.length)%slides.length;
@@ -175,7 +178,11 @@
       if(focus){scroll.scrollTop=0;finder.focus();}
       else {render();dialog.focus();}
     }
-    function resume(){close();if(back)enter();}
+    function resume(){
+      close();
+      if(back)enter();
+      else if(!$('challenge-window').open)app.restoreWorkspace();
+    }
     for(const [key,[label]] of Object.entries(topics)){
       const b=document.createElement('button');b.textContent=label;b.dataset.topic=key;
       b.onclick=()=>{topic=key;render();};$('categories').append(b);
@@ -184,7 +191,7 @@
       filter=b.dataset.section;topic='all';render();
     });
     $('explore-challenges').onclick=()=>open('c:');
-    $('challenge-search').onclick=()=>show(false,true);
+    $('challenge-search').onclick=$('lab-quick-search').onclick=()=>show(false,true);
     $('board-search').onclick=()=>{app.closeSheet();show(false,true);};
     $('lab-search').onclick=()=>{app.lab.close();show(false,true);};
     $('show-home').onclick=$('low-home').onclick=()=>show();
@@ -199,8 +206,8 @@
     };
     dialog.oncancel=e=>{e.preventDefault();if(finder.active)finder.close();else resume();};
     document.addEventListener('keydown',e=>{
-      if(e.key!=='/'||e.repeat||e.isComposing||e.keyCode===229||e.altKey||e.ctrlKey||e.metaKey||e.target.isContentEditable||
-          e.target.matches('input,select,textarea')||$('museum-window').open||app.lab.modal||app.activeTab)return;
+      if(e.key!=='/'||e.repeat||window.OCKeys.blocked(e)||window.OCKeys.editing(e.target)||
+          $('museum-window').open||bar.matches?.(':popover-open')||app.lab.modal||app.activeTab)return;
       e.preventDefault();if(dialog.open)finder.focus();else show(false,true);
     });
     return {show};

@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b151e">
-  <title>数学宇宙博物馆 · Mathverse v0.31.0</title>
+  <title>数学宇宙博物馆 · Mathverse v0.31.1</title>
   <link rel="stylesheet" href="styles/mathverse.css">
   <link rel="stylesheet" href="styles/visual.css">
   <link rel="stylesheet" href="styles/arrow.css">
+  <link rel="stylesheet" href="styles/museum-access.css">
 </head>
 <body>
 <header>
@@ -59,13 +60,13 @@
 </main>
 <footer>
   <button id="run" title="播放或暂停 (空格)"></button>
-  <button id="step" data-icon="step" title="前进一步 (.)" aria-label="前进一步"></button>
+  <button id="step" data-icon="step" title="单步 (.)" aria-label="单步" aria-keyshortcuts="."></button>
   <button id="restart" data-icon="reset" title="重置本馆 (R)" aria-label="重置本馆"></button>
   <div class="tune"><label for="range"></label><input id="range" type="range"><output for="range"></output></div>
   <button id="action"></button>
   <span class="spacer"></span>
   <button id="previous" data-icon="left" title="上一馆 (←)" aria-label="上一馆"></button>
-  <button id="next"><span>下一馆</span><strong></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+  <button id="next" aria-label="下一馆"><span>下一馆</span><strong></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
 </footer>
 <input type="file" id="open-work" accept=".json" hidden>
 <dialog aria-labelledby="heading">
@@ -88,7 +89,7 @@
       </div>
       <div class="arrow-transport">
         <button id="arrow-run" aria-keyshortcuts="Space">播放</button>
-        <button id="arrow-step" aria-keyshortcuts=".">下一顶点</button>
+        <button id="arrow-step" aria-keyshortcuts="." aria-label="单步到下一顶点">下一顶点</button>
         <button id="arrow-reset">回起点</button>
         <button id="arrow-finish">直接闭合</button>
       </div>
@@ -143,6 +144,7 @@
 <script src="src/mathverse/Connections.js"></script>
 <script src="src/mathverse/Transport.js"></script>
 <script src="src/mathverse/ArrowDiagram.js"></script>
+<script src="src/ui/Keyboard.js"></script>
 <script src="src/mathverse/ArrowPanel.js"></script>
 <script src="src/mathverse/Panels.js"></script>
 <script src="src/mathverse/Artwork.js"></script>

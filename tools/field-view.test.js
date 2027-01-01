@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 global.window={};
-for(const file of ['experiments/Comparison','lab/Experiments','fields/History','fields/Sand','fields/Brain','fields/Diffusion','fields/FieldView'])
+for(const file of ['ui/Keyboard','experiments/Comparison','lab/Experiments','fields/History','fields/Sand','fields/Brain','fields/Diffusion','fields/FieldView'])
   require('../src/'+file);
 const {Study,FieldView}=window.CA;
 

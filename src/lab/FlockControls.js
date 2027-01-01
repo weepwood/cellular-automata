@@ -19,7 +19,7 @@
         v.spin=false;lab.draw();
       };
       for(const {canvas} of lab.views)canvas.addEventListener('keydown',e=>{
-        if(!this.active||!this.view.spatial||e.ctrlKey||e.metaKey||e.altKey)return;
+        if(!this.active||!this.view.spatial||window.OCKeys.blocked(e))return;
         const delta={a:[-15,0],d:[15,0],w:[0,12],s:[0,-12]}[e.key.toLowerCase()];
         if(!delta)return;
         e.preventDefault();CA.orbit.orbit(this.view,...delta);lab.draw();

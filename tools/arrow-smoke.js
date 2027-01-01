@@ -30,7 +30,7 @@ function museum({entry,embedded,Element,send}){
   };
   for(const el of elements.values()){
     el.focus=()=>{document.activeElement=el;};
-    el.click=()=>{if(!el.disabled)el.onclick?.();};
+    el.click=()=>{if(!el.disabled)el.onclick?.({preventDefault:noop});};
   }
   $('arrow-map').closest=()=>null;
   document.body.classList.contains=()=>false;
@@ -38,13 +38,13 @@ function museum({entry,embedded,Element,send}){
     performance:{now:()=>time},URLSearchParams,matchMedia:()=>motion,
     requestAnimationFrame:fn=>{frame=fn;},ResizeObserver:class{observe(){}},clearTimeout:noop});
   for(const {code,src} of boot)vm.runInContext(code,context,{filename:src||'mathverse.html'});
-  return {child,$,receive,heading,location,motion,document,
-    slash(flags={}){
+  function press(key,flags={}){
       let handled=false;
-      const event={key:'/',target:{matches:()=>false},preventDefault(){handled=true;},...flags};
+      const event={key,target:{matches:()=>false,closest:()=>null},preventDefault(){handled=true;},...flags};
       for(const fn of documentEvents.keydown)fn(event);
       return handled;
-    },
+  }
+  return {child,$,receive,heading,location,motion,document,press,slash:flags=>press('/',flags),
     frames(n){for(let i=0;i<n;i++)frame(time+=50);},
     hide(){document.hidden=true;for(const fn of documentEvents.visibilitychange)fn();document.hidden=false;}
   };
@@ -97,3 +97,85 @@ function exercise(hall){
   click('close');
 }
 module.exports={museum,exercise};
+
+// 在同一实例中往返，核对 DOM 事件、实际展馆消息和时间游标。布局由 access-flows 复核。
+module.exports.roundTrips=function({hall,app,$,box,receive,shortcut,handlers,Element}){
+  const dialog=$('challenge-window'),body=new Element(),input=$('find-any');
+  const query=dialog.querySelector;
+  dialog.querySelector=key=>key==='.challenge-body'?body:query.call(dialog,key);
+  const event=(key,target)=>({key,target,preventDefault(){this.defaultPrevented=true;}});
+  const testSearch=text=>{input.value=text;input.oninput();};
+  const cancel={preventDefault(){}};
+  $('challenge-close').onclick();
+  const initial=app.lab.study.export();
+  for(const width of [320,390,667,820,1440]){
+    box.window.innerWidth=width;
+    for(const flags of [{isComposing:true},{keyCode:229},{ctrlKey:true},{defaultPrevented:true}]){
+      shortcut({...event('/',box.document.body),...flags});
+      handlers.keydown({...event('ArrowRight',box.document.body),...flags});
+      assert.ok(!$('explore').open);
+      assert.equal(app.lab.study.export(),initial);
+    }
+    body.scrollTop=99;
+    shortcut(event('/',box.document.body));
+    assert.equal(box.document.activeElement,input);
+    for(const text of ['同步','没有这样的条目','双曲 平行移动'])testSearch(text);
+    input.onkeydown(event('ArrowDown',input));
+    assert.equal(input['aria-activedescendant'],'hit-c-arrow-turn');
+    input.onkeydown(event('Enter',input));
+    assert.ok(dialog.open&&!app.challenges.locked);
+    assert.equal($('challenge-picker').value,'arrow-turn');
+    assert.equal(box.document.activeElement,$(width<=980?'challenge-picker':'challenge-guess-number'));
+    if(width<=980){
+      assert.equal(body.scrollTop,0);
+      for(const id of ['life-split','arrow-turn']){
+        $('challenge-picker').value=id;
+        $('challenge-picker').onchange({target:$('challenge-picker')});
+        assert.equal(app.challenges.session.id,id);
+      }
+    }
+    assert.equal($('challenge-live-metric').textContent,'');
+    const repeated={...event('Enter',$('challenge-guess-number')),repeat:true};
+    dialog.onkeydown(repeated);
+    assert.ok(repeated.defaultPrevented&&!app.challenges.locked);
+    $('challenge-guess-number').value='-34';
+    $('challenge-predict-form').onsubmit(cancel);
+    assert.equal(box.document.activeElement,$('challenge-clock'));
+    assert.equal($('challenge-clock').value,120);
+    $('challenge-clock').value=119;$('challenge-clock').oninput();
+    $('challenge-step-btn').focus();$('challenge-step-btn').onclick();
+    assert.equal(box.document.activeElement,$('challenge-clock'));
+    $('challenge-clock').value=20;$('challenge-clock').oninput();
+    $('challenge-search').onclick();
+    testSearch('角亏 挑战');
+    input.onkeydown(event('Escape',input));
+    assert.ok($('explore').open&&$('find-panel').hidden);
+    $('explore').oncancel(cancel);
+    assert.ok(dialog.open&&app.challenges.locked);
+    assert.equal(app.challenges.session.t,20);
+    $('challenge-open-model').onclick();
+    assert.ok(hall.$('arrow-window').open&&!dialog.open);
+    assert.equal(hall.document.activeElement,hall.$('arrow-map'));
+    assert.equal(hall.$('arrow-angle').textContent,'-33.86°');
+    const panel=hall.$('arrow-window');
+    for(const flags of [{isComposing:true},{keyCode:229},{metaKey:true},{defaultPrevented:true}]){
+      panel.onkeydown({...event('ArrowUp',hall.$('arrow-map')),...flags});
+    }
+    assert.equal(hall.$('arrow-height-value').textContent,'1.0');
+    const slider=event('ArrowLeft',{tagName:'INPUT',type:'range'});
+    panel.onkeydown(slider);
+    assert.ok(!slider.defaultPrevented);
+    panel.onkeydown(event('Escape',hall.$('arrow-map')));
+    assert.ok(!panel.open&&$('museum-window').open);
+    assert.equal(hall.press('ArrowRight',{target:{tagName:'INPUT',type:'range'}}),false);
+    assert.equal(hall.press('Escape',{isComposing:true}),false);
+    assert.ok(hall.press('Escape'));receive();
+    $('museum-window').onclose();
+    assert.ok(!$('museum-window').open);
+    assert.equal(box.document.activeElement,$('lab-canvas-'+(app.lab.visible==='b'?'b':'a')));
+    assert.equal(app.lab.study.export(),initial);
+  }
+  delete box.window.innerWidth;
+  dialog.querySelector=query;
+  console.log('PASS DOM: search → lock → seek → city → return, width branches 320/390/667/820/1440');
+};

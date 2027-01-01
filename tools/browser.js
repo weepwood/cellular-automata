@@ -41,6 +41,7 @@ async function checkDirectSearch(page,entry) {
 
 async function test(page, url) {
   if(process.env.MUSEUM_ONLY==='1')return require('./museum-flows')(page,url);
+  await require('./access-flows')(page,url+'/index.html');
   if(process.argv[3]){
     const single=pathToFileURL(path.resolve(process.argv[3]));
     await checkDirectSearch(page,single.href);

@@ -68,7 +68,7 @@
         this.play(s.slice(0,i)+(s[i]==='1'?'0':'1')+s.slice(i+1));
       }));
       strip.onkeydown=e=>{
-        if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+        if(window.OCKeys.blocked(e))return;
         const i=this.cells.indexOf(e.target);
         if(i<0)return;
         const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:width-1};

@@ -1,0 +1,241 @@
+/* 焦点画在目标内部，避免被相邻格、圆角容器和滚动边缘裁去。 */
+body :is(button,a,input,select,textarea,summary,canvas,[tabindex]):focus-visible {
+  outline: 2px solid var(--sun);
+  outline-offset: -3px;
+  scroll-margin-block: 8px;
+}
+body button.accent:focus-visible, #challenge-window button.accent:focus-visible {
+  outline-color: var(--night);
+}
+#explore .finder:focus-within { outline: 2px solid var(--sun); outline-offset: 1px }
+#explore .finder input:focus-visible { outline: none }
+#lab-dialog, #panel { scroll-padding-block: 72px 12px }
+#lab-dialog .sheet-title { gap: 8px; z-index: 3 }
+#lab-dialog #lab-heading { min-width: 0; margin: 0; overflow-wrap: anywhere }
+#lab-dialog #lab-close { flex: none; min-height: 40px; min-width: 52px }
+#lab-dialog #lab-search { white-space: normal; min-height: 40px }
+#lab-dialog :is(.atlas-row,.atlas-actions,.witness-help,.witness-actions),
+#challenge-window .witness-help { flex-wrap: wrap }
+#atlas-grid { --tile-cols: 4; grid-template-columns: repeat(var(--tile-cols),minmax(0,1fr)) }
+#lab-atlas #atlas-grid button, #lab-atlas button, #lab-atlas select, #atlas-number,
+#lab-witness :is(button,input), #witness-goals button { min-height: 40px }
+#lab-dialog #atlas-bits button { min-height: 44px }
+#lab-witness button, #challenge-window .witness-board button { white-space: normal }
+.witness-clue, .witness-detail, .witness-goal { min-width: 0; overflow-wrap: anywhere }
+#lab-quick-search, #challenge-picker { display: none }
+
+/* 同一菜单用于切换实验和进入实验库。列数也供上下键读取。 */
+#lab-nav { --menu-cols: 4 }
+body > .studio #lab-nav[popover]:popover-open,
+#lab #lab-nav[popover]:popover-open {
+  grid-template-columns: repeat(var(--menu-cols),minmax(0,1fr));
+  inset: var(--menu-top,52px) auto auto clamp(8px,var(--menu-left,8px),100vw - 556px);
+  margin: 0; width: min(548px,100vw - 16px);
+  height: auto; max-height: calc(100dvh - var(--menu-top,52px) - 8px);
+  overflow: auto; overscroll-behavior: contain;
+}
+#lab-nav[popover] button { min-width: 0; white-space: normal; overflow-wrap: anywhere }
+@media (max-width:979px), (max-height:559px) {
+  #lab .lab-top { gap: 4px; padding: 4px 8px }
+  #lab .lab-top #lab-name, #lab #lab-nav[popover] { display: none }
+  #lab .lab-top #pick-study, #lab #lab-quick-search {
+    display: inline-flex; min-height: 40px; padding: 4px 9px; gap: 4px;
+    background: var(--raised); color: var(--paper-white); font-size: 13px;
+  }
+  #lab .lab-top #pick-study { flex: 1; justify-content: space-between; min-width: 0; max-width: 310px }
+  #pick-study span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #lab .lab-top #lab-quick-search { color: var(--jade); flex: none }
+  #lab .lab-tools { flex: none; margin-left: auto; gap: 3px }
+  #lab .lab-tools button { min-width: 40px; min-height: 40px; padding: 2px 6px }
+  #lab #lab-nav[popover]:popover-open {
+    position: fixed; display: grid; gap: 5px; padding: 8px;
+    border: 1px solid var(--keyline); background: var(--chrome); border-radius: 12px; box-shadow: var(--lift);
+  }
+  #lab #lab-nav[popover] button {
+    display: flex; height: auto; min-height: 44px; margin: 0; padding: 4px;
+    font-size: 13px; line-height: 1.3; border-radius: 7px; border: 1px solid var(--stroke);
+  }
+  #lab #lab-nav[popover] button .mark, #lab #lab-nav[popover] button .brief,
+  #lab #lab-nav[popover] #lab-home svg { display: none }
+  #lab #lab-nav[popover] button span:not(.brief) { display: inline }
+  #lab #lab-nav[popover] #lab-list { grid-column: 1/-1; color: var(--jade) }
+  #lab #lab-nav[popover] button[aria-pressed=true] { background: var(--tide); color: var(--jade) }
+}
+@media (max-width:540px) {
+  #lab-nav { --menu-cols: 3 }
+  #lab .lab-top #pick-study { padding: 4px 6px }
+  #lab .lab-top #pick-study svg { width: 15px; flex: none }
+  #lab #lab-nav[popover] button { font-size: 12px }
+  #lab-dialog[data-page=catalog] .sheet-title { flex-wrap: wrap; padding-block: 8px }
+  #lab-dialog[data-page=catalog] { padding-inline: 12px; scroll-padding-top: 112px }
+  #lab-dialog[data-page=catalog] #lab-museum { display: inline-flex; min-height: 40px; color: var(--jade) }
+  #lab-dialog[data-page=catalog] #lab-heading { flex-basis: 100% }
+  #lab-dialog[data-page=catalog] #lab-close { margin-left: auto }
+}
+
+/* 允许目录标签自然换行。窄屏五个范围可同时看见。 */
+#explore .portal-bar nav, #explore #categories {
+  flex-wrap: wrap; overflow: visible; mask-image: none; -webkit-mask-image: none;
+}
+#explore #find-scopes { flex-wrap: wrap; overflow: visible }
+#explore #find-scopes button, #explore #find-back, #explore #return-scene,
+#explore #find-all, #explore #clear-filters { min-height: 40px }
+#explore #find-list [role=option] { min-height: 48px; overflow-wrap: anywhere }
+#explore .portal-bar :is(nav,.finder), #explore .library-top { min-width: 0 }
+#explore .finder input { height: 100% }
+#explore .finder { min-height: 40px }
+#explore .find-top { flex-wrap: wrap }
+@media (min-width:861px) and (max-width:1120px) {
+  #explore .portal-bar { padding-inline: 14px; gap: 8px }
+  #explore .portal-bar nav button { padding-inline: 8px; font-size: 14px }
+  #explore .finder input[aria-expanded=false] { width: 125px }
+  #explore .library-top { gap: 12px; flex-wrap: wrap }
+  #explore #categories { padding-left: 8px }
+  #explore #categories button { padding-inline: 8px }
+}
+@media (max-width:860px) {
+  #explore .portal-bar { padding: 8px 10px 0; gap: 5px 8px }
+  #explore .portal-bar nav { margin: 0; padding: 0; justify-content: space-between }
+  #explore .portal-bar nav button { padding: 0 5px; min-height: 40px }
+  #explore #categories button { min-height: 40px; padding: 4px 8px }
+  #explore .finder input { font-size: 16px }
+}
+@media (min-width:541px) and (max-width:780px) {
+  #atlas-grid { --tile-cols: 8 }
+}
+@media (max-width:540px) {
+  #explore .identity { display: none }
+  #explore .finder { max-width: none; margin: 0 }
+  #explore .portal-bar nav { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)) }
+  #explore .portal-bar nav button { grid-column: span 2; padding: 0 }
+  #explore .portal-bar nav button:nth-last-child(-n+2) { grid-column: span 3 }
+  #explore #categories { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px }
+  #explore #categories button { white-space: normal; font-size: 12px; padding: 3px }
+  #explore #exhibits strong, #explore #exhibits span { white-space: normal; overflow-wrap: anywhere }
+  #explore #find-scopes button { flex: 1 0 auto; font-size: 12px; padding-inline: 3px }
+  #atlas-bits { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  #atlas-legend { gap: 6px; font-size: 12px; flex-wrap: wrap }
+  #lab-dialog #atlas-filter { min-width: 0; padding-inline: 5px }
+  #witness-pair { flex-wrap: wrap }
+  #witness-pair label { flex: 1 1 80px }
+  #witness-goals { width: 100% }
+  .witness-seed { gap: 2px }
+}
+
+/* 播放栏留在工作区外。低矮视口允许垂直滚动，不能把实验画布压到零高。 */
+.in-lab:not(.focus-mode) #lab { overflow-y: auto; overscroll-behavior: contain }
+#lab .lab-line, #lab .lab-control-row, #lab #lab-context, #lab #lab-presets { flex-wrap: wrap }
+#lab .lab-line { flex: none }
+#lab #lab-boards { min-height: 152px }
+#lab .lab-data span { min-width: 0; white-space: normal; overflow-wrap: anywhere }
+#lab .lab-param { min-width: 0 }
+#lab #lab-value, #lab #field-feed, #lab-clock { min-width: 0 }
+#lab .lab-param label { white-space: normal; overflow-wrap: anywhere }
+#lab .lab-control-row :is(#lab-value,#field-feed), .in-lab #lab-clock { min-height: 40px; margin: 0 }
+#lab #lab-presets, #lab.in-field #lab-presets { overflow: visible }
+.in-lab .transport .run button, .in-lab #lab-restore,
+#lab #lab-atlas-open, #lab #lab-bits button, #lab #lab-reset, #lab #lab-views button,
+#lab #lab-context > button, #lab #lab-presets button { min-height: 40px; min-width: 40px }
+.in-lab .transport .run { min-width: 0 }
+.in-lab .transport .speed { min-width: 0 }
+.in-lab .transport #speed { min-height: 40px; min-width: 32px; margin: 0 }
+.in-lab:not(.focus-mode) .transport { min-height: 48px; flex: none }
+@media (max-width:979px) {
+  #lab .lab-line { gap: 5px }
+  #lab #lab-question { margin: 0; flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere }
+  #lab #lab-views { margin-left: auto; flex: none }
+  #lab #lab-views button { padding-inline: 5px }
+  #lab .lab-param { gap: 6px; flex: 1 1 166px }
+  #lab #lab-controls { padding: 4px 8px }
+  #lab #lab-controls #lab-context { position: static; gap: 4px; margin-top: 3px }
+  #lab #lab-bits { gap: 4px }
+  #lab #lab-bits button { padding-inline: 2px }
+  #lab #lab-presets { flex: 1 1 auto; margin: 0; gap: 4px }
+  #lab #lab-presets button { flex: 1 0 auto; padding-inline: 6px }
+}
+@media (max-width:700px) and (min-height:481px) {
+  #lab #lab-boards:has(#lab-side-a:not([hidden])):has(#lab-side-b:not([hidden])) { min-height: 320px }
+  #lab #lab-controls:has(#lab-bits:not([hidden])) .lab-control-row { flex-wrap: nowrap }
+  #lab #lab-controls:has(#lab-bits:not([hidden])) .lab-param { flex: 1 1 145px }
+  #lab #lab-bits { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  #lab .lab-control-row { gap: 5px }
+  #lab .lab-line { padding: 4px 8px }
+  #lab #lab-context > button, #lab #lab-reset { padding-inline: 7px }
+  .in-lab:not(.focus-mode) .transport { height: auto; padding: 2px 8px 5px; gap: 2px 6px }
+  .in-lab .transport .run {
+    display: grid; grid-template-columns: 40px 40px 68px 40px minmax(0,1fr); gap: 3px;
+  }
+  .in-lab .transport .run button { padding: 0 4px }
+  .in-lab .transport .speed { margin: 0; gap: 3px; justify-content: flex-end }
+  .in-lab .transport #speed { flex: 1; width: 0; max-width: 120px }
+  .in-lab .transport #speed-label { width: auto; font-size: 11px; white-space: nowrap }
+}
+@media (max-width:540px) and (min-height:481px) {
+  #lab #lab-controls:has(#lab-bits:not([hidden])) .lab-control-row { flex-wrap: wrap }
+  #lab #lab-controls:has(#lab-bits:not([hidden])) #lab-presets { display: flex; order: 1; flex-basis: 100% }
+  #lab .lab-control-row .lab-param { flex-basis: 100% }
+  #lab #lab-hint { max-height: none; overflow: visible }
+  #lab #lab-boards:has(#lab-side-a:not([hidden])):has(#lab-side-b:not([hidden])) .lab-cap small { display: none }
+}
+@media (max-height:480px) {
+  #lab #lab-boards { min-height: 126px }
+  #lab #lab-controls:has(#lab-bits:not([hidden])) { display: grid; gap: 2px 6px; grid-template-columns: minmax(0,1fr) auto }
+  #lab #lab-controls:has(#lab-bits:not([hidden])) #lab-bits { grid-column: 1/-1; margin: 0; gap: 2px }
+  #lab #lab-controls:has(#lab-bits:not([hidden])) #lab-context { position: static; grid-area: 1/2; margin: 0 }
+  #lab #lab-controls:has(#lab-bits:not([hidden])) #lab-presets { display: flex; order: 1; flex-basis: 100% }
+  #lab #lab-bits button { min-height: 34px; min-width: 0 }
+  .in-lab:not(.focus-mode) .transport { height: 46px; gap: 6px }
+  .in-lab .transport #speed { width: 62px }
+}
+
+/* 挑战题名用原生选择框承载，宽屏保留所有快捷按钮。 */
+#challenge-window .challenge-bar { gap: 10px; padding: 8px 14px }
+#challenge-window #challenge-tabs { min-width: 0; flex-wrap: wrap; gap: 4px; overflow: visible }
+#challenge-window #challenge-tabs button { min-height: 40px; padding: 4px 8px; font-size: 13px }
+#challenge-window :is(.challenge-stage,.challenge-panel,.challenge-stage-head,.challenge-transport) { min-width: 0 }
+#challenge-window :is(.challenge-panel,.challenge-stage) { overflow-wrap: anywhere }
+#challenge-window :is(.challenge-actions-row,.challenge-relay,.challenge-import-preview) button {
+  white-space: normal; overflow-wrap: anywhere; min-height: 40px;
+}
+#challenge-window :is(#challenge-guess,#challenge-clock,#challenge-note,#challenge-variant) { min-height: 40px }
+#challenge-window :is(#challenge-search,#challenge-close) { margin: 0; padding-inline: 10px; min-height: 40px; flex: none }
+#challenge-window .challenge-transport { flex-wrap: wrap }
+#challenge-window .challenge-transport button { min-height: 40px }
+#challenge-window #challenge-clock { flex: 1 1 140px; min-width: 96px; margin: 0 }
+#challenge-window #challenge-guess { min-width: 0; margin: 0 }
+#challenge-window #challenge-variant { max-width: 100% }
+#challenge-window #challenge-lock { min-height: 44px }
+@media (max-width:1359px) {
+  #challenge-window #challenge-tabs { display: none }
+  #challenge-window #challenge-picker {
+    display: block; flex: 1; max-width: 420px; min-width: 0; margin-right: auto;
+    min-height: 42px; font-size: 16px; color: var(--jade); background: var(--raised);
+    padding: 4px 8px; border: 1px solid var(--keyline);
+  }
+  #challenge-window .challenge-bar { flex-wrap: nowrap; min-height: 0 }
+}
+@media (max-width:700px) {
+  #challenge-window .challenge-brand { display: none }
+  #challenge-window .challenge-bar { gap: 5px; padding: 6px 8px }
+  #challenge-window #challenge-picker { padding-inline: 5px }
+  #challenge-window .challenge-body { grid-template-columns: minmax(0,1fr) }
+  #challenge-window :is(.challenge-stage,.challenge-panel) { padding: 12px; overflow: visible }
+  #challenge-window .challenge-panel { padding-bottom: max(24px,env(safe-area-inset-bottom)) }
+  #challenge-window .challenge-stage-head { gap: 6px; flex-wrap: wrap }
+  #challenge-window :is(#challenge-note,#challenge-variant,#challenge-paste,#challenge-json) { font-size: 16px }
+  #challenge-window .challenge-actions-row button { flex: 1 1 140px; padding: 6px }
+  #challenge-window .challenge-transport { display: grid; grid-template-columns: 1fr 1fr; gap: 4px }
+  #challenge-window .challenge-transport button { padding: 4px; white-space: normal }
+  #challenge-window #challenge-clock { grid-column: 1/-1; width: 100% }
+  #challenge-window #challenge-time-note { grid-column: 1/-1; text-align: center }
+  #challenge-window #challenge-direction button { font-size: 12px; padding-inline: 2px; white-space: normal }
+}
+@media (max-height:480px) and (min-width:541px) {
+  #challenge-window .challenge-stage { padding-block: 6px }
+  #challenge-window #challenge-canvas {
+    width: min(100%, max(256px, (100dvh - 170px) * 1.6));
+    aspect-ratio: 8/5; align-self: center; min-height: 0; max-height: none;
+  }
+  #challenge-window .challenge-transport { display: flex; margin-top: 4px }
+  #challenge-window #challenge-clock { width: auto }
+}

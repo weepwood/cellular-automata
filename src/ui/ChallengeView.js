@@ -9,7 +9,7 @@
   function mount(app){
     const dialog=$('challenge-window'),canvas=$('challenge-canvas');
     const tabs=[],tabBox=$('challenge-tabs');
-    let cardId=CA.Challenge.cards[0].id,session=null,locked=false,guess=null;
+    let cardId=CA.Challenge.cards[0].id,session=null,locked=false,guess=null,paused=false;
     let senderGuess=null,senderNote='',raf=null,token=0,pendingImport=null;
     const reader=CA.fileIO.reader(65536,'挑战文件超过 64 KiB，已拒绝读取。');
     const board=new CA.WitnessBoard($('challenge-witness'));
@@ -30,11 +30,15 @@
       if(await player.enable(e))player.preview(session.frame(session.t),true);
     };
     dialog.onkeydown=e=>{
+      // 从搜索按住回车进题时，后续重复事件不能直接提交默认预测。
+      if(e.key==='Enter'&&e.repeat&&!window.OCKeys.blocked(e)&&e.target===$('challenge-guess-number')){
+        e.preventDefault();return;
+      }
       if(player.ctx&&CA.FireSound.shortcut(e)){
         e.preventDefault();player.close();
       }
     };
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)player.close();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause();});
     window.addEventListener('pagehide',()=>player.close());
 
     const setHidden=(el,on)=>{el.hidden=on;};
@@ -47,7 +51,9 @@
       b.className='challenge-tab';b.setAttribute('aria-pressed','false');
       b.onclick=()=>selectCard(card.id,'default');
       tabBox.append(b);tabs.push([card.id,b]);
+      $('challenge-picker').add(new Option(card.name,card.id));
     }
+    $('challenge-picker').onchange=e=>selectCard(e.target.value,'default');
 
     function showSelectedTab(){
       const [,button]=tabs.find(([id])=>id===cardId);
@@ -100,6 +106,7 @@
 
     function sync(){
       const card=session.card,construct=isWitness(),arrow=cardId==='arrow-turn';
+      $('challenge-picker').value=cardId;
       for(const [id,b] of tabs)b.setAttribute('aria-pressed',String(id===cardId));
       setText('challenge-heading',card.name);
       setText('challenge-tag',card.tag);
@@ -129,7 +136,7 @@
       const cv=session.card.variants,vi=cv.findIndex(v=>v.key===session.variant.key);
       $('challenge-counter').textContent='换一组：'+cv[(vi+1)%cv.length].label;
       $('challenge-replay').disabled=!locked||construct;
-      $('challenge-replay').textContent=locked?'重播揭晓过程':'锁定后重播';
+      updateReplay();
       setHidden($('challenge-predict-form'),locked);
       setHidden($('challenge-blind'),locked);
       const revealed=locked&&(!construct||witnessResult);
@@ -186,7 +193,7 @@
       $('challenge-clock').setAttribute('aria-valuetext',position);
       setText('challenge-step-label',locked?position:'初态预览 · '+position);
       setText('challenge-time-note',locked?`${t} / ${session.horizon} ${unit}`:'锁定后可回看');
-      setText('challenge-step-btn',session.id==='life-split'?'前进一代':'前进一步');
+      setText('challenge-step-btn',session.id==='life-split'?'单步 · 一代':'单步');
       if(isWitness()){
         setText('challenge-live-metric',witnessResult?.text||'');
         const action=witnessResult?'最少 '+session.evaluate().answer+' 格':'动手构造';
@@ -212,7 +219,11 @@
     function lock(){
       if(locked)return;
       const g=readGuess();
-      if(g===null){setText('challenge-status','请输入允许范围内的预测数值，注意步长间隔。');return;}
+      if(g===null){
+        setText('challenge-status','请输入允许范围内的预测数值，注意步长间隔。');
+        $('challenge-guess-number').focus();
+        return;
+      }
       guess=g;locked=true;session.seek(0);
       if(isWitness()){
         setText('challenge-status','预测已锁定。请点选种子，或逐级查看提示。');
@@ -224,19 +235,21 @@
         });
       }
       sync();
-      // 窄屏锁定时回到演示舞台，让用户直接看到重播揭晓过程。
-      if(typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=980){
-        const bodyEl=typeof dialog.querySelector==='function'?dialog.querySelector('.challenge-body'):null;
-        if(bodyEl){
-          if(typeof bodyEl.scrollTo==='function')bodyEl.scrollTo({top:0,behavior:motionPreference()?.matches?'instant':'smooth'});
-          else bodyEl.scrollTop=0;
-        }
+      // 先回到舞台，再由原生焦点滚动保证矮屏仍能看见操作目标。
+      if(window.innerWidth<=980)dialog.querySelector('.challenge-body').scrollTop=0;
+      if(isWitness())board.cells[4].focus();
+      else {
+        play();
+        // 锁定后原表单会隐藏，把键盘送到能直接回看的时间轴。
+        $('challenge-clock').focus();
       }
-      if(isWitness())board.cells[4].focus({preventScroll:true});
-      else play();
     }
 
+    function updateReplay(){
+      setText('challenge-replay',!locked?'锁定后重播':raf!==null?'暂停':paused?'继续':'重播揭晓过程');
+    }
     function play(){
+      const from=paused?session.t:0;
       stop();
       if(!locked||isWitness())return;
       const target=session.revealStep();
@@ -244,28 +257,41 @@
       const preference=motionPreference();
       if(preference?.matches||target<=0){session.seek(target);syncProgress();finish();return;}
       setText('challenge-status','预测已锁定，正在从初态重播揭晓。');
-      session.seek(0);syncProgress();
+      session.seek(from);syncProgress();
       const nowMs=()=>typeof performance!=='undefined'?performance.now():Date.now();
-      const duration=clamp(target*22,1200,6500),start=nowMs(),ticket=token;
+      const duration=clamp(target*22,1200,6500)*(target-from)/target,start=nowMs(),ticket=token;
       const tick=()=>{
         if(ticket!==token||!dialog.open)return;
         const ratio=preference?.matches?1:clamp((nowMs()-start)/duration,0,1);
-        const next=Math.round(target*ratio);
+        const next=Math.round(from+(target-from)*ratio);
         if(next!==session.t){session.seek(next);syncProgress();}
         if(ratio<1)raf=requestAnimationFrame(tick);
-        else {raf=null;finish();}
+        else {raf=null;updateReplay();finish();}
       };
       raf=requestAnimationFrame(tick);
+      updateReplay();
     }
 
     function stop(){
       player.close();
       token++;
       if(raf!==null){if(typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);raf=null;}
+      paused=false;
+      updateReplay();
     }
     function pause(){
-      if(raf!==null)setText('challenge-status','揭晓已暂停。可拖动游标回看，或重播揭晓过程。');
+      if(raf===null){player.close();return;}
       stop();
+      paused=session.t<session.revealStep();
+      updateReplay();
+      setText('challenge-status','揭晓已暂停。可拖动游标回看，或继续播放。');
+    }
+    function seek(t){
+      if(!locked||isWitness())return;
+      const fromStep=document.activeElement===$('challenge-step-btn');
+      stop();session.seek(t);syncProgress();
+      setText('challenge-status','已暂停，可单步或重播揭晓过程。');
+      if(fromStep&&$('challenge-step-btn').disabled)$('challenge-clock').focus();
     }
 
     function open(card,variant){
@@ -279,16 +305,12 @@
       syncProgress();
       showSelectedTab();
       // 窄屏把演示舞台留在首屏，避免自动聚焦预测框把舞台滚出视口。
-      const narrow=typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=980;
-      if(narrow){
-        const bodyEl=typeof dialog.querySelector==='function'?dialog.querySelector('.challenge-body'):null;
-        if(bodyEl)bodyEl.scrollTop=0;
-        const heading=$('challenge-heading');
-        if(heading&&typeof heading.focus==='function')heading.focus({preventScroll:true});
-        if(bodyEl)bodyEl.scrollTop=0;
-      }else if(locked&&isWitness())board.cells[4].focus({preventScroll:true});
-      else if(locked)$('challenge-clock').focus({preventScroll:true});
-      else $('challenge-guess-number').focus({preventScroll:true});
+      if(window.innerWidth<=980){
+        dialog.querySelector('.challenge-body').scrollTop=0;
+        $('challenge-picker').focus({preventScroll:true});
+      }else if(locked&&isWitness())board.cells[4].focus();
+      else if(locked)$('challenge-clock').focus();
+      else $('challenge-guess-number').focus();
     }
 
     function close(){
@@ -296,6 +318,7 @@
       if(typeof dialog.close==='function')dialog.close();
       else {dialog.removeAttribute('open');dialog.open=false;}
       dialog.open=false;
+      app.restoreWorkspace();
     }
 
     function resetImport(){
@@ -316,6 +339,7 @@
         setHidden($('challenge-import-preview'),false);
         setText('challenge-status','已解析挑战文件，等待确认。');
         $('challenge-import-preview').scrollIntoView?.({block:'nearest'});
+        $('challenge-import-accept').focus();
         return true;
       }catch(e){
         setText('challenge-status',e.message||'挑战文件无效，已保留当前挑战。');
@@ -328,11 +352,13 @@
       const data=pendingImport;pendingImport=null;
       selectCard(data.cardId,data.variantKey,data);
       showSelectedTab();
+      (window.innerWidth<=980?$('challenge-picker'):$('challenge-guess-number')).focus();
       setText('challenge-status','已打开朋友寄来的挑战，请先锁定你的预测。');
     }
 
     function cancelImport(){
       resetImport();
+      ($('challenge-paste-box').open?$('challenge-read-text'):$('challenge-import-btn')).focus();
       setText('challenge-status','已取消导入，当前挑战保持不变。');
     }
 
@@ -341,7 +367,15 @@
     // 控件接线
     $('lab-challenge').onclick=()=>open();
     $('challenge-close').onclick=close;
-    dialog.oncancel=e=>{e.preventDefault();close();};
+    dialog.oncancel=e=>{
+      e.preventDefault();
+      if(pendingImport){
+        cancelImport();
+      }else if($('challenge-paste-box').open){
+        $('challenge-paste-box').open=false;
+        $('challenge-paste-box').querySelector('summary')?.focus();
+      }else close();
+    };
     $('challenge-variant').onchange=()=>{const keepNote=$('challenge-note').value;selectCard(cardId,$('challenge-variant').value);$('challenge-note').value=keepNote;syncJSON();};
     $('challenge-predict-form').onsubmit=e=>{e?.preventDefault?.();lock();};
     $('challenge-lock').onclick=e=>{e?.preventDefault?.();lock();};
@@ -353,9 +387,9 @@
       slider.value=n*(Math.abs(Number(slider.value))||30);
       slider.oninput();
     };
-    $('challenge-clock').oninput=()=>{if(locked&&!isWitness()){stop();session.seek(Number($('challenge-clock').value));syncProgress();}};
-    $('challenge-step-btn').onclick=()=>{if(locked&&!isWitness()){stop();session.seek(session.t+1);syncProgress();}};
-    $('challenge-replay').onclick=play;
+    $('challenge-clock').oninput=()=>seek(Number($('challenge-clock').value));
+    $('challenge-step-btn').onclick=()=>seek(session.t+1);
+    $('challenge-replay').onclick=()=>raf!==null?pause():play();
     $('challenge-counter').onclick=()=>{
       const vs=session.card.variants,i=vs.findIndex(v=>v.key===session.variant.key);
       const next=vs[(i+1)%vs.length];
@@ -383,6 +417,7 @@
         }
       }
       else {if(app.lab.active)app.lab.leave();if(app.mode!=='compare')app.changeMode('compare');}
+      if(!app.lab.modal)app.focusWorkspace();
     };
     $('challenge-note').oninput=syncJSONDraft;
     $('challenge-export').onclick=()=>{

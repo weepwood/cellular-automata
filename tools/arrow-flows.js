@@ -42,7 +42,8 @@ module.exports=async function arrowFlows(page,url){
   assert.equal(await page.textContent('#arrow-run'),'继续');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(url+'/index.html#challenges/arrow-turn');
-  await page.waitForSelector('#challenge-tab-arrow-turn[aria-pressed=true]');
+  await page.waitForSelector('#challenge-picker');
+  assert.equal(await page.inputValue('#challenge-picker'),'arrow-turn');
   assert.equal(await page.textContent('#challenge-live-metric'),'');
   await page.fill('#challenge-guess-number','34');
   await page.tap('#challenge-cw');

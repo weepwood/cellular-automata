@@ -51,6 +51,20 @@
       $('prev').disabled=start===0;
       $('next').disabled=start+pageSize>=results.length;
     }
+    // Tab 只停在当页选项，方向键按实际列数移动预览，始终不改实验。
+    grid.onkeydown=e=>{
+      if(window.OCKeys.blocked(e))return;
+      const i=Array.from(grid.children).indexOf(e.target);
+      if(i<0)return;
+      const columns=Number(window.getComputedStyle?.(grid).getPropertyValue('--tile-cols'))||4;
+      const last=grid.children.length-1;
+      const moves={ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:i-columns,ArrowDown:i+columns,Home:0,End:last};
+      if(!Object.hasOwn(moves,e.key))return;
+      e.preventDefault();
+      const next=Math.min(last,Math.max(0,moves[e.key]));
+      select(results[start+next]);
+      grid.children[next].focus();
+    };
 
     function draw(){
       paint($('preview'),preview.rows,overlay);
@@ -84,8 +98,10 @@
       number.value=rule;
       $('error').hidden=true;
       number.removeAttribute('aria-invalid');
-      for(let i=0;i<grid.children.length;i++)
+      for(let i=0;i<grid.children.length;i++){
+        grid.children[i].tabIndex=rule===results[start+i]?0:-1;
         grid.children[i].setAttribute('aria-pressed',String(rule===results[start+i]));
+      }
       $('title').textContent='B · 规则 '+rule;
       $('witness').textContent='找证人 · 90 与 '+rule;
       const mirror=atlas.mirror(rule);

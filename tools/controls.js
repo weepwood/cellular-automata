@@ -1,9 +1,7 @@
 'use strict';
-// Let the same media query used by the toolbar settle after viewport changes.
+// 实验切换菜单在各视口均由同一个按钮展开。
 module.exports=(page,method='click')=>async id=>{
   if(id.startsWith('lab-go-')||id==='lab-list'||id==='lab-home'){
-    await page.waitForFunction(()=>document.getElementById('lab-nav').hasAttribute('popover')===
-      matchMedia('(min-width:980px) and (min-height:560px)').matches);
     if(!await page.locator('#lab-nav').isVisible())await page[method]('#pick-study');
   }
   await page[method]('#'+id);

@@ -64,8 +64,8 @@
     panel.onclose=()=>{
       if(ready)send();
       else loaded=false;
-      if(!panel.open&&!document.getElementById('challenge-window').open&&!document.getElementById('explore').open)
-        (compact.clientWidth?compact:button).focus();
+      if(panel.open||document.getElementById('challenge-window').open||document.getElementById('explore').open)return;
+      app.restoreWorkspace();
     };
     const home=CA.mountExplore(app,enter,id=>app.challenges.open(id));
     if(destination)enter(destination[1]);

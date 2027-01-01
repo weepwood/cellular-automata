@@ -18,7 +18,7 @@
   }
   class FireSound{
     static shortcut(e){
-      return e.code==='KeyM'&&!e.defaultPrevented&&!e.isComposing&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
+      return e.code==='KeyM'&&!window.OCKeys.blocked(e)&&!e.repeat&&
         !e.target.isContentEditable&&(e.target.type==='range'||!['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName));
     }
     constructor(lab){

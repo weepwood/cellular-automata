@@ -47,7 +47,12 @@
       const b=document.createElement('button'),canvas=document.createElement('canvas'),label=document.createElement('span');
       b.append(canvas,label);list.append(b);
       b.dataset.model=id;
-      b.onclick=()=>{lab.close();if(spec)lab.open(id);else if(lab.active)lab.leave();};
+      b.onclick=()=>{
+        lab.close();
+        if(spec)lab.open(id);
+        else if(lab.active)lab.leave();
+        lab.app.focusWorkspace();
+      };
       const title=document.createElement('strong');
       title.textContent=spec?spec.name:'元胞棋盘';
       label.append(title,spec?spec.title:'二维生命、三维元胞与规则对照');
