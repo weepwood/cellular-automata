@@ -2,6 +2,7 @@
 (function(CA){
   'use strict';
   const axes={
+    'network-bridge':[0,1,2,3,4],
     'prime-spiral':[3,4,6,8,12],'l-system':[30,45,60,90,120],
     'random-walk':[64,256,1024,4096,16384],
     lorenz:[12,22,24.5,28,36],pendulum:[25,90,120,120.1,175],flow:[0,.08,.18,.25,.42],magnet:[-.25,-.01,0,.01,.25],
@@ -32,6 +33,7 @@
         return {label:label+' · 第 '+n+' 步',patch:{start},t:n};
       });
     }
+    if(id==='network-bridge')return [0,1,2].map(n=>({label:n?'删 '+n+' 条':'原图',patch:{},t:n}));
     if(id==='prime-spiral')return [0,1,2].map(residue=>({label:'余 '+residue,patch:{mode:'residue',residue,line:'off',focus:1},t}));
     if(id==='random-walk')return [1,2,3].map(dimension=>({label:dimension+'D',patch:{dimension},t}));
     if(spec.chaos)return spec.starts.map(start=>({label:spec.labels[start],patch:{start},t}));
@@ -67,7 +69,7 @@
     return (String(e?.message||e||'计算失败').replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,240).trim()||'计算失败');
   }
   const validMetric=value=>Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER;
-  const equalMetric=(id,a,b)=>['eca','snow','sand','brain','prime-spiral'].includes(id)?a===b:
+  const equalMetric=(id,a,b)=>['eca','snow','sand','brain','prime-spiral','network-bridge'].includes(id)?a===b:
     Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
 
   // 样本值只读。空组不返回数值，避免把缺测当成零；偶数个样本取中间两数的平均值。
@@ -81,6 +83,12 @@
 
   class Scan{
     constructor(source,target=source.t||(source.id==='prime-spiral'?source.spec.limit:Math.min(120,source.spec.limit)),seeds=null){
+      // 网络地图按统一次序删边，避开当前手绘图的节点编号和历史。
+      if(source.id==='network-bridge'){
+        const seedB=source.frames[1][source.t].graph.seed;
+        source=new CA.Study(source.id,{a:0,b:0,seedB,edits:CA.network.cuts(0,seedB,2)});
+        target=2;
+      }
       const {id,spec,config}=source;
       this.id=id;this.spec=spec;this.target=target;
       // 旧群体配方允许干预点附带额外字段。地图只分享演化实际使用的三项。
@@ -112,6 +120,10 @@
       for(const {t,label,patch} of this.rows)for(const b of this.axis)for(const seed of this.seeds??[null]){
         const config={...this.config,...patch,b};
         if(seed!==null)config.seed=seed;
+        if(this.id==='network-bridge'){
+          config.a=b;config.seedA=config.seedB;
+          config.edits=CA.network.cuts(b,config.seedB,t);
+        }
         const recipe=JSON.stringify({format:'oc-experiment',version:1,kernel:1,model:this.id,step:t,config});
         const index=this.records.length+1;
         const record={index,round:this.round,cell:this.cellOf(this.batch.length)+1,sample:this.batch.length%this.repeats+1,
@@ -241,7 +253,7 @@
           '第 '+(i+1)+' 次运行的进度与逐格扫描顺序不符。');
         if(!done&&status!=='failed')remaining=status==='cancelled'?'cancelled':'pending';
         if(done)check(step===template.target&&validMetric(value));
-        else check(value===null&&(status==='failed'||centerOnly||step<template.target)&&(status!=='pending'||step===0));
+        else check(value===null&&(status==='failed'||template.target===0||step<template.target)&&(status!=='pending'||step===0));
         check(status==='failed'?typeof error==='string'&&error.length<=240&&errorText(error)===error:error==='');
         Object.assign(template,{status,step,value,error});
         Object.assign(run.batch[i],{status,step,value:done?value:'',error});

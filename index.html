@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.38.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.39.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="styles/readout.css">
   <link rel="stylesheet" href="styles/l-system.css">
   <link rel="stylesheet" href="styles/prime-spiral.css">
+  <link rel="stylesheet" href="styles/network.css">
 </head>
 <body>
   <header id="header">
@@ -182,6 +183,25 @@
           <button id="lab-both">并排</button><button id="lab-a">A</button><button id="lab-b">B</button>
         </div>
       </div>
+      <section id="net-tools" aria-label="网络拓扑与编辑方式" hidden>
+        <div class="net-group" role="group" aria-label="选择编辑侧">
+          编辑 <button id="net-A" aria-label="编辑 A 侧">A</button><button id="net-B" aria-label="编辑 B 侧">B</button>
+          <label>预设 <select id="net-preset"></select></label><button id="net-shuffle" hidden>换种子</button>
+          <button id="net-copy"></button>
+        </div>
+        <div class="net-group" role="group" aria-label="画布工具">
+          <button id="net-select">选择 / 拖动</button><button id="net-add">加点</button>
+          <button id="net-link">连边</button><button id="net-remove">删除</button><button id="net-path">查路</button>
+        </div>
+        <div class="net-group" role="group" aria-label="编辑历史">
+          <button id="net-undo">撤回</button><button id="net-redo">重做</button><span id="net-history"></span>
+        </div>
+        <button id="net-challenge">先猜后看 ↗</button>
+        <div class="net-row" style="flex-basis:100%">
+          <span id="net-notice" role="status"></span>
+          <span class="net-bridge">◆ 虚线为桥</span><span>浅蓝底线为最短路</span>
+        </div>
+      </section>
       <section id="ps-tools" aria-label="乌拉姆螺旋设置" hidden>
         <form id="ps-range" novalidate>
           <label>1 到 <input id="ps-upper" type="number" inputmode="numeric" min="1" max="66049" required></label>
@@ -259,6 +279,24 @@
           <div class="lab-data"><span id="lab-data-b"></span><canvas id="lab-curve-b" aria-label="指标变化"></canvas><button class="plot-open" id="plot-open-b" aria-label="展开群体指标对照" title="指标曲线与轨迹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 14l4-5 4 3 6-7M16 5h4v4"/></svg></button></div>
         </div>
       </div>
+      <section id="net-inspector" aria-label="网络读数与选中项" hidden>
+        <div class="net-reports"><span id="net-report-a"></span><span id="net-report-b"></span></div>
+        <div class="net-row">
+          <div class="net-group">
+            <label>起点 <select id="net-start"></select></label><label>终点 <select id="net-end"></select></label>
+          </div>
+          <div class="net-group">
+            <select id="net-edge" aria-label="按端点选择边"></select><button id="net-delete">删除所选</button>
+            <button id="net-new">空位加点</button>
+          </div>
+          <strong id="net-selection" aria-live="polite"></strong>
+        </div>
+        <div class="net-row net-legend"><span id="net-path-text"></span><span id="net-bridges" class="net-bridge"></span></div>
+        <details id="net-details"><summary>查看分量成员、度数、点对和键盘操作</summary>
+          <p id="net-components"></p><p id="net-degrees"></p><p id="net-pairs"></p>
+          <p>方向键按编号选点，Home / End 到首尾。Enter 使用当前工具，Shift + 方向键移动节点，Insert 加点，Delete 删除，Esc 取消。用边列表可精确选中交叉边。时间条回看后继续编辑会替换之后的记录。</p>
+        </details>
+      </section>
       <section id="ps-inspector" aria-label="选格与对角线核对" hidden>
         <div class="ps-row">
           <form id="ps-jump" novalidate>
@@ -994,6 +1032,7 @@
   <script src="src/lab/RandomWalk.js"></script>
   <script src="src/lab/LSystem.js"></script>
   <script src="src/lab/PrimeSpiral.js"></script>
+  <script src="src/lab/Network.js"></script>
   <script src="src/lab/RuleAtlas.js"></script>
   <script src="src/lab/Witness.js"></script>
   <script src="src/ui/Keyboard.js"></script>
@@ -1003,6 +1042,7 @@
   <script src="src/lab/WalkView.js"></script>
   <script src="src/lab/LSystemView.js"></script>
   <script src="src/lab/PrimeSpiralView.js"></script>
+  <script src="src/lab/NetworkView.js"></script>
   <script src="src/lab/Recipes.js"></script>
   <script src="src/lab/Flocks.js"></script>
   <script src="src/lab/Landscape.js"></script>

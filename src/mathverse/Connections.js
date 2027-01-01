@@ -2,13 +2,7 @@
   'use strict';
   const {line,circle,point,glow,dial,tau,range,gold,mint,ice}=M;
   const {sin,cos,hypot,PI}=Math;
-  const links=[];
-  const nodes=range(24,i=>{
-    const k=i%4,j=(i-k)/4,a=tau*j/6-PI/2,b=a+PI+k*PI/2;
-    links.push([i,k===3?i-3:i+1]);
-    if(k===0)links.push([i,(i+4)%24]);
-    return [.72*cos(a)+.184*cos(b),.72*sin(a)+.184*sin(b)];
-  });
+  const {links,nodes}=M.postGraph();
   function shortest(goal,bridge=[]){
     const paths=[[0]],seen=new Set([0]),edges=bridge.length===2?[...links,bridge]:links;
     for(const path of paths){

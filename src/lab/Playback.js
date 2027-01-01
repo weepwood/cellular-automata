@@ -41,7 +41,7 @@
       for(const [key,n] of [['played',s.t],['left',this.start],['right',this.end??this.start]])
         rail.style.setProperty('--'+key,100*n/Math.max(1,s.spec.limit)+'%');
       rail.classList.toggle('marked',pending);
-      const unit=s.id==='l-system'?' 代':s.id==='prime-spiral'?' 圈':' 步';
+      const unit=s.id==='network-bridge'?' 次编辑':s.id==='l-system'?' 代':s.id==='prime-spiral'?' 圈':' 步';
       $('clock').setAttribute('aria-valuetext','第 '+s.t+unit+'，共 '+s.spec.limit+unit);
     }
   }

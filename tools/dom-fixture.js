@@ -98,3 +98,32 @@ module.exports.explore=function explore(html){
   box.IntersectionObserver=class {observe(){} disconnect(){}};
   return {...scene,scroll};
 };
+
+// 直达实验或挑战卡，保留多组画布监听器。事件坐标、CSS 尺寸和 2 倍像素画布分别模拟。
+module.exports.labStart=function(html,scripts){
+  return function start(hash,narrow=false){
+    const page=module.exports.explore(html),{box,$,handlers,Element}=page;
+    box.location.hash=hash;
+    box.window.innerWidth=narrow?390:1440;
+    box.window.innerHeight=844;
+    box.matchMedia=box.window.matchMedia=q=>({matches:q.includes('prefers-reduced-motion')||
+      (q.includes('max-width: 540')&&narrow)||(q.includes('min-width: 980')&&!narrow),addEventListener(){}});
+    const body=new Element();
+    $('challenge-window').querySelector=()=>body;
+    for(const key of ['a','b']){
+      $('lab-side-'+key).append(new Element());
+      const canvas=$('lab-canvas-'+key),listeners={};
+      Object.assign(canvas,{clientWidth:key==='a'?480:440,clientHeight:300});
+      canvas.addEventListener=(type,fn)=>(listeners[type]??=[]).push(fn);
+      canvas.send=(type,data={})=>{
+        const event={button:0,pointerId:1,target:canvas,preventDefault(){this.defaultPrevented=true;},...data};
+        for(const fn of listeners[type]||[])fn(event);
+        if(type==='keydown')handlers.keydown(event);
+        return event.defaultPrevented;
+      };
+    }
+    for(const script of scripts)script.runInContext(box);
+    handlers.DOMContentLoaded();
+    return {...page,app:box.window.app};
+  };
+};

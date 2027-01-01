@@ -14,6 +14,7 @@ for(const id of CA.catalog.labOrder){
   const spec=CA.models.get(id);
   test(spec.name+' 参数端点、预设、跨检查点回看与双侧配方复算',()=>{
     const config={b:spec.max};
+    if(id==='network-bridge')config.edits=[1,2,3].map(id=>({side:0,type:'move',id,x:100*id,y:300}));
     if(spec.field||spec.group){
       const mid=Math.floor((spec.size||20)/2);
       config.events=[0,16].map(at=>id==='brain'?{at,state:1,cells:[mid*spec.size+mid]}:{at,x:mid,y:mid});
@@ -44,11 +45,11 @@ for(const id of CA.catalog.labOrder){
   });
 }
 
-test('19 个参数地图 JSON 往返与复算，每个 CSV 样本的指标等于配方在目标步的 B 侧读数',()=>{
+test('20 个参数地图 JSON 往返与复算，每个 CSV 样本的指标等于配方在目标步的 B 侧读数',()=>{
   let total=0;
   for(const id of CA.catalog.labOrder){
     const source=new CA.Study(id);
-    source.seek(3);
+    source.seek(Math.min(3,source.spec.limit));
     const scan=new CA.Scan(source);
     scan.start();
     while(scan.running)scan.step(Infinity);
@@ -73,7 +74,7 @@ test('19 个参数地图 JSON 往返与复算，每个 CSV 样本的指标等于
       total++;
     }
   }
-  assert.equal(total,285);
+  assert.equal(total,300);
 });
 
 test('十二馆封面、主视图、无限版和一次推进均能给出有效绘制坐标与读数',()=>{

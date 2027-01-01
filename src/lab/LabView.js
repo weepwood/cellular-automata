@@ -29,7 +29,21 @@
       }else if(key==='rd/stability'){
         this.open('rd',0);
         this.dialog('map',{multi:true});
-      }else if(CA.models.has(key))this.open(key);
+      }else if(key==='network-bridge/post')this.openPost();
+      else if(CA.models.has(key))this.open(key);
+    }
+    openPost(){
+      const prior=this.sessions.get('network-bridge');
+      if(!prior)this.sessions.set('network-bridge',new CA.Study('network-bridge',{a:3,b:5}));
+      this.open('network-bridge');
+      this.network.choose(1);
+      this.layout(this.narrow.matches?'b':'both');
+      if(prior){
+        // 从展馆进入时保留此前的编辑和重做记录，邮局预设单独占一步。
+        if(prior.spec.limit<CA.network.maxEdits)prior.seek(prior.spec.limit);
+        else return this.network.error('编辑记录已满。请保存配方并复原，再打开小世界邮局。');
+        this.network.commit({type:'preset',preset:5,seed:42});
+      }
     }
     bind() {
       this.recipes=new CA.Recipes(this);
@@ -200,7 +214,13 @@
       el('fire-tools').hidden=id!=='fire';
       if(id==='fire')this.sound??=new CA.FireSound(this);
       el('lab').classList.toggle('walk-lab',id==='random-walk');
-      const grammar=id==='l-system',prime=id==='prime-spiral';
+      const grammar=id==='l-system',prime=id==='prime-spiral',network=id==='network-bridge';
+      el('lab').classList.toggle('network-lab',network);
+      el('net-tools').hidden=el('net-inspector').hidden=!network;
+      if(network){
+        this.network??=new CA.NetworkView(this);
+        this.network.reset();
+      }
       el('lab').classList.toggle('prime-lab',prime);
       el('ps-tools').hidden=el('ps-inspector').hidden=!prime;
       if(prime){
@@ -209,7 +229,7 @@
       }
       el('lab').classList.toggle('ls-lab',grammar);
       el('ls-tools').hidden=el('ls-inspector').hidden=!grammar;
-      $('clock').setAttribute('aria-label',grammar?'同步调节两侧代数':prime?'同步调节整数螺旋圈数':'同步回看');
+      $('clock').setAttribute('aria-label',network?'同步回看两侧网络编辑':grammar?'同步调节两侧代数':prime?'同步调节整数螺旋圈数':'同步回看');
       if(grammar){
         this.lsystem??=new CA.LSystemView(this);
         this.lsystem.reset();
@@ -220,6 +240,7 @@
         this.walk.reset();
       }
       for(const {key,curve,canvas} of this.views){
+        if(!network&&canvas.getAttribute('aria-describedby')==='net-selection net-notice')canvas.removeAttribute('aria-describedby');
         if(!prime&&canvas.getAttribute('aria-describedby')==='ps-factor ps-class'){
           delete canvas.spiral;
           canvas.removeAttribute('aria-describedby');
@@ -288,7 +309,10 @@
       for(const {key:k} of this.views)$('side-'+k).hidden=key!=='both'&&k!==key;
       this.draw();
     }
-    focusCanvas() { this.views[this.visible==='b'?1:0].canvas.focus(); }
+    focusCanvas() {
+      const side=this.study.id==='network-bridge'?this.network.side:this.visible==='b'?1:0;
+      this.views[side].canvas.focus();
+    }
     seek(t) {
       this.app.pause();
       this.fields.match=null;
@@ -343,13 +367,17 @@
       if(!this.active||!s)return;
       const {id,spec,t}=s;
       this.interval.draw(s);
-      $('step').textContent='第 '+t+(id==='l-system'?' 代':id==='prime-spiral'?' 圈':' 步');
+      $('step').textContent=id==='network-bridge'?'编辑 '+t+'/'+spec.limit:'第 '+t+(id==='l-system'?' 代':id==='prime-spiral'?' 圈':' 步');
       $('clock').value=this.target??t;
       el('back').disabled=t===0;
       el('btn-step').disabled=t>=spec.limit;
       this.drawReadout(s);
       if(id==='fire')this.sound.draw();
       if(spec.field)return this.fields.draw();
+      if(id==='network-bridge'){
+        $('hint').textContent=spec.guide;
+        return this.network.draw();
+      }
       if(id==='prime-spiral'){
         $('hint').textContent=spec.guide;
         return this.spiral.draw();
