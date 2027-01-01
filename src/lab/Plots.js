@@ -73,6 +73,7 @@
     const {g,w,h}=box, {frames,t,id,spec}=study;
     const f=frames[i],color=inks[i];
     if(id==='l-system')return CA.lsystemPlot.paint(box,f[t],i);
+    if(id==='prime-spiral')return CA.spiralPlot.paint(box,f[t].n,study.config,i);
     if(id==='random-walk')return CA.walkPlot.draw(box,study,i,alternate);
     if(id==='map'&&alternate)return cobweb(box,study,i);
     g.fillStyle=color;

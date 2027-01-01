@@ -81,7 +81,7 @@
       button.scrollIntoView?.({block:'nearest',inline:'nearest'});
     }
 
-    const timeUnit=id=>id==='life-split'||id==='l-system-count'?'代':'步';
+    const timeUnit=id=>id==='life-split'||id==='l-system-count'?'代':id==='prime-count'?'圈':'步';
     function rebuildVariants(){
       const select=$('challenge-variant');
       select.replaceChildren();
@@ -116,8 +116,8 @@
       $('challenge-guess').min=card.min;$('challenge-guess').max=card.max;$('challenge-guess').step=card.step;
       $('challenge-guess').value=g;
       $('challenge-guess-number').min=card.min;$('challenge-guess-number').max=card.max;$('challenge-guess-number').step=card.step;
-      $('challenge-guess-number').value=first?'':g;
-      $('challenge-guess-number').placeholder=first?'再猜一次':'';
+      $('challenge-guess-number').value=first||cardId==='prime-count'?'':g;
+      $('challenge-guess-number').placeholder=first?'再猜一次':cardId==='prime-count'?'几个质数':'';
       $('challenge-guess-number').setAttribute('aria-label',first?'追问预测数值':'预测数值');
       $('challenge-guess-number').setAttribute('aria-describedby',first?'challenge-question challenge-change challenge-zero-label':'challenge-zero-label');
       setText('challenge-status','');
@@ -280,6 +280,8 @@
 
     function liveMetricText(session){
       const t=session.t,f=session.frame(t);
+      if(session.id==='prime-count')return '第 '+t+' 圈 · 1–'+f.n+' · '+
+        (f.total?'质数 '+f.count+' / '+f.total+' · '+(100*f.count/f.total).toFixed(2)+'%':'尚未出现函数值');
       if(session.id==='l-system-count')return '第 '+t+' 代 · '+(session.variant.event==='count'?
         f.count+' 段':'端点距离 '+CA.lsystemPlot.distance(f)+' 单位');
       if(session.id==='walk-return')return '第 '+t+' 步 · '+session.variant.measure+' '+f.count+' / 16 条';
@@ -311,7 +313,7 @@
       $('challenge-clock').setAttribute('aria-valuetext',position);
       setText('challenge-step-label',locked?position:'初态预览 · '+position);
       setText('challenge-time-note',locked?`${t} / ${session.horizon} ${unit}`:'锁定后可回看');
-      setText('challenge-step-btn',unit==='代'?'单步 · 一代':'单步');
+      setText('challenge-step-btn',unit==='代'?'单步 · 一代':unit==='圈'?'单步 · 一圈':'单步');
       if(isWitness()){
         setText('challenge-live-metric',witnessResult?.text||'');
         const action=witnessResult?'最少 '+session.evaluate().answer+' 格':'动手构造';
@@ -551,7 +553,7 @@
           app.lab.install(study,step);
           if(cardId==='sand-loss')app.lab.fields.ledger.expand(true);
           if(cardId==='walk-return')app.lab.walk.showQuestion(session.variant);
-          app.lab.layout(app.lab.narrow.matches?'b':'both');
+          app.lab.layout(app.lab.narrow.matches?(cardId==='prime-count'?'a':'b'):'both');
         }
       }
       else {if(app.lab.active)app.lab.leave();if(app.mode!=='compare')app.changeMode('compare');}
@@ -858,6 +860,46 @@
       ctx.textAlign='left';
     }
 
+    function drawPrime(ctx,scene){
+      const {variant:v,config:c}=scene,S=CA.primeSpiral;
+      const frame=locked?scene.frame(scene.t):null;
+      ctx.save();ctx.translate(36,76);
+      if(frame)CA.spiralPlot.paint({g:ctx,w:490,h:450},frame.n,c,0);
+      else{
+        // 只画条件。统一的中性底色不透露质数所在的位置。
+        ctx.font='600 20px ui-monospace,monospace';ctx.textAlign='center';
+        for(let k=1;k<=Math.min(c.upper,121);k++){
+          const {x,y}=S.point(k),a=245+40*x,b=225-40*y;
+          ctx.fillStyle=(v.event==='rise'&&x===y||v.event==='fall'&&x===-y)?'#664b79':'#203545';
+          ctx.fillRect(a-19,b-19,38,38);
+          ctx.fillStyle='#dae7ee';ctx.fillText(k,a,b+7);
+        }
+      }
+      ctx.restore();
+      ctx.fillStyle='#ddf4fb';ctx.font='600 31px system-ui,sans-serif';
+      ctx.fillText('乌拉姆螺旋    /    '+v.label,40,53);
+      ctx.fillStyle='#bccee0';ctx.font='26px system-ui,sans-serif';
+      ctx.fillText(v.event==='euler'?'n² + n + 41':'1 在中心，2 在右侧',554,170);
+      ctx.fillText(v.event==='euler'?'n 从 0 到 '+v.limit:'沿逆时针方向填写',554,212);
+      if(frame){
+        ctx.fillStyle=INKS[0];ctx.font='600 43px system-ui,sans-serif';
+        ctx.fillText(frame.total?frame.count+' / '+frame.total:'—',554,309);
+        ctx.font='25px system-ui,sans-serif';
+        ctx.fillText('质数个数 / 所选总数',554,351);
+        if(v.event==='euler'&&frame.values.length){
+          const k=frame.values.at(-1),j=frame.values.length-1;
+          ctx.fillStyle=S.isPrime(k)?'#e1c3ff':'#ff9c89';
+          ctx.fillText('n = '+j+'    →    '+k,554,426);
+          ctx.fillText(S.isPrime(k)?'质数':S.factors(k).parts.join(' × '),554,468);
+        }
+      }else{
+        ctx.fillStyle='#ffd88c';ctx.fillText('先猜质数个数',554,320);
+        ctx.fillText('锁定后逐圈揭晓',554,365);
+      }
+      ctx.font='24px system-ui,sans-serif';
+      ctx.fillText(locked?liveMetricText(scene):v.event==='euler'?'左图预览整数的排列方式，锁定后标出函数值。':'锁定前只显示位置与整数。',40,570);
+    }
+
     function drawGrammar(ctx,scene){
       const {variant:v,t}=scene;
       ctx.save();ctx.translate(40,92);
@@ -881,6 +923,7 @@
       else if(scene.id==='arrow-turn')drawArrow(ctx,scene);
       else if(scene.id==='walk-return')drawWalk(ctx,scene);
       else if(scene.id==='l-system-count')drawGrammar(ctx,scene);
+      else if(scene.id==='prime-count')drawPrime(ctx,scene);
       else if(scene.id==='eca-witness')drawWitness(ctx,scene);
       else drawLorenz(ctx,scene);
     }

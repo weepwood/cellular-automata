@@ -115,9 +115,12 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(main.split(encoded).length,2,'单文件只保存一次封面代码');
   assert.equal(lab.embeddedMuseum.split(lab.embeddedCovers).length,2);
   assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
-  assert.equal(lab.CA.models.size,18);
-  assert.equal(lab.CA.Challenge.cards.length,12);
+  assert.equal(lab.CA.models.size,19);
+  assert.equal(lab.CA.Challenge.cards.length,13);
   assert.equal(typeof lab.CA.lsystemPlot.paint,'function');
+  assert.equal(lab.CA.primeSpiral.count(10000),1229);
+  assert.equal(lab.CA.Challenge.create('prime-count').evaluate().answer,25);
+  assert.match(lab.CA.Challenge.followUp('prime-count','euler').evaluate().explain,/1681/);
   const grammar=lab.CA.Challenge.create('l-system-count');
   assert.equal(grammar.evaluate().answer,256);
   assert.equal(lab.CA.Challenge.followUp('l-system-count','closed').evaluate().answer,105);

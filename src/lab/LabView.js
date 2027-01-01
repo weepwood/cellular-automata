@@ -129,7 +129,7 @@
       this.chartObserver.observe(el('plot-time'));
       this.narrow=window.matchMedia('(max-width: 540px), (max-width: 700px) and (min-height: 481px)');
       this.narrow.addEventListener('change',()=>{
-        if(this.active)this.layout(this.narrow.matches?this.app.routes?.side||'b':'both');
+        if(this.active)this.layout(this.narrow.matches?this.app.routes?.side||(this.study.id==='prime-spiral'?'a':'b'):'both');
       });
     }
     open(id=this.study?.id||'fish',initialStep) {
@@ -141,7 +141,7 @@
         this.active=true;
         this.boardSpeed=app.speed;
         this.setSpeed(this.speed||24);
-        this.visible=this.narrow.matches?'b':'both';
+        this.visible=this.narrow.matches?(id==='prime-spiral'?'a':'b'):'both';
         this.show(true);
       }
       const s=this.sessions.get(id);
@@ -175,6 +175,10 @@
     }
     install(s,t) {
       if(this.study?.id!==s.id)this.app.routes?.stop('lab');
+      if(this.narrow.matches&&this.study?.id!==s.id){
+        if(s.id==='prime-spiral')this.visible='a';
+        else if(this.study?.id==='prime-spiral')this.visible='b';
+      }
       this.app.pause();
       if(s.id!=='fire')this.sound?.player.close();
       this.target=null;
@@ -196,10 +200,16 @@
       el('fire-tools').hidden=id!=='fire';
       if(id==='fire')this.sound??=new CA.FireSound(this);
       el('lab').classList.toggle('walk-lab',id==='random-walk');
-      const grammar=id==='l-system';
+      const grammar=id==='l-system',prime=id==='prime-spiral';
+      el('lab').classList.toggle('prime-lab',prime);
+      el('ps-tools').hidden=el('ps-inspector').hidden=!prime;
+      if(prime){
+        this.spiral??=new CA.PrimeSpiralView(this);
+        this.spiral.reset();
+      }
       el('lab').classList.toggle('ls-lab',grammar);
       el('ls-tools').hidden=el('ls-inspector').hidden=!grammar;
-      $('clock').setAttribute('aria-label',grammar?'同步调节两侧代数':'同步回看');
+      $('clock').setAttribute('aria-label',grammar?'同步调节两侧代数':prime?'同步调节整数螺旋圈数':'同步回看');
       if(grammar){
         this.lsystem??=new CA.LSystemView(this);
         this.lsystem.reset();
@@ -209,7 +219,11 @@
         this.walk??=new CA.WalkView(this);
         this.walk.reset();
       }
-      for(const {key,curve} of this.views){
+      for(const {key,curve,canvas} of this.views){
+        if(!prime&&canvas.getAttribute('aria-describedby')==='ps-factor ps-class'){
+          delete canvas.spiral;
+          canvas.removeAttribute('aria-describedby');
+        }
         curve.title=grammar?'逐代线段数':id==='random-walk'?(key==='a'?'A 是否已回过家':'B 累计回返频率'):'';
         curve.setAttribute('aria-label',curve.title||'指标变化');
       }
@@ -329,13 +343,17 @@
       if(!this.active||!s)return;
       const {id,spec,t}=s;
       this.interval.draw(s);
-      $('step').textContent='第 '+t+(id==='l-system'?' 代':' 步');
+      $('step').textContent='第 '+t+(id==='l-system'?' 代':id==='prime-spiral'?' 圈':' 步');
       $('clock').value=this.target??t;
       el('back').disabled=t===0;
       el('btn-step').disabled=t>=spec.limit;
       this.drawReadout(s);
       if(id==='fire')this.sound.draw();
       if(spec.field)return this.fields.draw();
+      if(id==='prime-spiral'){
+        $('hint').textContent=spec.guide;
+        return this.spiral.draw();
+      }
       if(id==='random-walk')return this.walk.draw();
       if(id==='l-system'){
         $('hint').textContent=spec.guide;

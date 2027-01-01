@@ -53,7 +53,7 @@
       if(!s.seek(spec.demo??120,5)){requestAnimationFrame(build);return;}
       if(spec.field)CA.fieldSurface.draw(canvas,s,1,{zoom:1,x:0,y:0,layer:0});
       else if(spec.group)CA.flockScene.draw(canvas,s,0);
-      else CA.plots.draw(canvas,s,1);
+      else CA.plots.draw(canvas,s,id==='prime-spiral'?0:1);
     }
     build();
   }

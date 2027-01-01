@@ -34,7 +34,7 @@ module.exports=function followUpChecks({app,$,box,ctx,motion,predict,runFrames,i
     session.evaluate=()=>{lookups++;return evaluate();};
     return session;
   };
-  const answers=[0,214,34,0,0,2,0,0,6,34,6,64];
+  const answers=[0,214,34,0,0,2,0,0,6,34,6,64,30];
   motion.matches=true;
   for(const [i,card] of C.cards.entries())for(const variant of card.variants){
     const count=created;
@@ -118,13 +118,13 @@ module.exports=function followUpChecks({app,$,box,ctx,motion,predict,runFrames,i
     api.close();
   }
   C.followUp=original;
-  assert.equal(created,48);
-  assert.equal(storage.length,initial+12);
+  assert.equal(created,54);
+  assert.equal(storage.length,initial+13);
   // 重新选卡时仍然盲猜。重置只删除当前变体的标记。
   api.open('walk-return');blank();
   assert.match(el('completion').textContent,/本机已完成/);
   click('reset');blank();
-  assert.equal(storage.length,initial+11);
+  assert.equal(storage.length,initial+12);
   assert.equal(el('completion').textContent,'');
   api.selectCard('walk-return','home');
   assert.equal(el('completion').textContent,'');
@@ -191,5 +191,5 @@ module.exports=function followUpChecks({app,$,box,ctx,motion,predict,runFrames,i
   click('reset');blank();
   assert.equal(storage.length,initial);
   api.close();
-  console.log('PASS DOM: 12 two-stage challenges / 48 variants, no early readout, paired frames, relay, local progress, reset and storage fallback');
+  console.log('PASS DOM: 13 two-stage challenges / 54 variants, no early readout, paired frames, relay, local progress, reset and storage fallback');
 };
