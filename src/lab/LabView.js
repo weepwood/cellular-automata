@@ -30,7 +30,16 @@
         this.open('rd',0);
         this.dialog('map',{multi:true});
       }else if(key==='network-bridge/post')this.openPost();
+      else if(/^mobius[/][0-4]$/.test(key))this.openPaper(Number(key.at(-1)));
       else if(CA.models.has(key))this.open(key);
+    }
+    openPaper(n){
+      const prior=this.sessions.get('mobius');
+      this.open('mobius');
+      if(prior?.config.b!==n){
+        this.install(new CA.Study('mobius',{a:prior?.config.a??(n?0:1),b:n,cut:prior?.config.cut??'center'}),0);
+      }
+      this.layout(this.narrow.matches?'b':'both');
     }
     openPost(){
       const prior=this.sessions.get('network-bridge');
@@ -215,6 +224,14 @@
       if(id==='fire')this.sound??=new CA.FireSound(this);
       el('lab').classList.toggle('walk-lab',id==='random-walk');
       const grammar=id==='l-system',prime=id==='prime-spiral',network=id==='network-bridge';
+      const paper=id==='mobius';
+      el('lab').classList.toggle('mobius-lab',paper);
+      el('mb-tools').hidden=el('mb-inspector').hidden=!paper;
+      if(!paper)el('lab').classList.toggle('mb-flat',false);
+      if(paper){
+        this.paper??=new CA.MobiusView(this);
+        this.paper.reset();
+      }
       el('lab').classList.toggle('network-lab',network);
       el('net-tools').hidden=el('net-inspector').hidden=!network;
       if(network){
@@ -229,7 +246,7 @@
       }
       el('lab').classList.toggle('ls-lab',grammar);
       el('ls-tools').hidden=el('ls-inspector').hidden=!grammar;
-      $('clock').setAttribute('aria-label',network?'同步回看两侧网络编辑':grammar?'同步调节两侧代数':prime?'同步调节整数螺旋圈数':'同步回看');
+      $('clock').setAttribute('aria-label',paper?'同步回看两侧涂色或剪开过程':network?'同步回看两侧网络编辑':grammar?'同步调节两侧代数':prime?'同步调节整数螺旋圈数':'同步回看');
       if(grammar){
         this.lsystem??=new CA.LSystemView(this);
         this.lsystem.reset();
@@ -240,6 +257,7 @@
         this.walk.reset();
       }
       for(const {key,curve,canvas} of this.views){
+        if(!paper&&canvas.getAttribute('aria-describedby')?.startsWith('mb-'))canvas.removeAttribute('aria-describedby');
         if(!network&&canvas.getAttribute('aria-describedby')==='net-selection net-notice')canvas.removeAttribute('aria-describedby');
         if(!prime&&canvas.getAttribute('aria-describedby')==='ps-factor ps-class'){
           delete canvas.spiral;
@@ -374,6 +392,10 @@
       this.drawReadout(s);
       if(id==='fire')this.sound.draw();
       if(spec.field)return this.fields.draw();
+      if(id==='mobius'){
+        $('hint').textContent=spec.guide;
+        return this.paper.draw();
+      }
       if(id==='network-bridge'){
         $('hint').textContent=spec.guide;
         return this.network.draw();

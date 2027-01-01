@@ -7,10 +7,7 @@
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const unit=a=>a.map(v=>v/hypot(...a));
   const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
-  function strip(theta,v,n){
-    const a=n*theta/2,d=.76+v*cos(a);
-    return [d*sin(theta),d*cos(theta),v*sin(a)];
-  }
+  const {strip}=M;
   function basis(t,v,n){
     const a=n*t/2,d=.76+v*cos(a),s=sin(t),c=cos(t),k=n*v/2;
     const forward=unit([d*c-k*sin(a)*s,-d*s-k*sin(a)*c,k*cos(a)]);
@@ -89,5 +86,5 @@
       }
     };
   };
-  Object.assign(M,{strip,basis,camera,vector:{add,dot,cross,unit}});
+  Object.assign(M,{basis,camera,vector:{add,dot,cross,unit}});
 })(window.MV);

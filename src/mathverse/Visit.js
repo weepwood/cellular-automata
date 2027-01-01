@@ -86,6 +86,7 @@
   }
   function update(){
     slider.value=scene.v;
+    if(hall.key==='loop')$('mb-launch').hash='mobius/'+scene.v;
     slider.style.setProperty('--fill',100*(slider.valueAsNumber-slider.min)/(slider.max-slider.min)+'%');
     document.querySelector('output').value=Number(scene.v).toFixed(hall.tune[3]<1?1:0)+hall.tune[5];
     dirty=true;
@@ -108,6 +109,7 @@
     }
     scene=work?.scene||stored.get(i);
     $('arrow-launch').hidden=!!work||hall.key!=='city';
+    $('mb-launch').hidden=!!work||hall.key!=='loop';
     $('net-launch').hidden=!!work||hall.key!=='post';
     $('ls-launch').hidden=!!work||hall.key!=='forest';
     $('space').hidden=!dual(hall.key);
@@ -129,7 +131,7 @@
     const [name,min,max,step]=hall.tune;
     Object.assign(slider,{min,max,step});
     document.querySelector('label').textContent=name;
-    $('lab').title=embedded?'回到暂停的实验台':'打开秩序与混沌 · '+({snow:'雪晶生长',grid:'元胞棋盘',fire:'萤火同步',traffic:'环路堵车',flow:'流场粒子',pendulum:'双摆',lorenz:'洛伦兹吸引子'})[hall.lab];
+    $('lab').title=embedded?'回到暂停的实验台':'打开秩序与混沌 · '+({mobius:'拓扑纸带',snow:'雪晶生长',grid:'元胞棋盘',fire:'萤火同步',traffic:'环路堵车',flow:'流场粒子',pendulum:'双摆',lorenz:'洛伦兹吸引子'})[hall.lab];
     canvas.setAttribute('aria-label',hall.name+'互动区。'+hall.question);
     document.body.classList.toggle('creating',!!work);
     $('workbar').hidden=!work;$('capture').hidden=hall.key!=='pendulum';
@@ -309,6 +311,7 @@
     document.body.classList.add('embedded');
     $('home').hidden=false;
     $('home').onclick=()=>{M.flush();parent.postMessage('mv:home','*');};
+    $('mb-launch').onclick=e=>{e.preventDefault();M.flush();parent.postMessage({type:'mv:mobius',n:scene.v},'*');};
     $('net-launch').onclick=e=>{e.preventDefault();M.flush();parent.postMessage('mv:network','*');};
     $('ls-launch').onclick=e=>{e.preventDefault();M.flush();parent.postMessage('mv:l-system','*');};
     $('atlas').textContent='数学宇宙';$('atlas').title='展馆导览 (M)';

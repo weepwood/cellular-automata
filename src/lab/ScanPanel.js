@@ -26,6 +26,7 @@
   const unit=run=>run.id==='l-system'?' 代':run.id==='prime-spiral'?' 圈':' 步';
   function describe(run){
     const format=x=>CA.formatParameter(x,run.spec);
+    if(run.id==='mobius')return '拓扑纸带 · 半扭转数 0 至 4 · 未剪与两种剪法完成时的连通分量';
     if(run.id==='network-bridge')return '网络断边 · 预设图按端点编号顺序删边 · 种子 '+run.config.seedB;
     return run.spec.name+' · '+run.spec.label+' '+format(run.axis[0])+' 至 '+format(run.axis.at(-1))+
       ' · 第 '+run.target+unit(run)+(run.id==='prime-spiral'?' · 1 到 '+CA.primeSpiral.through(run.config.upper,run.target):run.seeds?' · 种子 '+run.seeds.join(' / '):

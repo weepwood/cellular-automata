@@ -115,9 +115,13 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(main.split(encoded).length,2,'单文件只保存一次封面代码');
   assert.equal(lab.embeddedMuseum.split(lab.embeddedCovers).length,2);
   assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
-  assert.equal(lab.CA.models.size,20);
-  assert.equal(lab.CA.Challenge.cards.length,14);
+  assert.equal(lab.CA.models.size,21);
+  assert.equal(lab.CA.Challenge.cards.length,15);
   assert.equal(typeof lab.CA.lsystemPlot.paint,'function');
+  assert.equal(lab.CA.Challenge.create('mobius-cut').evaluate().answer,1);
+  assert.equal(lab.CA.Challenge.create('mobius-cut','turns').evaluate().answer,4);
+  assert.equal(lab.CA.Challenge.followUp('mobius-cut').frame(120).linking,1);
+  assert.equal(lab.CA.mobius.frame(1,'third','cut',120).value,2);
   assert.equal(lab.CA.network.analyze(lab.CA.network.preset(0)).value,0);
   assert.equal(lab.CA.Challenge.create('network-cut').evaluate().answer,2);
   assert.equal(lab.CA.Challenge.followUp('network-cut','default').evaluate().answer,0);
@@ -252,6 +256,7 @@ test('独立展馆的返回入口和带箭挑战都指向指定的实验台文�
   const html=pack('主实验台.html');
   assert.match(html,/id="lab" href="主实验台\.html#grid"/);
   assert.match(html,/id="ls-launch" href="主实验台\.html#l-system"/);
+  assert.match(html,/id="mb-launch" href="主实验台\.html#mobius"/);
   assert.match(html,/id="net-launch" href="主实验台\.html#network-bridge\/post"/);
   assert.match(html,/id="arrow-challenge" href="主实验台\.html#challenges\/arrow-turn"/);
   assert.doesNotMatch(html,/href="index\.html#/);
@@ -269,5 +274,6 @@ test('独立策展手册逐条改写站内链接，保留路线、片段与站�
   assert.ok(result.includes('href="#route"'));
   assert.ok(result.includes('href="主实验台.html"'));
   assert.ok(result.includes('href="主实验台.html#search"'));
+  assert.ok(result.includes('href="主实验台.html#mobius"'));
   for(const url of urls.filter(u=>u.startsWith('https://')))assert.ok(result.includes('href="'+url+'"'));
 });
