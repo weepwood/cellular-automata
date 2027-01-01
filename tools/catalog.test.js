@@ -59,6 +59,11 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   before('src/experiments/Comparison.js','src/lab/RuleAtlas.js');
   before('src/lab/Experiments.js','src/lab/RuleAtlas.js');
   before('src/lab/RuleAtlas.js','src/lab/RuleAtlasPanel.js');
+  before('src/lab/RuleAtlas.js','src/lab/Witness.js');
+  before('src/lab/Witness.js','src/lab/Challenge.js');
+  before('src/lab/Witness.js','src/ui/WitnessBoard.js');
+  before('src/ui/WitnessBoard.js','src/lab/LabView.js');
+  before('src/ui/WitnessBoard.js','src/ui/ChallengeView.js');
   before('src/lab/RuleAtlas.js','src/lab/Challenge.js');
   before('src/lab/RuleAtlasPanel.js','src/lab/LabView.js');
   before('src/lab/Catalog.js','src/fields/Studio.js');

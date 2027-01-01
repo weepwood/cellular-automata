@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.24</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.25</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="styles/visual.css">
   <link rel="stylesheet" href="styles/challenge.css">
   <link rel="stylesheet" href="styles/atlas.css">
+  <link rel="stylesheet" href="styles/witness.css">
   <link rel="stylesheet" href="styles/polish.css">
 </head>
 <body>
@@ -279,9 +280,27 @@
         <p>点击翻转一位，琥珀色标出与 A（规则 90）不同的输出。</p>
         <div id="atlas-reading" role="status"></div>
         <div class="atlas-actions">
+          <button id="atlas-witness" type="button">找证人</button>
           <button id="atlas-challenge" type="button">挑战 · 一位之差</button>
           <button id="atlas-apply" type="button" class="accent">与 90 并排对照</button>
         </div>
+      </div>
+    </section>
+    <section id="lab-witness" hidden>
+      <form id="witness-pair" novalidate>
+        <label>A <input id="witness-a" type="number" min="0" max="255" step="1" required inputmode="numeric" aria-label="规则 A，0 到 255"></label>
+        <label>B <input id="witness-b" type="number" min="0" max="255" step="1" required inputmode="numeric" aria-label="规则 B，0 到 255"></label>
+        <button type="submit">应用规则</button>
+      </form>
+      <p id="witness-error" role="alert" hidden></p>
+      <div id="witness-goals" class="tabs" role="group" aria-label="分歧时限">
+        <button id="witness-first" type="button">第一步就不同</button>
+        <button id="witness-later" type="button">8 步内不同</button>
+      </div>
+      <div id="witness-free"></div>
+      <div class="witness-actions">
+        <button id="witness-atlas" type="button">回到规则图鉴</button>
+        <button id="witness-challenge" class="accent" type="button">先猜后看 · 找证人</button>
       </div>
     </section>
     <section id="lab-map" hidden>
@@ -350,7 +369,8 @@
       <section class="challenge-stage">
         <div class="challenge-stage-head"><span id="challenge-tag"></span><strong id="challenge-step-label">初态预览 · 第 0 步</strong></div>
         <canvas id="challenge-canvas" width="960" height="600" aria-label="挑战演示画面"></canvas>
-        <div class="challenge-transport">
+        <div id="challenge-witness" hidden></div>
+        <div class="challenge-transport" id="challenge-transport">
           <button id="challenge-replay" type="button">锁定后重播</button>
           <button id="challenge-step-btn" type="button" disabled>前进一步</button>
           <input id="challenge-clock" type="range" min="0" max="120" value="0" step="1" aria-label="挑战时间游标" disabled>
@@ -359,7 +379,7 @@
         <div class="challenge-actions-row">
           <button id="challenge-counter" type="button">换一组变体</button>
           <button id="challenge-open-model" type="button">在实验台打开对应模型 ↗</button>
-          <span>盲测时只展示初态，锁定预测后才会播放揭晓。</span>
+          <span id="challenge-transport-note">盲测时只展示初态，锁定预测后才会播放揭晓。</span>
         </div>
       </section>
       <aside class="challenge-panel">
@@ -567,6 +587,7 @@
   <script src="src/ui/Pointer.js"></script>
   <script src="src/lab/Experiments.js"></script>
   <script src="src/lab/RuleAtlas.js"></script>
+  <script src="src/lab/Witness.js"></script>
   <script src="src/lab/Catalog.js"></script>
   <script src="src/lab/Plots.js"></script>
   <script src="src/lab/Recipes.js"></script>
@@ -605,6 +626,7 @@
   <script src="src/fields/Studio.js"></script>
   <script src="src/lab/Playback.js"></script>
   <script src="src/lab/RuleAtlasPanel.js"></script>
+  <script src="src/ui/WitnessBoard.js"></script>
   <script src="src/lab/LabView.js"></script>
   <script src="src/core/Plane.js"></script>
   <script src="src/ui/PlaneView.js"></script>

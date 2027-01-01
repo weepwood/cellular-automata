@@ -1,0 +1,60 @@
+/* 9 格种子与固定宽度时空图。颜色和数字同时指示亮灭，不依赖悬停或动画。 */
+#lab-dialog[data-page="witness"] { width:min(730px,100%); background:var(--panel) }
+#lab-witness,.witness-board { display:grid; grid-template-columns:minmax(0,1fr); gap:12px }
+#witness-pair,.witness-actions,.witness-top,.witness-help,.witness-presets,.witness-labels {
+  display:flex; align-items:center; gap:8px;
+}
+#witness-pair label { display:flex; align-items:center; gap:8px; min-width:0; flex:1; font-weight:650 }
+#lab-witness #witness-pair input { width:100%; padding:6px 10px; font-size:16px; min-height:38px }
+#witness-goals { display:flex; justify-self:start }
+#witness-goals button { flex:1; min-height:36px }
+#witness-error { color:var(--gold) }
+.witness-board { width:100%; max-width:700px; margin-inline:auto; gap:10px; font-variant-numeric:tabular-nums }
+.witness-actions,.witness-top { flex-wrap:wrap; justify-content:space-between }
+.witness-goal { color:var(--text); line-height:1.65; font-size:14px }
+.witness-presets { flex-wrap:wrap; gap:5px }
+.witness-count { font-size:14px; color:var(--text) }
+.witness-seed { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:5px }
+:is(#lab-witness,#challenge-window) .witness-board button { padding:5px 10px; font-size:13px; min-height:38px }
+:is(#lab-witness,#challenge-window) .witness-board .witness-seed button {
+  min-height:44px; padding:0; background:#13283b; color:#a4bcd1; border:1px solid #364c5d;
+  font:600 17px/1.4 ui-monospace,monospace; touch-action:manipulation;
+}
+:is(#lab-witness,#challenge-window) .witness-board .witness-seed button[aria-pressed="true"] {
+  color:#122232; background:#e2f3ff; border-color:white;
+}
+:is(#lab-witness,#challenge-window) .witness-board .witness-seed button:hover { border-color:var(--mint) }
+.witness-labels { justify-content:space-between; color:var(--soft); font-size:13px; padding-inline:6px }
+#witness-pair label:first-child,.witness-labels strong:first-child { color:#79e8c5 }
+#witness-pair label:nth-child(2),.witness-labels strong:last-child { color:#ffb26b }
+.witness-scene { display:block; width:100%; height:auto; border-radius:10px; background:#08131f }
+.witness-feedback {
+  border-left:3px solid #577a96; background:#13283b; color:var(--text); font-size:14px;
+  line-height:1.6; padding:9px 13px; border-radius:0 8px 8px 0;
+}
+.witness-verdict { display:block; color:#cfe1f3; font-size:15px }
+.witness-verdict[data-state="found"] { color:var(--mint) }
+.witness-verdict[data-state="best"] { color:var(--gold) }
+.witness-feedback:has([data-state="best"]) { border-color:var(--gold); background:#302922 }
+.witness-proof { font-size:13px; color:#efd9ad }
+.witness-help { gap:12px }
+#challenge-tabs .challenge-tab { flex:none; scroll-margin-inline:26px }
+@media (max-width:980px) {
+  #challenge-window #challenge-tabs { padding-right:40px }
+}
+.witness-help button { flex:none }
+.witness-clue { font-size:13px; line-height:1.55; color:var(--soft) }
+.witness-actions { border-top:1px solid var(--stroke); padding-top:12px }
+@media (max-width:540px) {
+  #lab-dialog[data-page="witness"] { padding-inline:12px; max-height:96dvh }
+  #lab-dialog[data-page="witness"] #lab-heading { font-size:16px }
+  #lab-witness,.witness-board { gap:9px }
+  .witness-seed { gap:3px }
+  .witness-top { gap:6px }
+  #witness-pair,#witness-pair label { gap:5px }
+  :is(#lab-witness,#challenge-window) .witness-board button,.witness-actions button { font-size:13px; padding-inline:7px }
+  :is(#lab-witness,#challenge-window) .witness-board .witness-seed button { padding:0; border-radius:6px }
+  .witness-actions button { flex:auto }
+  .witness-feedback { font-size:13px; padding:8px 10px }
+  .witness-help { gap:8px }
+}

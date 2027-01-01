@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry','rules/LifeGameRule',
-  'experiments/Comparison','lab/Experiments','lab/RuleAtlas','lab/Flocks','chaos/Systems','lab/Challenge'])require('../src/'+file);
+  'experiments/Comparison','lab/Experiments','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems','lab/Challenge'])require('../src/'+file);
 const C=window.CA.Challenge;
 
 test('全部挑战卡与反例变体的真值精确可复现，盲测状态不改变模型读数',()=>{
@@ -11,7 +11,8 @@ test('全部挑战卡与反例变体的真值精确可复现，盲测状态不�
     'pendulum-split':{default:156,closer:214,counter:0},
     'fish-order':{default:99,counter:34,mid:66},
     'lorenz-threshold':{default:213,west:134,counter:0},
-    'eca-difference':{default:31,earlier:0,edge:1,counter:0}
+    'eca-difference':{default:31,earlier:0,edge:1,counter:0},
+    'eca-witness':{default:3,later:2,gap:2,single:1,empty:0}
   };
   assert.deepEqual(C.cards.map(c=>c.id),Object.keys(expected));
   for(const card of C.cards){
@@ -114,4 +115,24 @@ test('一位之差的金色标记与整行实测一致，中央 65 格外无遗�
   }
   const s=C.create('eca-difference');
   assert.deepEqual([1,2,31,32].map(t=>s.frame(t).diff),[0,1,0,31]);
+});
+
+test('找证人卡先猜数量，示例种子的首次分歧在时限内，零亮格和空预测区分保存',()=>{
+  const id='eca-witness';
+  const card=C.cards.find(c=>c.id===id);
+  for(const {key,limit} of card.variants){
+    const s=C.create(id,key),{answer,sampleStep}=s.evaluate();
+    assert.ok(sampleStep>=1&&sampleStep<=limit);
+    assert.equal(s.revealStep(),sampleStep);
+    assert.ok(s.task.trySeed(s.task.best.seed).minimal);
+    assert.equal(s.frame(0).a.reduce((n,v)=>n+v,0),answer);
+    assert.equal(s.frame(sampleStep-1).diff.length,0);
+    assert.ok(s.frame(sampleStep).diff.length>0);
+    assert.equal(s.t,0);
+  }
+  const plain={cardId:id,variantKey:'empty'};
+  assert.equal(C.read(C.serialize(plain)).senderGuess,null);
+  assert.equal(C.read(C.serialize({...plain,senderGuess:0})).senderGuess,0);
+  for(const senderGuess of [-1,1.5,10])assert.throws(()=>C.serialize({...plain,senderGuess}));
+  assert.throws(()=>C.read(JSON.stringify({...JSON.parse(C.serialize(plain)),seed:'000000000'})));
 });

@@ -24,9 +24,9 @@
       if(window.location)this.bind();
       const key=window.location?.hash.slice(1)||document.body.dataset?.initial;
       if(key==='fish'&&!window.location.hash&&document.body.dataset.view==='3d')this.flocks.modes.set(key,true);
-      if(key==='eca/atlas'){
+      if(key==='eca/atlas'||key==='eca/witness'){
         this.open('eca');
-        this.dialog('atlas');
+        this.dialog(key.slice(4));
       }else if(CA.models.has(key))this.open(key);
     }
     bind() {
@@ -97,6 +97,7 @@
       this.fields=new CA.FieldView(this);
       this.scan=new CA.ScanPanel(this);
       this.atlas=CA.mountRuleAtlas(this);
+      this.witness=CA.mountWitness(this);
       $('atlas-open').onclick=()=>this.dialog('atlas');
       $('scan').onclick=()=>this.dialog('map');
       CA.studio.mount(this);
@@ -298,20 +299,22 @@
         CA.plots.spark(curve,s.frames[i],t,CA.plots.inks[i],[f=>id==='eca'?f.count/257:f.distance]);
       });
     }
-    dialog(name) {
+    dialog(name,options) {
       this.app.pause();
       // 打开面板时固定已展示的逻辑步，避免保存期间游标漂移。
       if(this.target!=null){this.target=null;this.draw();}
       this.modal=name;
       if(name==='settings'){this.flocks.settings();this.fields.settings();}
-      for(const tab of ['settings','catalog','storage','charts','map','atlas'])$(tab).hidden=tab!==name;
-      $('heading').textContent={settings:this.study?.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',atlas:'一维元胞 · 规则图鉴',storage:'保存与恢复配方',map:this.study?.spec.name+' · 参数地图',charts:this.study?.spec.name+' · 指标对照'}[name];
+      for(const tab of ['settings','catalog','storage','charts','map','atlas','witness'])$(tab).hidden=tab!==name;
+      $('heading').textContent={settings:this.study?.spec.name+' · 实验原理',catalog:'秩序与混沌 · 实验库',atlas:'一维元胞 · 规则图鉴',witness:'给隐形开关找证人',storage:'保存与恢复配方',map:this.study?.spec.name+' · 参数地图',charts:this.study?.spec.name+' · 指标对照'}[name];
       if(name==='storage')this.recipes.attempt(()=>this.recipes.refresh());
       $('dialog').dataset.page=name;
-      $('dialog').showModal();
+      if(!$('dialog').open)$('dialog').showModal();
+      else $('close').focus({preventScroll:true});
       $('dialog').scrollTop=0;
       if(name==='map')this.scan.open();
-      if(name==='atlas')this.atlas.open();
+      if(name==='atlas')this.atlas.open(options);
+      if(name==='witness')this.witness.open(options);
       if(name==='catalog')CA.studio.catalog(this);
       if(name==='charts')CA.diagnostics(this.study);
     }

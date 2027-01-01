@@ -11,6 +11,10 @@
     const tabs=[],tabBox=$('challenge-tabs');
     let cardId=CA.Challenge.cards[0].id,session=null,locked=false,guess=null;
     let senderGuess=null,senderNote='',raf=null,token=0,pendingImport=null,fileTicket=0;
+    const board=new CA.WitnessBoard($('challenge-witness'));
+    const isWitness=()=>cardId==='eca-witness';
+    const blindText=$('challenge-blind').textContent,transportNote=$('challenge-transport-note').textContent;
+    let witnessResult=null;
 
     const setHidden=(el,on)=>{el.hidden=on;};
     const setText=(id,text)=>{const el=$(id);el.textContent=text;return el;};
@@ -46,7 +50,7 @@
       if(!card)return;
       cardId=card.id;
       session=CA.Challenge.create(cardId,variantKey);
-      locked=false;guess=null;
+      locked=false;guess=null;witnessResult=null;
       senderGuess=incoming?incoming.senderGuess:null;
       senderNote=incoming?incoming.note:'';
       pendingImport=null;fileTicket++;
@@ -68,7 +72,7 @@
     }
 
     function sync(){
-      const card=session.card;
+      const card=session.card,construct=isWitness();
       for(const [id,b] of tabs)b.setAttribute('aria-pressed',String(id===cardId));
       setText('challenge-heading',card.name);
       setText('challenge-tag',card.tag);
@@ -79,16 +83,24 @@
       setText('challenge-zero-label',card.zeroLabel);
       rebuildVariants();
       $('challenge-clock').max=card.horizon;
-      $('challenge-clock').disabled=!locked;
+      $('challenge-clock').disabled=!locked||construct;
+      setHidden(canvas,construct&&locked);
+      setHidden($('challenge-witness'),!construct||!locked);
+      setHidden($('challenge-transport'),construct);
+      setHidden($('challenge-open-model'),construct&&!locked);
+      setText('challenge-lock',construct?'锁定预测并动手构造':'锁定预测并揭晓');
+      setText('challenge-blind',construct?'答案已遮住。锁定后在九格棋盘上点选种子，找到最小证人或摆出演示解后再核对预测。':blindText);
+      setText('challenge-transport-note',construct?'':transportNote);
       const reproduce=locked&&cardId==='eca-difference';
-      setText('challenge-open-model',reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
+      setText('challenge-open-model',construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
       const cv=session.card.variants,vi=cv.findIndex(v=>v.key===session.variant.key);
       $('challenge-counter').textContent='换一组：'+cv[(vi+1)%cv.length].label;
-      $('challenge-replay').disabled=!locked;
+      $('challenge-replay').disabled=!locked||construct;
       $('challenge-replay').textContent=locked?'重播揭晓过程':'锁定后重播';
       setHidden($('challenge-predict-form'),locked);
       setHidden($('challenge-blind'),locked);
-      setHidden($('challenge-result'),!locked);
+      const revealed=locked&&(!construct||witnessResult);
+      setHidden($('challenge-result'),!revealed);
       $('challenge-guess').disabled=locked;
       $('challenge-guess-number').disabled=locked;
       $('challenge-lock').disabled=locked;
@@ -99,14 +111,14 @@
       if(senderNote){sn.textContent='对方留言：“'+senderNote+'”';setHidden(sn,false);}
       else setHidden(sn,true);
 
-      if(locked){
+      if(revealed){
         const r=session.score(guess),ev=session.evaluate();
         setText('challenge-verdict',r.verdict);
         setText('challenge-score',r.text);
         setText('challenge-summary',ev.summary);
         setText('challenge-explain',ev.explain);
         setText('challenge-boundary','边界提醒：'+ev.boundary);
-      }
+      }else for(const id of ['verdict','score','summary','explain','boundary'])setText('challenge-'+id,'');
       syncJSON();
       syncProgress();
     }
@@ -129,12 +141,20 @@
     function syncProgress(){
       const t=session.t;
       $('challenge-clock').value=t;
-      $('challenge-step-btn').disabled=!locked||t>=session.horizon;
+      $('challenge-step-btn').disabled=isWitness()||!locked||t>=session.horizon;
       paintRange($('challenge-clock'));
       paintRange($('challenge-guess'));
       setText('challenge-step-label',locked?`第 ${t} 步`:`初态预览 · 第 ${t} 步`);
       setText('challenge-time-note',locked?`${t} / ${session.horizon} 步`:'锁定后可回看');
       setText('challenge-step-btn',session.id==='life-split'?'前进一代':'前进一步');
+      if(isWitness()){
+        setText('challenge-live-metric',witnessResult?.text||'');
+        const action=witnessResult?'最少 '+session.evaluate().answer+' 格':'动手构造';
+        setText('challenge-step-label',locked?'预测 '+guess+' 格 · '+action:'先猜亮格数');
+        canvas.setAttribute('aria-label',session.variant.summary+' · 锁定预测后编辑九格种子');
+        if(!locked)draw();
+        return;
+      }
       const reading=locked?liveMetricText():'';
       setText('challenge-live-metric',reading);
       canvas.setAttribute('aria-label',reading||'挑战初态 · '+session.variant.summary);
@@ -153,7 +173,15 @@
       const g=readGuess();
       if(g===null){setText('challenge-status','请输入允许范围内的预测数值，注意步长间隔。');return;}
       guess=g;locked=true;session.seek(0);
-      setText('challenge-status','预测已锁定，正在从初态重播揭晓。');
+      if(isWitness()){
+        setText('challenge-status','预测已锁定。请点选种子，或逐级查看提示。');
+        board.start(session.task,null,(trial,demo)=>{
+          witnessResult={text:(demo?'演示种子':'你的最小证人')+' '+trial.seed+' · 第 '+trial.first.t+' 步分歧'};
+          session.seek(trial.first.t);
+          sync();
+          setText('challenge-status','已验证最小证人，预测与实测见判分区。');
+        });
+      }else setText('challenge-status','预测已锁定，正在从初态重播揭晓。');
       sync();
       // 窄屏锁定时回到演示舞台，让用户直接看到重播揭晓过程。
       if(typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=980){
@@ -163,12 +191,13 @@
           else bodyEl.scrollTop=0;
         }
       }
-      play();
+      if(isWitness())board.cells[4].focus({preventScroll:true});
+      else play();
     }
 
     function play(){
       stop();
-      if(!locked)return;
+      if(!locked||isWitness())return;
       const target=session.revealStep();
       const finish=()=>setText('challenge-status','已到关键帧。可拖动时间游标回看。');
       if(reducedMotion()||target<=0){session.seek(target);syncProgress();finish();return;}
@@ -204,7 +233,8 @@
         const heading=$('challenge-heading');
         if(heading&&typeof heading.focus==='function')heading.focus({preventScroll:true});
         if(bodyEl)bodyEl.scrollTop=0;
-      }else if(locked)$('challenge-clock').focus({preventScroll:true});
+      }else if(locked&&isWitness())board.cells[4].focus({preventScroll:true});
+      else if(locked)$('challenge-clock').focus({preventScroll:true});
       else $('challenge-guess-number').focus({preventScroll:true});
     }
 
@@ -257,8 +287,8 @@
     $('challenge-lock').onclick=e=>{e?.preventDefault?.();lock();};
     $('challenge-guess').oninput=()=>{$('challenge-guess-number').value=$('challenge-guess').value;paintRange($('challenge-guess'));};
     $('challenge-guess-number').oninput=()=>{if(String($('challenge-guess-number').value).trim()){$('challenge-guess').value=$('challenge-guess-number').value;paintRange($('challenge-guess'));}};
-    $('challenge-clock').oninput=()=>{if(locked){stop();session.seek(Number($('challenge-clock').value));syncProgress();}};
-    $('challenge-step-btn').onclick=()=>{if(locked){stop();session.seek(session.t+1);syncProgress();}};
+    $('challenge-clock').oninput=()=>{if(locked&&!isWitness()){stop();session.seek(Number($('challenge-clock').value));syncProgress();}};
+    $('challenge-step-btn').onclick=()=>{if(locked&&!isWitness()){stop();session.seek(session.t+1);syncProgress();}};
     $('challenge-replay').onclick=play;
     $('challenge-counter').onclick=()=>{
       const vs=session.card.variants,i=vs.findIndex(v=>v.key===session.variant.key);
@@ -271,7 +301,10 @@
       close();
       if(modelId){
         if(!app.lab.active||app.lab.study?.id!==modelId)app.lab.open(modelId);
-        if(locked&&cardId==='eca-difference'){
+        if(locked&&isWitness()){
+          const {a,b,limit}=session.variant;
+          app.lab.dialog('witness',{a,b,limit,seed:board.seed});
+        }else if(locked&&cardId==='eca-difference'){
           app.lab.install(new CA.Study('eca',{b:session.variant.b}),session.variant.at);
           app.lab.layout('both');
         }
@@ -443,12 +476,34 @@
       }
     }
 
+    function drawWitness(ctx){
+      const {a,b,limit}=session.variant;
+      ctx.textAlign='center';
+      ctx.font='600 36px system-ui,sans-serif';
+      ctx.fillStyle='#eef7ff';ctx.fillText('同一颗种子 · 九个开关',480,92);
+      for(let i=0;i<9;i++){
+        const x=80+90*i;
+        ctx.fillStyle='#1c3549';ctx.fillRect(x,150,80,80);
+        ctx.fillStyle='#afc5d8';ctx.fillText('?',x+40,202);
+      }
+      ctx.lineWidth=3;
+      for(const [i,rule] of [a,b].entries()){
+        const x=i?700:260;
+        ctx.strokeStyle=ctx.fillStyle=INKS[i];
+        ctx.beginPath();ctx.moveTo(480,250);ctx.lineTo(x,308);ctx.lineTo(x,340);ctx.stroke();
+        ctx.fillText((i?'B':'A')+' · 规则 '+rule,x,400);
+      }
+      ctx.fillStyle='#ffd166';ctx.fillText(limit===1?'第 1 步就要不同':'第 1 到 8 步之间不同一次即可',480,515);
+      ctx.textAlign='left';
+    }
+
     function draw(){
       const ctx=setupCtx();
       if(session.id==='life-split')drawLife(ctx);
       else if(session.id==='pendulum-split')drawPendulum(ctx);
       else if(session.id==='fish-order')drawFish(ctx);
       else if(session.id==='eca-difference')drawEca(ctx);
+      else if(isWitness())drawWitness(ctx);
       else drawLorenz(ctx);
     }
 
