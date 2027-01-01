@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.28.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.29.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="styles/sand.css">
   <link rel="stylesheet" href="styles/scan.css">
   <link rel="stylesheet" href="styles/brain.css">
+  <link rel="stylesheet" href="styles/fire.css">
 </head>
 <body>
   <header id="header">
@@ -187,6 +188,30 @@
           <div class="lab-data"><span id="lab-data-b"></span><canvas id="lab-curve-b" aria-label="指标变化"></canvas><button class="plot-open" id="plot-open-b" aria-label="展开群体指标对照" title="指标曲线与轨迹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 14l4-5 4 3 6-7M16 5h4v4"/></svg></button></div>
         </div>
       </div>
+      <section id="fire-tools" aria-label="听见同步" hidden>
+        <div class="fire-player">
+          <div class="fire-line">
+            <button id="fire-toggle" aria-pressed="false" aria-keyshortcuts="M">开启声音 · M</button>
+            <label for="fire-volume">音量</label>
+            <input id="fire-volume" type="range" min="0" max="100" step="1" value="30">
+            <output id="fire-level" for="fire-volume">30%</output>
+          </div>
+          <span id="fire-status" role="status">默认静音</span>
+        </div>
+        <div class="fire-distribution">
+          <div class="fire-line"><strong>相位分布</strong><span id="fire-peak"></span><span id="fire-reading"></span></div>
+          <canvas id="fire-bars" role="img" aria-label="24 格相位分布"></canvas>
+        </div>
+        <div class="fire-line fire-actions">
+          <button id="fire-preview" disabled title="暂停演化，从左到右播放当前相位分布">听一圈</button>
+          <div role="group" class="fire-pair" aria-label="载入示例会清除干预并回到第 0 步">
+            <button id="fire-together" title="同相示例，清除干预并回到第 0 步">单峰 ↺</button>
+            <button id="fire-opposite" title="反相示例，清除干预并回到第 0 步">双峰 ↺</button>
+          </div>
+          <button id="fire-export" title="导出从初态到当前步的节拍事件表">节拍 JSON</button>
+          <button id="fire-challenge">听见同步 ↗</button>
+        </div>
+      </section>
       <section id="brain-tools" aria-label="三态图例与画笔" hidden>
         <select id="brain-pattern" aria-label="更换起点，清除画笔并回到第 0 步" title="更换起点会清除画笔，回到第 0 步"></select>
         <div id="brain-pens" role="group" aria-label="选中状态后点按或拖绘">
@@ -423,7 +448,7 @@
     <div class="challenge-body">
       <section class="challenge-stage">
         <div class="challenge-stage-head"><span id="challenge-tag"></span><strong id="challenge-step-label">初态预览 · 第 0 步</strong></div>
-        <canvas id="challenge-canvas" width="960" height="600" aria-label="挑战演示画面"></canvas>
+        <canvas id="challenge-canvas" width="960" height="600" role="img" aria-label="挑战演示画面"></canvas>
         <div id="challenge-witness" hidden></div>
         <div class="challenge-transport" id="challenge-transport">
           <button id="challenge-replay" type="button">锁定后重播</button>
@@ -432,6 +457,7 @@
           <span id="challenge-time-note">锁定后可回看</span>
         </div>
         <div class="challenge-actions-row">
+          <button id="challenge-listen" type="button" hidden>听初态</button>
           <button id="challenge-counter" type="button">换一组变体</button>
           <button id="challenge-open-model" type="button">在实验台打开对应模型 ↗</button>
           <span id="challenge-transport-note">盲测时只展示初态，锁定预测后才会播放揭晓。</span>
@@ -718,6 +744,9 @@
   <script src="src/fields/Texture.js"></script>
   <script src="src/fields/Sand.js"></script>
   <script src="src/fields/Fireflies.js"></script>
+  <script src="src/fields/FireBeats.js"></script>
+  <script src="src/fields/FirePlayer.js"></script>
+  <script src="src/fields/FireSound.js"></script>
   <script src="src/fields/Particles.js"></script>
   <script src="src/fields/Traffic.js"></script>
   <script src="src/fields/Kinetic.js"></script>

@@ -100,7 +100,16 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(lab.embeddedMuseum.split(lab.embeddedCovers).length,2);
   assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
   assert.equal(lab.CA.models.size,16);
-  assert.equal(lab.CA.Challenge.cards.length,8);
+  assert.equal(lab.CA.Challenge.cards.length,9);
+  const fire=lab.CA.Challenge.create('fire-sync','counter');
+  assert.equal(fire.evaluate().answer,0);
+  const restoredFire=lab.CA.Study.read(fire.recipe);
+  restoredFire.study.seek(restoredFire.step);
+  const beats=lab.CA.fireBeats.table(restoredFire.study,1);
+  assert.equal(beats.events.length,121);
+  assert.deepEqual(beats.events.at(-1),fire.frame(120));
+  assert.equal(lab.CA.fireBeats.circle(beats.events[0]).length,2);
+  assert.equal(new lab.CA.FirePlayer().ctx,null);
   assert.equal(lab.CA.Challenge.create('sand-loss').evaluate().answer,4757);
   const brain=lab.CA.Challenge.create('brain-wave');
   assert.equal(brain.evaluate().answer,28);

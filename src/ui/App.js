@@ -213,6 +213,7 @@
       $('btn-random').onclick = ()=>fill(true);
       $('density').oninput = e => { $('density-label').textContent = e.target.value + '%'; };
       $('speed').oninput = e => {
+        this.lab.sound?.player.stop();
         this.speed = Number(e.target.value);
         $('speed-label').textContent = this.speed + ' 步/秒';
       };
@@ -240,6 +241,11 @@
         if (e.key==='Escape') {
           if (this.activeTab) this.closeSheet();
           else if (!$('exit-focus').hidden) focus(false);
+          return;
+        }
+        if (!this.activeTab && this.lab.active && this.lab.study.id==='fire' && CA.FireSound.shortcut(e)) {
+          e.preventDefault();
+          this.lab.sound.toggle(e);
           return;
         }
         if (this.activeTab || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target.isContentEditable ||
@@ -409,10 +415,15 @@
       this.files.sync();
     }
 
-    pause() { if (this.running) this.togglePlay(); }
+    pause() {
+      if (this.running) this.togglePlay();
+      else this.lab.sound?.player.stop();
+    }
     togglePlay() {
+      this.lab.sound?.player.stop();
       if (!this.running && this.lab.active) this.lab.prepare();
       this.running = !this.running;
+      if (this.lab.active&&this.lab.study.id==='fire')this.lab.sound.sync();
       if (this.running) {
         if (!this.lab.active && this.mode!=='compare' && this.mode!=='plane' && !this.isVolume) this.edit();
         this.acc = 0;

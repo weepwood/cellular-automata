@@ -154,6 +154,7 @@
       scroll.scrollTop=0;
     }
     function show(returnMuseum=false,focus=false,initial=false){
+      app.lab.sound?.player.close();
       back=returnMuseum;app.pause();filter=topic='all';search.value='';
       $('return-scene').hidden=initial;
       $('last-art').hidden=!M.shelf().rows().length;

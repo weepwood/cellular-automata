@@ -2,6 +2,7 @@
 (function(CA){
   'use strict';
   const N=201,count=240,turn=Math.PI*2;
+  const labels={apart:'随机相位',together:'同相起点',opposite:'反相双峰'};
   function frame(site,phase,flashes,age,first,t){
     let u=0,v=0,lights=0;
     for(let i=0;i<count;i++){
@@ -18,7 +19,8 @@
       const x=9+rand()*182,y=27+rand()*144;
       site.push({x,y,rate:1/(29+rand()*2),near:[]});
       const offset=rand();
-      phase[i]=c.start==='together'?.05:offset;
+      // 三种起点都消耗同一组随机数，改变相位不会改变个体的位置、周期和邻接关系。
+      phase[i]=c.start==='apart' ? offset : (c.start==='opposite'&&i%2 ? .55 : .05);
       age[i]=Math.floor(phase[i]*30);
     }
     for(const p of site)site.forEach(({x,y},i)=>{
@@ -54,9 +56,9 @@
     size:N,demo:115,span:205,limit:480,min:0,max:1.8,step:.01,a:0,b:.85,init,next,nearest,
     valid:(x,y)=>x>=0&&x<N&&y>=0&&y<N,
     defaults:{a:0,start:'apart',seed:42,events:[]},
-    starts:['apart','together'],action:'打乱',hint:'点击打乱附近的时钟 · 两侧同步施加',
+    starts:Object.keys(labels),labels,action:'打乱',hint:'点击打乱附近的时钟 · 两侧同步施加',
     presets:[['独立',0],['微弱',.18],['共振',.85],['强耦合',1.6]],
-    validate:c=>CA.checkLab(['apart','together'].includes(c.start)),
+    validate:c=>CA.checkLab(typeof c.start==='string'&&Object.hasOwn(labels,c.start)),
     layers:['夜光','相位','邻域'],metric:'相位集中度',
     measure:f=>({value:f.order,lights:f.lights,first:f.first}),
     summary:f=>'集中度 '+f.order.toFixed(3)+'　闪光 '+f.lights+'　首次同步 '+(f.first??'—'),
@@ -64,7 +66,7 @@
       const j=nearest(f,i%N,Math.floor(i/N));
       return '#'+(j+1)+'　相位 '+f.phase[j].toFixed(3)+'　邻居 '+f.site[j].near.length;
     },
-    describe:c=>'240 个时钟 · '+(c.start==='apart'?'随机相位':'同相起点'),
-    help:'240 个时钟的周期略有差异。邻居上一拍的闪光会推进自己的相位，刚闪过时暂不响应。相位单位圆上平均向量的长度表示集中度，首次达到 0.90 记为首次同步。选择「打乱」点击一处，再看多久恢复。邻域层点击可查看最近个体的影响范围。'
+    describe:c=>'240 个时钟 · '+labels[c.start],
+    help:'240 个时钟的周期略有差异。邻居上一拍的闪光会推进自己的相位，刚闪过时暂不响应。相位单位圆上平均向量的长度表示集中度，首次达到 0.90 记为首次同步。选择「打乱」可扰动附近的时钟。听见同步默认静音，按 M 开关声音。运行时每步有闪光才发声，闪光越多越响，集中度越高音越高。暂停时「听一圈」按从左到右的顺序读出 24 个相位格，不推进时间。双屏听 B，单屏听当前侧。单峰和双峰示例会重置配方和时间。'
   });
 })(window.CA=window.CA||{});
