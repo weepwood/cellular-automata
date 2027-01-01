@@ -189,9 +189,9 @@
         if(el('lab-side-'+key).hidden)return;
         const f=s.frames[i][t];
         const info=CA.flockScene.draw(canvas,s,i,this.view);
-        el('lab-cap-'+key).textContent=spec.label+' '+s.params[i].toFixed(spec.fish?0:2);
+        el('lab-cap-'+key).textContent=spec.label+' '+CA.formatParameter(s.params[i],spec);
         el('lab-side-'+key).querySelector('small').textContent=(i?'可调':'基准')+' · '+(v.spatial?'3D · ':'')+c.count+(spec.fish?' 条':' 只');
-        const stats='同向 P '+f.P.toFixed(3)+(spec.fish?'　旋转 M '+f.M.toFixed(3):'　局部 '+f.local.toFixed(3));
+        const stats='同向 P '+f.P.toFixed(3)+(spec.fish?'　环游 M '+f.M.toFixed(3):'　局部 '+f.local.toFixed(3));
         el('lab-data-'+key).textContent=stats;
         const desc=el('herd-why-'+key);
         desc.hidden=!info;

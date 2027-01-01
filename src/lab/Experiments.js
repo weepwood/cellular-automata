@@ -103,5 +103,7 @@
       return {study:new Study(f.model,f.config),step:f.step};
     }
   }
-  Object.assign(CA,{Study,models,labRange:inRange,checkLab:check,labInteger:integer});
+  // 所有参数标签使用同一小数位数。保存和计算始终使用原数值。
+  const formatParameter=(value,spec)=>value.toFixed(spec.digits??(spec.step===1?0:2));
+  Object.assign(CA,{Study,models,formatParameter,labRange:inRange,checkLab:check,labInteger:integer});
 })(window.CA=window.CA||{});

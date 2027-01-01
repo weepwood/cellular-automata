@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window={};
 for(const file of ['core/Grid','core/RuleEngine','core/Automaton','rules/registry','rules/LifeGameRule',
-  'experiments/Comparison','lab/Experiments','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems','lab/Challenge'])require('../src/'+file);
+  'templates/library','experiments/Comparison','lab/Experiments','lab/RuleAtlas','lab/Witness','lab/Flocks','chaos/Systems','lab/Challenge'])require('../src/'+file);
 const C=window.CA.Challenge;
 
 test('全部挑战卡与反例变体的真值精确可复现，盲测状态不改变模型读数',()=>{
@@ -135,4 +135,44 @@ test('找证人卡先猜数量，示例种子的首次分歧在时限内，零�
   assert.equal(C.read(C.serialize({...plain,senderGuess:0})).senderGuess,0);
   for(const senderGuess of [-1,1.5,10])assert.throws(()=>C.serialize({...plain,senderGuess}));
   assert.throws(()=>C.read(JSON.stringify({...JSON.parse(C.serialize(plain)),seed:'000000000'})));
+});
+
+test('事件题猜错发生与否时不报时间差，数值题保留零值与容差',()=>{
+  for(const id of ['life-split','pendulum-split','lorenz-threshold']){
+    const never=C.create(id,'counter');
+    const happens=C.create(id,id==='life-split'?'six':'default');
+    for(const result of [never.score(1),happens.score(0)]){
+      assert.match(result.verdict,/没有发生|不会发生/);
+      assert.equal(result.error,null);
+      assert.equal(result.abs,null);
+      assert.doesNotMatch(result.text,/偏差|接近/);
+    }
+    assert.equal(never.score(0).verdict,'精确命中');
+    assert.equal(happens.score(happens.evaluate().answer+1).verdict,'非常接近');
+  }
+  for(const [card,variant] of [['eca-difference','earlier'],['eca-witness','empty']]){
+    assert.equal(C.create(card,variant).score(1).error,1);
+  }
+  assert.equal(C.create('fish-order','counter').score(0).error,-34);
+});
+
+test('规则分歧默认题保持原五格斜角种子，图库的 R 五连格首差为另一代',()=>{
+  const {Templates,Automaton,RuleRegistry}=window.CA;
+  const original=C.create('life-split','default');
+  const {a,w,h}=original.frame(0);
+  const points=Array.from(a).flatMap((v,i)=>v?[[i%w,Math.floor(i/w)]]:[]);
+  assert.deepEqual(points,[[7,4],[6,5],[5,6],[6,6],[7,6]]);
+  assert.match(original.variant.label,/五格斜角/);
+  assert.match(original.variant.summary,/001 \/ 010 \/ 111/);
+  assert.equal(original.evaluate().answer,3);
+  const r=Templates.find(t=>t.id==='rpentomino');
+  const [left,right]=['B3/S23','B36/S23'].map(rule=>{
+    const board=new Automaton(w,h,RuleRegistry.create('life',{rule,wrap:false}));
+    for(const [x,y] of r.cells)board.grid.set(x+5,y+4,1);
+    return board;
+  });
+  left.step();right.step();
+  assert.deepEqual(left.grid.data,right.grid.data);
+  left.step();right.step();
+  assert.notDeepEqual(left.grid.data,right.grid.data);
 });

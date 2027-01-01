@@ -11,6 +11,21 @@ const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 
 async function test(page, url) {
   if(process.env.MUSEUM_ONLY==='1')return require('./museum-flows')(page,url);
+  if(process.argv[3]){
+    const single=pathToFileURL(path.resolve(process.argv[3]));
+    single.hash='mathverse/cube';
+    await page.goto(single.href);
+    const museum=page.frameLocator('#museum-frame');
+    await museum.locator('h1').filter({hasText:'高维空间投影'}).waitFor();
+    assert.equal(await museum.locator('#planner').count(),0);
+    await museum.locator('#lab').click();
+    await page.waitForSelector('#museum-window',{state:'hidden'});
+    await page.click('#open-lab');
+    await page.click('#lab-challenge');
+    assert.equal(await page.locator('#challenge-tabs button').count(),6);
+    await page.click('#challenge-close');
+    console.log('PASS offline single file, embedded museum and challenges');
+  }
   await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
   await page.waitForFunction(() => !!window.app);
   await page.goto(url);

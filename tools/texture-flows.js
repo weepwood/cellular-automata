@@ -39,7 +39,8 @@ module.exports=async function texture(page){
   await page.mouse.move(rect.x+241,rect.y+160,{steps:6});await page.mouse.up();
   const stroke=JSON.parse(await read()).config.events;
   assert(stroke.length>2&&stroke.every(e=>e.r===4));
-  await click('field-brush');await click('lab-canvas-b');
+  await click('field-brush');await page.tap('#lab-canvas-b');
+  assert.equal(JSON.parse(await read()).config.events.length,stroke.length+1,'一次触摸只提交一个点');
   assert.equal(JSON.parse(await read()).config.events.at(-1).r,5);
   await click('field-undo');await done();
   assert.deepEqual(JSON.parse(await read()).config.events,stroke);

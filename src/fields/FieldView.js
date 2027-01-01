@@ -140,13 +140,17 @@
         if(!this.active||e.ctrlKey||e.metaKey)return;
         e.preventDefault();this.zoom(e.deltaY<0?1.14:1/1.14,c.fieldProjection,xy(e));
       },{passive:false});
-      c.addEventListener('mousedown',e=>{
+      c.addEventListener('pointerdown',e=>{
         if(!this.active||e.button!==0)return;
-        down={spin:this.lab.study.id==='lorenz'&&this.v.layer!==2&&!e.shiftKey,
+        if(!e.isPrimary){down=null;return;}
+        if(!c.fieldProjection)return;
+        c.setPointerCapture(e.pointerId);
+        down={id:e.pointerId,study:this.lab.study,spin:this.lab.study.id==='lorenz'&&this.v.layer!==2&&!e.shiftKey,
           yaw:this.v.yaw??-.27,pitch:this.v.pitch??.16,prev:xy(e),p:xy(e),x:this.v.x,y:this.v.y,drag:false,points:[pos(e)],view:this.v};
       });
-      window.addEventListener('mousemove',e=>{
-        if(!down||!this.active||this.v!==down.view)return;
+      const current=e=>down?.id===e.pointerId&&this.active&&this.v===down.view&&this.lab.study===down.study;
+      c.addEventListener('pointermove',e=>{
+        if(!current(e))return;
         const [x,y]=xy(e),dx=x-down.p[0],dy=y-down.p[1];
         if(Math.hypot(dx,dy)<4&&!down.drag)return;
         down.drag=true;
@@ -162,14 +166,17 @@
         this.v.y=down.y+dy/c.fieldProjection.base;this.bound();this.lab.draw();
       });
       window.addEventListener('blur',()=>{down=null;});
-      window.addEventListener('mouseup',e=>{
+      const cancel=e=>{if(down?.id===e.pointerId)down=null;};
+      c.addEventListener('pointercancel',cancel);
+      c.addEventListener('lostpointercapture',cancel);
+      c.addEventListener('pointerup',e=>{
+        if(!current(e))return;
         const start=down;down=null;
-        if(!start||!this.active||this.v!==start.view||e.button!==0)return;
         if(this.v.seed)this.tap(start.points);
-        else if(!start.drag&&e.target===c)this.tap([pos(e)]);
+        else if(!start.drag)this.tap([pos(e)]);
       });
       c.addEventListener('keydown',e=>{
-        if(!this.active)return;
+        if(!this.active||e.ctrlKey||e.metaKey||e.altKey)return;
         const n=this.lab.study.spec.size,m=Math.floor(n/2);
         const [x,y]=this.v.pick||[m,m];
         const delta={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]}[e.code];
@@ -191,7 +198,8 @@
       else if(!this.v.seed)this.v.pick=points[0];
       else if(s.t===s.spec.limit)l.note='已到终点，请先回看';
       else{
-        const events=s.config.events.filter(e=>e.at<=s.t);
+        // at=t 在 t → t+1 才生效。回到 t 后重新落笔时，旧的这一笔仍属于未来。
+        const events=s.config.events.filter(e=>e.at<s.t);
         if(events.length+points.length>96)l.note='最多记录 96 个操作点，请撤回后重试';
         else{
           for(const [x,y] of points)events.push(s.id==='rd'?{at:s.t,x,y,r:s.config.brush}:{at:s.t,x,y});
@@ -226,7 +234,7 @@
         const card=el('lab-side-'+key);if(card.hidden)return;
         const study=this.side(i),{t,spec}=study,f=study.history.current[i];
         el('lab-cap-'+key).textContent=s.id==='rd'?spec.caption(c,i):
-          spec.label+' '+s.params[i].toFixed(spec.step===1?0:2);
+          spec.label+' '+CA.formatParameter(s.params[i],spec);
         card.querySelector('small').textContent=(i?'可调':'基准')+' · 第 '+t+' 步';
         CA.fieldSurface.draw(canvas,study,i,v);
         const info=spec.measure(f);
@@ -258,7 +266,7 @@
         document.body.append(c);
         try{CA.fieldSurface.draw(c,study,i,{...this.v,exporting:true});g.drawImage(c,x,133,904,822);}
         finally{c.remove();}
-        const caption=s.id==='rd'?s.spec.caption(s.config,i):s.spec.label+' '+s.params[i];
+        const caption=s.id==='rd'?s.spec.caption(s.config,i):s.spec.label+' '+CA.formatParameter(s.params[i],s.spec);
         label((i?'B':'A')+'    '+caption+'   ·   第 '+study.t+' 步',x,105,color,24);
         const m=study.frames[i][study.t];
         label(s.spec.metric+' '+Number(m.value.toFixed(3))+(s.id==='snow'?'   ·   暴露边 '+m.edges:''),x,991,color,22);

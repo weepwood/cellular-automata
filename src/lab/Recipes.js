@@ -42,8 +42,10 @@
     }
     summary(s,t) {
       const {spec,config}=s;
-      return spec.name+' · 第 '+t+' 步 · '+spec.label+' '+s.params[0]+' / '+config.b+
-        (spec.field?' · '+s.spec.describe(config):'')+
+      const parameters=s.id==='rd'?spec.describe(config):
+        spec.label+' '+s.params.map(p=>CA.formatParameter(p,spec)).join(' / ')+
+        (spec.field?' · '+spec.describe(config):'');
+      return spec.name+' · 第 '+t+' 步 · '+parameters+
         (config.seed!==undefined?((spec.chaos&&!spec.random?'':' · 种子 '+config.seed)+' · 干预 '+config.events.length+' 次'):'');
     }
     refresh() {

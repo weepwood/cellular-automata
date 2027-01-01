@@ -11,7 +11,6 @@
     const at=(slider.valueAsNumber-slider.min)/(slider.max-slider.min);
     slider.style.setProperty('--fill',100*at+'%');
   }
-  const fmt=(v,spec)=>Number(v).toFixed(spec.digits??(spec.step===1?0:2));
   class LabView {
     constructor(app) {
       this.app=app;
@@ -191,7 +190,7 @@
       const {spec,config,id}=this.study;
       $('value').value=config.b;
       fill($('value'));
-      $('number').textContent=fmt(config.b,spec);
+      $('number').textContent=CA.formatParameter(config.b,spec);
       if(id==='eca') for(let i=0;i<8;i++) {
         const b=$('bits').children[7-i],on=config.b>>i&1;
         b.textContent=i.toString(2).padStart(3,'0')+' → '+on;
@@ -292,7 +291,7 @@
       if(this.alternate&&!this.note)$('hint').textContent=id==='eca'?'按上一行的三格组合着色 · 点格查来源':'向上或向下到曲线，再水平回到对角线 · 近 48 步';
       this.views.forEach(({key,canvas,curve},i)=>{
         if($('side-'+key).hidden)return;
-        $('cap-'+key).textContent=spec.label+' '+fmt(s.params[i],spec);
+        $('cap-'+key).textContent=spec.label+' '+CA.formatParameter(s.params[i],spec);
         const data=CA.plots.draw(canvas,s,i,this.pick,this.alternate);
         $('data-'+key).textContent=data;
         canvas.setAttribute('aria-label',key.toUpperCase()+' 组 '+data);

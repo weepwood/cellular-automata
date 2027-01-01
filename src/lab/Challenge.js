@@ -2,7 +2,7 @@
 (function(CA){
   'use strict';
   const FORMAT='oc-challenge',VERSION=1,MAX_TEXT=16384,MAX_NOTE=120;
-  const RPENT=[[5,6],[6,6],[7,6],[6,5],[7,4]];
+  const DIAGONAL_SEED=[[5,6],[6,6],[7,6],[6,5],[7,4]];
   const check=ok=>{if(!ok)throw Error('挑战文件格式、版本或字段无效。');};
   const keys=['card','format','guess','note','variant','version'];
 
@@ -29,7 +29,7 @@
     const [w,h]=variant.six?[9,9]:[13,13];
     const make=rule=>{
       const a=new CA.Automaton(w,h,CA.RuleRegistry.create('life',{rule,wrap:false}));
-      const cells=variant.six?[[3,3],[4,3],[5,3],[3,5],[4,5],[5,5]]:RPENT;
+      const cells=variant.six?[[3,3],[4,3],[5,3],[3,5],[4,5],[5,5]]:DIAGONAL_SEED;
       for(const [x,y] of cells)a.grid.set(x,y,1);
       return a;
     };
@@ -82,7 +82,7 @@
           answerText:answer?`第 ${answer} 步（${sec(answer)}）`:'0（12 秒内未分离）',
           summary:answer?`首摆初角差 ${(variant.b-120).toFixed(2)}°，末端间距在第 ${answer} 步（${sec(answer)}）首次超过 0.5 m。`:`两侧初角完全相同，300 步（12 秒）内间距始终为 0。`,
           explain:answer?`确定性双摆对初值敏感：从角度上只差 ${(variant.b-120).toFixed(2)}° 出发，误差被非线性运动逐圈放大，直到两条轨迹彻底分开。`:`A 与 B 的初角差为 0°。确定性模型没有外加随机量，相同起点永远走出相同轨道。`,
-          boundary:'“分离步数”依赖 0.5 m 阈值和积分步长（每步 0.04 s、16 次子步）；缩小初始误差只会推迟分离，不会按同一比例推迟。'
+          boundary:'“分离步数”依赖 0.5 m 阈值和积分步长（每步 0.04 s、16 次子步）；本题缩小初角差后分离推迟，其他初态和阈值需重新测量。'
         };
       }
     };
@@ -103,7 +103,7 @@
         return {
           answer,
           sampleStep:card.horizon,
-          answerText:`${answer}%（精确 P = ${b.P.toFixed(3)}）`,
+          answerText:`${answer}%（P ≈ ${b.P.toFixed(3)}）`,
           summary:`第 120 步，B 侧对齐半径 115、种子 ${variant.seed}：同向度 P = ${b.P.toFixed(3)}，环游度 M = ${b.M.toFixed(3)}；A 侧基准（对齐半径 22）P = ${a.P.toFixed(3)}、M = ${a.M.toFixed(3)}。`,
           explain:`对齐半径拉大到 115 后，鱼群不再只是“绕圈”，而是可能转成同向游动。但环形起点和随机种子仍会影响结局：同一参数换种子，环游可能重新占上风。`,
           boundary:'P 衡量方向一致，M 衡量绕群心旋转的一致程度；两项都高或都低都不代表唯一“秩序”。一次种子结果不能当作普遍定律。'
@@ -117,7 +117,6 @@
     const [,B]=evolvePair('lorenz',cfg,card.horizon);
     const frames=B.map(f=>({q:f.q,twin:f.twin,distance:Math.hypot(...f.q.map((x,i)=>x-f.twin[i]))}));
     const found=frames.findIndex((f,t)=>t>0&&f.distance>1),answer=found>0?found:0;
-    const xz=list=>list.map(f=>[f.q[0],f.q[2]]);
     const polyB=frames.map(f=>[f.q[0],f.q[2]]),polyTwin=frames.map(f=>[f.twin[0],f.twin[2]]);
     return {
       ...baseSession(card,variant),
@@ -207,20 +206,29 @@
         return sampleStep??(answer||this.horizon);
       },
       score(guess) {
-        const {answer,sampleStep}=this.evaluate();
+        const {answer,answerText,sampleStep}=this.evaluate();
         if(!validGuess(card,guess))throw Error('预测值超出允许范围或步长不正确。');
-        const error=guess-answer,abs=Math.abs(error),tol=card.tolerance;
+        // 事件题的 0 表示观察期内未触发，不能当成第 0 步参与时间差比较。
+        const {unit,tolerance:tol}=card;
+        if(sampleStep===undefined&&(guess===0)!==(answer===0)){
+          const verdict=answer===0?'你预期它会发生，但这次没有发生':'你认为它不会发生，但它确实发生了';
+          const prediction=guess===0?'观察期内未发生':`第 ${guess} ${unit}`;
+          return {guess,answer,error:null,abs:null,verdict,
+            text:`你的预测 ${prediction} · 实测 ${answerText}（${verdict}）`};
+        }
+        if(sampleStep===undefined&&answer===0){
+          return {guess,answer,error:0,abs:0,verdict:'精确命中',
+            text:`你的预测 0（观察期内未发生） · 实测 ${answerText}（精确命中）`};
+        }
+        const error=guess-answer,abs=Math.abs(error);
         let verdict;
         if(abs===0)verdict='精确命中';
         else if(card.id==='eca-witness')verdict=error>0?'比最小值多估了 '+abs+' 格':'比最小值少估了 '+abs+' 格';
         else if(abs<=tol)verdict='非常接近';
         else if(abs<=tol*4)verdict='方向有感，数值偏了一点';
-        else if(sampleStep===undefined&&answer===0)verdict='你预期它会发生，但这次没有发生';
-        else if(sampleStep===undefined&&guess===0)verdict='你认为它不会发生，但它确实发生了';
         else verdict='直觉与实测相差较远，正好看看原因';
-        const unit=card.unit;
         return {guess,answer,error,abs,verdict,
-          text:`你的预测 ${guess} ${unit} · 实测 ${this.evaluate().answerText} · 偏差 ${error>0?'+':''}${Number(error.toFixed(4))} ${unit}（${verdict}）`};
+          text:`你的预测 ${guess} ${unit} · 实测 ${answerText} · 偏差 ${error>0?'+':''}${Number(error.toFixed(4))} ${unit}（${verdict}）`};
       },
     };
   }
@@ -232,7 +240,7 @@
       prompt:'A 使用生命游戏 B3/S23，B 使用 HighLife B36/S23（若变体注明对照则另算）。初态完全相同，两侧棋盘固定边界。第几代首次出现至少一格不同？',
       min:0,max:12,step:1,tolerance:1,horizon:12,zeroLabel:'0 = 12 代内不分叉',
       variants:[
-        {key:'default',label:'R-pentomino 五格种子',ruleA:'B3/S23',ruleB:'B36/S23',summary:'13 × 13 固定边界 · 五格斜角种子 · A = B3/S23，B = B36/S23'},
+        {key:'default',label:'五格斜角种子',ruleA:'B3/S23',ruleB:'B36/S23',summary:'13 × 13 固定边界 · 从上到下 001 / 010 / 111 · A = B3/S23，B = B36/S23'},
         {key:'six',label:'六邻居经典对照',six:true,ruleA:'B3/S23',ruleB:'B36/S23',summary:'9 × 9 固定边界 · 上下两组三连格 · A = B3/S23，B = B36/S23'},
         {key:'counter',label:'反例：把 B 改回同一规则',ruleA:'B3/S23',ruleB:'B3/S23',summary:'与默认相同的五格种子，但这次 A 与 B 都是 B3/S23'}
       ]
@@ -252,7 +260,7 @@
       id:'fish-order',modelId:'fish',name:'鱼群的秩序指标',tag:'群体运动 · P 与 M',unit:'%',
       question:'同向度 P 很高，鱼群就是绕圈吗？',
       prompt:'两组鱼从同一枚随机种子的环形队列出发，A 对齐半径固定 22，B 对齐半径扩大到 115。预测第 120 步 B 侧同向度 P 的整数百分比（0–100）。',
-      min:0,max:100,step:1,tolerance:5,horizon:120,zeroLabel:'0% = 所有鱼的方向矢量恰好相互抵消',
+      min:0,max:100,step:1,tolerance:5,horizon:120,zeroLabel:'P × 100 四舍五入后判分。0% 表示 P 小于 0.005',
       variants:[
         {key:'default',label:'种子 42',seed:42,summary:'B 对齐半径 115 · 种子 42 · 76 条鱼，环形起点'},
         {key:'counter',label:'反例：只把种子换成 33',seed:33,summary:'B 对齐半径仍为 115，只把随机种子从 42 换成 33'},

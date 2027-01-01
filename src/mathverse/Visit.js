@@ -9,7 +9,7 @@
   const route=M.route(new URLSearchParams(location.search).get('route'));
   function relative(step){
     const n=route.indexOf(index);
-    if(n>=0&&route.length>1)return route[(n+step+route.length)%route.length];
+    if(n>=0)return route[(n+step+route.length)%route.length];
     return (index+step+halls.length)%halls.length;
   }
   function resize(){
@@ -108,7 +108,9 @@
     title.textContent=hall.name;
     const stop=route.indexOf(i);
     $('number').textContent=stop>=0?'路线 '+number(stop)+' / '+route.length:number(i)+' / '+halls.length;
-    $('next').querySelector('span').textContent=stop>=0&&stop===route.length-1?'回到首馆':'下一馆';
+    const single=!work&&stop>=0&&route.length===1;
+    $('previous').disabled=$('next').disabled=single;
+    $('next').querySelector('span').textContent=single?'单馆路线':stop>=0&&stop===route.length-1?'回到首馆':'下一馆';
     $('theme').textContent=themes[hall.theme];
     $('formula').textContent=hall.formula;$('gesture').textContent=hall.hint;
     $('question').textContent=hall.question;$('action').textContent=hall.action;

@@ -24,7 +24,7 @@
       run.start();
       $('info').textContent='B · '+run.spec.label+'　/　第 '+run.target+' 步　/　'+run.metric;
       const grid=$('grid');
-      grid.replaceChildren(node('span',run.spec.label),...run.axis.map(x=>node('span',run.id==='rd'?x.toFixed(4):x)));
+      grid.replaceChildren(node('span',run.spec.label),...run.axis.map(x=>node('span',CA.formatParameter(x,run.spec))));
       this.cards=[];
       for(const row of run.rows){
         grid.append(node('span',row.label));
@@ -36,7 +36,7 @@
             const {study,step}=CA.Study.read(r.recipe);
             this.lab.close();this.lab.install(study,step);this.lab.layout('both');
           };
-          button.setAttribute('aria-label',row.label+'，'+run.spec.label+' '+x);
+          button.setAttribute('aria-label',row.label+'，'+run.spec.label+' '+CA.formatParameter(x,run.spec));
         }
       }
       // 计算让出主线程，但不必等待整屏合成。仅当一个样本结束时更新分布和整张表。
@@ -98,7 +98,7 @@
       text('秩序与混沌    /    '+run.spec.name+'    /    参数地图',55,72,38);
       text($('info').textContent,55,129,28,'#84edce');
       const pos=i=>398+328*i;
-      run.axis.forEach((x,i)=>text(x,pos(i),190));
+      run.axis.forEach((x,i)=>text(CA.formatParameter(x,run.spec),pos(i),190));
       run.rows.forEach((r,i)=>text(r.label,125,330+256*i,21));
       this.cards.forEach(({canvas,line},i)=>{
         const x=pos(i%5),y=208+256*Math.floor(i/5);
