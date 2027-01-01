@@ -26,11 +26,12 @@ for(const id of CA.catalog.labOrder){
     }
     assert.throws(()=>source.change({b:spec.max+spec.step}));
     assert.throws(()=>source.seek(spec.limit+1));
-    source.seek(33);
+    const target=Math.min(33,source.spec.limit);
+    source.seek(target);
     const saved=source.export(),{study,step}=CA.Study.read(saved);
-    assert.equal(step,33);
+    assert.equal(step,target);
     study.seek(step);
-    source.seek(15);
+    source.seek(Math.min(15,Math.floor(target/2)));
     source.seek(step);
     assert.equal(source.export(),saved);
     assert.deepEqual(source.frames,study.frames);
@@ -43,7 +44,7 @@ for(const id of CA.catalog.labOrder){
   });
 }
 
-test('17 个参数地图 JSON 往返与复算，每个 CSV 样本的指标等于配方在目标步的 B 侧读数',()=>{
+test('18 个参数地图 JSON 往返与复算，每个 CSV 样本的指标等于配方在目标步的 B 侧读数',()=>{
   let total=0;
   for(const id of CA.catalog.labOrder){
     const source=new CA.Study(id);
@@ -72,7 +73,7 @@ test('17 个参数地图 JSON 往返与复算，每个 CSV 样本的指标等于
       total++;
     }
   }
-  assert.equal(total,255);
+  assert.equal(total,270);
 });
 
 test('十二馆封面、主视图、无限版和一次推进均能给出有效绘制坐标与读数',()=>{

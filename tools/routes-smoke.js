@@ -91,7 +91,7 @@ function check(entry){
   storage.setItem('oc-follow-up:v1:sand-loss/default','1');
   const original=storage.length;
   assert.ok(first.$('explore').open&&!first.$('first-routes').hidden&&first.route('detail').hidden);
-  assert.equal(first.$('exhibits').children.length,30);
+  assert.equal(first.$('exhibits').children.length,31);
   first.click('route-growth');
   assert.deepEqual(first.rows(),['current','later','later']);
   assert.equal(storage.length,original,'浏览路线不应写入进度');

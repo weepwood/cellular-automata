@@ -12,10 +12,11 @@
   const states={pending:'待计算',running:'计算中',done:'已完成',failed:'失败',cancelled:'已停止'};
   const checks={pending:'等待核对',running:'核对中',match:'一致',mismatch:'不一致',failed:'核对失败',cancelled:'核对已停'};
   const doneCount=run=>run.batch.filter(r=>r.status==='done').length;
+  const unit=run=>run.id==='l-system'?' 代':' 步';
   function describe(run){
     const format=x=>CA.formatParameter(x,run.spec);
     return run.spec.name+' · '+run.spec.label+' '+format(run.axis[0])+' 至 '+format(run.axis.at(-1))+
-      ' · 第 '+run.target+' 步'+(run.config.seed==null?'':' · 基准种子 '+run.config.seed);
+      ' · 第 '+run.target+unit(run)+(run.config.seed==null?'':' · 基准种子 '+run.config.seed);
   }
   class ScanPanel{
     constructor(lab){
@@ -158,7 +159,7 @@
         else if(performance.now()>=nextProgress){
           nextProgress=performance.now()+100;
           const task=run.verifying?run.checks[i]:run.batch[i];
-          this.cards[i].stamp.textContent='第 '+task.step+' 步';
+          this.cards[i].stamp.textContent='第 '+task.step+unit(run);
         }
         if(run.running)this.timer=setTimeout(tick,0);
       };
@@ -197,7 +198,7 @@
         button.dataset.preview=String(!this.blind&&painted);
         button.dataset.state=check?.status||r.status;
         const status=check?checks[check.status]:complete?'待核对':states[r.status];
-        stamp.textContent=this.blind?(this.selected===i?'已选':'？'):run.imported?(complete?status:r.step+' / '+r.target+' 步'):'';
+        stamp.textContent=this.blind?(this.selected===i?'已选':'？'):run.imported?(complete?status:r.step+' / '+r.target+unit(run)):'';
         line.textContent=this.blind?'第 '+(i+1)+' 格':complete?this.fmt(r.value):
           r.status==='running'&&run.imported?'保存时计算中':states[r.status];
         button.title=label+' · '+line.textContent+(stamp.textContent?' · '+stamp.textContent:'')+
@@ -237,10 +238,10 @@
       $('compare').dataset.alert=String(!!(diff||failed));
       $('result').textContent=this.blind?'哪一格的 B 侧'+run.metric+'最高？':
         '一致 '+matches+' · 不一致 '+diff+' · 核对失败 '+failed+' · 待核对 '+(done-matches-diff-failed)+' · 跳过 '+(15-done);
-      const condition=r?'第 '+(i+1)+' 格 · '+this.cards[i].label+' · 第 '+r.target+' 步'+(r.seed===''?'':' · 种子 '+r.seed):'';
+      const condition=r?'第 '+(i+1)+' 格 · '+this.cards[i].label+(run.id==='l-system'?'':' · 第 '+r.target+unit(run))+(r.seed===''?'':' · 种子 '+r.seed):'';
       let detail;
       if(this.blind)detail=r?condition:'点选一格，再锁定预测。按本机复算的最高值判定，并列均可。';
-      else if(!complete)detail=condition+'。'+(r.status==='running'?'保存时计算中':states[r.status])+'，已算 '+r.step+' 步。'+r.error;
+      else if(!complete)detail=condition+'。'+(r.status==='running'?'保存时计算中':states[r.status])+'，已算 '+r.step+unit(run)+'。'+r.error;
       else{
         detail=condition+'。文件原值 '+r.value+' · '+(check?checks[check.status]:'待核对');
         if(check?.value!=null)detail+=' · 本机 '+check.value+' · 差值 '+(check.value-r.value);

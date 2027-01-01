@@ -108,6 +108,7 @@
     }
     scene=work?.scene||stored.get(i);
     $('arrow-launch').hidden=!!work||hall.key!=='city';
+    $('ls-launch').hidden=!!work||hall.key!=='forest';
     $('space').hidden=!dual(hall.key);
     $('space').textContent=scene.infinite?'切至经典版':'进入无限版';
     directionKey='';
@@ -307,6 +308,7 @@
     document.body.classList.add('embedded');
     $('home').hidden=false;
     $('home').onclick=()=>{M.flush();parent.postMessage('mv:home','*');};
+    $('ls-launch').onclick=e=>{e.preventDefault();M.flush();parent.postMessage('mv:l-system','*');};
     $('atlas').textContent='数学宇宙';$('atlas').title='展馆导览 (M)';
     document.querySelector('.brand div').innerHTML='秩序与混沌<small>ORDER &amp; CHAOS</small>';
     document.addEventListener('keydown',e=>{

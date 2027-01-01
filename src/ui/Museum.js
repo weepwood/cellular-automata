@@ -58,6 +58,9 @@
         panel.close();home.show(true,e.data==='mv:search');
       }
       if(e.data==='mv:exit'&&panel.open)panel.close();
+      if(e.data==='mv:l-system'&&panel.open){
+        panel.close();app.lab.open('l-system');app.focusWorkspace();
+      }
       if(e.data==='mv:arrow-challenge'&&panel.open){
         panel.close();app.challenges.open('arrow-turn');
       }

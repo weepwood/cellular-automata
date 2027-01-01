@@ -62,6 +62,12 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   for(const view of ['lab/RuleAtlasPanel','ui/WitnessBoard','ui/ChallengeView']){
     before('src/lab/Plots.js','src/'+view+'.js');
   }
+  before('src/lab/Experiments.js','src/lab/LSystem.js');
+  before('src/lab/LSystem.js','src/lab/LSystemView.js');
+  before('src/lab/Plots.js','src/lab/LSystemView.js');
+  before('src/lab/LSystem.js','src/lab/Challenge.js');
+  before('src/lab/LSystemView.js','src/ui/ChallengeView.js');
+  before('src/lab/LSystemView.js','src/lab/LabView.js');
   before('src/lab/Experiments.js','src/lab/RandomWalk.js');
   before('src/lab/RandomWalk.js','src/lab/WalkView.js');
   before('src/lab/Plots.js','src/lab/WalkView.js');
@@ -130,7 +136,7 @@ test('搜索覆盖手册中的规则、模型别名、Unicode 连字符和图鉴
     ['听见同步','fire'],['反相双峰','fire'],['节拍','fire'],['雪崩','sand'],['雪崩去了哪里','sand'],['守恒账本','sand'],['边界流失','sand']]){
     assert.deepEqual(items.filter(e=>catalog.matches(e,q)).map(e=>e.id),[id]);
   }
-  assert.equal(items.filter(e=>catalog.matches(e,'')).length,18);
+  assert.equal(items.filter(e=>catalog.matches(e,'')).length,19);
   assert.equal(items.filter(e=>catalog.matches(e,'无此实验')).length,0);
   assert.equal(catalog.matches({name:'小世界邮局',id:'m:post'},'邮局'),true);
   assert.ok(catalog.exploreTopics.chaos[1](items.find(e=>e.id==='map')));
@@ -149,7 +155,7 @@ test('直达搜索包含每个实验、展馆、挑战与四个工具，不改�
     for(const step of route.steps)assert.ok(all.some(item=>item.id===step.entry),step.entry);
     assert.ok(catalog.search(all,route.search).length,route.search);
   }
-  assert.equal(gallery.length,30);
+  assert.equal(gallery.length,31);
   const [topic,include]=catalog.exploreTopics.chance;
   assert.equal(topic,'概率与随机');
   const chanceIds=gallery.filter(include).map(item=>item.id).sort();
@@ -157,10 +163,10 @@ test('直达搜索包含每个实验、展馆、挑战与四个工具，不改�
   assert.deepEqual(catalog.categories.find(c=>c.label===topic).ids.slice().sort(),chanceIds);
   assert.deepEqual(gallery.slice(0,catalog.explorePriority.length).map(e=>e.id),catalog.explorePriority);
   assert.deepEqual(all.slice(0,gallery.length),gallery);
-  assert.equal(all.length,45);
+  assert.equal(all.length,47);
   assert.equal(new Set(all.map(e=>e.id)).size,all.length);
   assert.equal(new Set(all.map(e=>e.id.replace(':','-'))).size,all.length);
-  for(const [type,n] of Object.entries({lab:18,museum:12,challenge:11,tool:4}))
+  for(const [type,n] of Object.entries({lab:19,museum:12,challenge:12,tool:4}))
     assert.equal(all.filter(e=>e.type===type).length,n);
   for(const item of all)assert.equal(catalog.search(all,item.name)[0].id,item.id,item.name);
   const cards=all.filter(i=>i.type==='challenge');
@@ -182,6 +188,8 @@ test('直达搜索跨字段匹配、全半角与标点归一化、准确题名�
   for(const [query,expected] of [
     ['  ＧＲＡＹ－ＳＣＯＴＴ  ',['rd']],['gray–Scott 豹纹',['rd']],
     ['BRIAN’S  Brain',['brain','c:brain-wave']],['规则图鉴',['t:atlas','eca','c:eca-difference']],
+    ['科赫',['l-system','c:l-system-count']],['文法 挑战',['c:l-system-count']],
+    ['Lindenmayer',['l-system']],['海龟绘图',['l-system']],['龙曲线',['l-system']],
     ['随机游走',['random-walk','dla','c:walk-return']],['波利亚',['random-walk']],
     ['random walk',['random-walk']],['第４步 首次返回',['c:walk-return']],
     ['回家 挑战',['c:walk-return']],['概率 实验台',['random-walk']],

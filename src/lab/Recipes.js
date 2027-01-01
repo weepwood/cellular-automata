@@ -41,6 +41,13 @@
     }
     summary(s,t) {
       const {spec,config}=s;
+      if(s.id==='l-system'){
+        const sides=['A','B'].map((name,i)=>{
+          const g=CA.lsystem.get(config,i);
+          return name+' '+CA.lsystem.title(g)+' · '+g.angle+'° · '+g.axiom.slice(0,20)+' / '+g.rules.replace(/\r\n?|\n/g,'；').slice(0,44);
+        });
+        return spec.name+' · 第 '+t+' 代 · '+sides.join('　');
+      }
       if(s.id==='random-walk')return spec.name+' · '+config.dimension+'D · 第 '+t+' 步 · '+config.b+' 条 · 种子 '+config.seed;
       const parameters=s.id==='rd'?spec.describe(config):
         spec.label+' '+s.params.map(p=>CA.formatParameter(p,spec)).join(' / ')+

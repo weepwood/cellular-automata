@@ -278,6 +278,39 @@ async function accessFlows(page,entry){
       if(arrow)assert.ok(await hall.locator('#arrow-window').isVisible());
     }
     console.log('PASS inline readouts, row keys, touch, Escape and canvas separation',width,height);
+
+    await page.goto('about:blank');
+    await page.goto(entry+'#l-system');
+    await page.waitForFunction(()=>window.app?.lab.study?.t===4&&app.lab.target==null);
+    await fits(page,['#lab','#ls-tools','#ls-form','#lab-boards','#ls-inspector','#ls-symbols','#ls-detail']);
+    await tap('ls-a');
+    assert.match(await page.textContent('#lab-data-a'),/256 段.*端距 81/);
+    await page.press('#lab-canvas-a','ArrowRight');
+    assert.equal(await page.inputValue('#ls-index'),'2');
+    await tap('ls-parent');
+    assert.equal(await page.inputValue('#lab-clock'),'3');
+    assert.equal(await page.inputValue('#ls-index'),'1');
+    const savedGrammar=await before();
+    await page.fill('#ls-rules','F → F[+F');
+    await tap('ls-apply');
+    await page.waitForSelector('#ls-error');
+    assert.equal(await before(),savedGrammar);
+    await tap('ls-revert');
+    await tap('ls-b');
+    await tap('ls-copy');
+    await page.fill('#ls-angle','45');
+    await page.press('#ls-angle','Enter');
+    assert.equal(await page.evaluate(()=>app.lab.study.config.b),45);
+    await tap('ls-challenge');
+    assert.equal(await page.textContent('#challenge-live-metric'),'');
+    await page.fill('#challenge-guess-number','256');
+    await tap('challenge-lock');
+    await page.waitForSelector('#challenge-result:not([hidden])');
+    assert.equal(await page.textContent('#challenge-verdict'),'精确命中');
+    await tap('challenge-open-model');
+    await page.waitForFunction(()=>app.lab.study.t===4&&app.lab.target==null);
+    assert.match(await page.textContent('#lab-data-b'),/256 段.*端距 81/);
+    console.log('PASS L-system grammar, symbol keys, validation and challenge return',width,height);
   }
   await page.goto('about:blank');
   await page.emulateMedia({reducedMotion:'no-preference'});

@@ -92,7 +92,7 @@
         this.seek(Number($('clock').value));
         this.app.routes?.signal('time');
       };
-      $('120').onclick=()=>this.seek(120);
+      $('120').onclick=()=>this.seek(Math.min(120,this.study.spec.limit));
       $('restore').onclick=()=>{this.seek(this.interval.active?this.interval.start:0);this.app.togglePlay();};
       $('find').onclick=()=>this.locate();
       for(const key of ['a','b','both'])$(key).onclick=()=>this.layout(key);
@@ -193,13 +193,21 @@
       el('fire-tools').hidden=id!=='fire';
       if(id==='fire')this.sound??=new CA.FireSound(this);
       el('lab').classList.toggle('walk-lab',id==='random-walk');
+      const grammar=id==='l-system';
+      el('lab').classList.toggle('ls-lab',grammar);
+      el('ls-tools').hidden=el('ls-inspector').hidden=!grammar;
+      $('clock').setAttribute('aria-label',grammar?'同步调节两侧代数':'同步回看');
+      if(grammar){
+        this.lsystem??=new CA.LSystemView(this);
+        this.lsystem.reset();
+      }
       el('walk-tools').hidden=el('walk-results').hidden=id!=='random-walk';
       if(id==='random-walk'){
         this.walk??=new CA.WalkView(this);
         this.walk.reset();
       }
       for(const {key,curve} of this.views){
-        curve.title=id==='random-walk'?(key==='a'?'A 是否已回过家':'B 累计回返频率'):'';
+        curve.title=grammar?'逐代线段数':id==='random-walk'?(key==='a'?'A 是否已回过家':'B 累计回返频率'):'';
         curve.setAttribute('aria-label',curve.title||'指标变化');
       }
       if(!spec.group)for(const {key} of this.views) {
@@ -305,6 +313,7 @@
       this.seek(found??old);
     }
     pickCell(canvas,e) {
+      if(this.study.id==='l-system')return this.lsystem.pick(this.views[1].canvas===canvas?1:0,e);
       if(this.study.id!=='eca')return;
       const r=canvas.getBoundingClientRect(),{dx,x0,y0}=canvas.origin;
       const x=Math.floor((e.clientX-r.left-x0)/dx),t=Math.floor((e.clientY-r.top-y0)/dx);
@@ -317,7 +326,7 @@
       if(!this.active||!s)return;
       const {id,spec,t}=s;
       this.interval.draw(s);
-      $('step').textContent='第 '+t+' 步';
+      $('step').textContent='第 '+t+(id==='l-system'?' 代':' 步');
       $('clock').value=this.target??t;
       el('back').disabled=t===0;
       el('btn-step').disabled=t>=spec.limit;
@@ -325,6 +334,10 @@
       if(id==='fire')this.sound.draw();
       if(spec.field)return this.fields.draw();
       if(id==='random-walk')return this.walk.draw();
+      if(id==='l-system'){
+        $('hint').textContent=spec.guide;
+        return this.lsystem.draw();
+      }
       if(!spec.group)$('find').textContent=id==='map'?'B 首次分离':'定位首差';
       $('hint').textContent=this.target!=null?'正在重算至第 '+this.target+' 步…':
         this.note||(id==='eca'&&s.diff&&s.diff.t<=t?'第 '+s.diff.t+' 步首次不同，点格子查看上一行。':

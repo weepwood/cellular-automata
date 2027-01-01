@@ -45,15 +45,17 @@
   // 两类实验都按同一个逻辑步推进；模型不读取墙钟或渲染帧率。
   class Study {
     constructor(id,changes={}) {
-      const spec=models.get(id);
+      let spec=models.get(id);
       check(spec);
-      this.spec=spec;
       this.id=id;
       this.config={b:spec.b,...spec.defaults,...changes};
       const c=this.config;
       check(inRange(c.b,spec));
       check(Object.keys(c).every(k=>k==='b'||Object.hasOwn(spec.defaults||{},k)||spec.optionalKeys?.includes(k)));
       if (spec.validate) spec.validate(c);
+      // 文法的安全代数取决于两侧产生式。派生的上限与改写器只属于本次实验。
+      if(spec.prepare)spec={...spec,...spec.prepare(c)};
+      this.spec=spec;
       this.params=[c.a??spec.a,c.b];
       if(spec.field) {
         CA.fieldValidate(c,spec);
@@ -104,7 +106,9 @@
       check(integer(f.step,0,spec.limit));
       check(f.config && typeof f.config==='object' && !Array.isArray(f.config) &&
         Object.hasOwn(f.config,'b')&&Object.keys(spec.defaults||{}).every(k=>Object.hasOwn(f.config,k)));
-      return {study:new Study(f.model,f.config),step:f.step};
+      const study=new Study(f.model,f.config);
+      check(f.step<=study.spec.limit);
+      return {study,step:f.step};
     }
   }
   // 所有参数标签使用同一小数位数。保存和计算始终使用原数值。

@@ -30,7 +30,7 @@ async function checkDirectSearch(page,entry) {
   await page.goto(entry+'#search');
   await page.waitForSelector('#find-panel:not([hidden])');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'find-any');
-  assert.equal(await page.locator('[data-hit]').count(),45);
+  assert.equal(await page.locator('[data-hit]').count(),47);
   assert.equal(await page.locator('[data-entry]').count(),0);
   assert.equal(await page.evaluate(()=>Object.keys(MV.makers).length),0);
   await page.fill('#find-any','规则图鉴');
@@ -56,7 +56,7 @@ async function test(page, url) {
     await page.waitForSelector('#museum-window',{state:'hidden'});
     await page.click('#open-lab');
     await page.click('#lab-challenge');
-    assert.equal(await page.locator('#challenge-tabs button').count(),11);
+    assert.equal(await page.locator('#challenge-tabs button').count(),12);
     await page.click('#challenge-tab-sand-loss');
     assert.equal(await page.textContent('#challenge-heading'),'雪崩去了哪里');
     assert.equal(await page.textContent('#challenge-live-metric'),'');
