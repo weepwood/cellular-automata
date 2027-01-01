@@ -21,6 +21,7 @@
     magnet:'M4 4v10a8 8 0 0 0 16 0V4h-5v10a3 3 0 0 1-6 0V4ZM4 9h5m6 0h5',
     'random-walk':'M3 17h5v-6h5v5h5V6h3M3 15v4m15-16 3 3-3 3',
     'l-system':'M12 22V5m0 6L6 5M12 15l7-7M7 6H3m4 0V2m9 9V5m0 6h6',
+    mobius:'M3 12C3 5 9 5 13 12S21 19 21 12 15 5 11 12 3 19 3 12ZM5 10Q7 8 10 12M14 12Q17 16 19 14',
     'network-bridge':'M6 6h12M6 6l6 12 6-12M4 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M10 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
     'prime-spiral':'M11 13h3V9H8v8h10V5H4v16h17',
     walk:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',

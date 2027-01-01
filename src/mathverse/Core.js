@@ -2,6 +2,12 @@
 (function(M){
   'use strict';
   const tau=Math.PI*2, mint='#86ecd0', gold='#ffbf79', ice='#73beff';
+  // 回廊与拓扑纸带共用参数曲面。v 是横向偏移，n 是半扭转数。
+  M.strip=function(theta,v,n){
+    const {sin,cos}=Math;
+    const a=n*theta/2,d=.76+v*cos(a);
+    return [d*sin(theta),d*cos(theta),v*sin(a)];
+  };
   // 展馆与实验台共用邮局的原始拓扑，每次返回新数组，避免一侧编辑改写另一侧。
   M.postGraph=function(){
     const {sin,cos,PI}=Math;

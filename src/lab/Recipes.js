@@ -41,6 +41,8 @@
     }
     summary(s,t) {
       const {spec,config}=s;
+      if(s.id==='mobius')return spec.name+' · A / B 半扭 '+s.params.join(' / ')+
+        ' · '+(config.mode==='paint'?'涂色':CA.mobius.position(config.cut)+'剪')+' · 第 '+t+' 步';
       if(s.id==='network-bridge'){
         const copy=new CA.Study(s.id,config);copy.seek(t);
         return spec.name+' · 编辑 '+t+'/'+spec.limit+' · '+copy.frames.map((frames,i)=>{

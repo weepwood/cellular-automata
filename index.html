@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.39.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.40.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="styles/l-system.css">
   <link rel="stylesheet" href="styles/prime-spiral.css">
   <link rel="stylesheet" href="styles/network.css">
+  <link rel="stylesheet" href="styles/mobius.css">
 </head>
 <body>
   <header id="header">
@@ -183,6 +184,24 @@
           <button id="lab-both">并排</button><button id="lab-a">A</button><button id="lab-b">B</button>
         </div>
       </div>
+      <section id="mb-tools" aria-label="纸带扭转、剪线与观察方式" hidden>
+        <div class="mb-group" role="group" aria-label="半扭转数，每次 180 度">
+          <label>A <select id="mb-a" aria-label="A 半扭转数"></select></label>
+          <label>B <select id="mb-b" aria-label="B 半扭转数"></select></label>
+        </div>
+        <div class="mb-group" role="group" aria-label="选择剪线">
+          <button id="mb-center">中线</button><button id="mb-third">偏心 1/3</button>
+        </div>
+        <div class="mb-group" role="group" aria-label="从起点验证">
+          <button id="mb-paint">涂色走一圈</button><button id="mb-cut">沿线剪开</button>
+          <button id="mb-start">回起点</button><button id="mb-end">看终点</button>
+        </div>
+        <div class="mb-group" role="group" aria-label="纸带视角">
+          <button id="mb-space">立体</button><button id="mb-flat">展开</button>
+          <button id="mb-rotate" aria-label="立体视角转动 45 度">转 45°</button>
+        </div>
+        <button id="mb-challenge">先猜后看 ↗</button>
+      </section>
       <section id="net-tools" aria-label="网络拓扑与编辑方式" hidden>
         <div class="net-group" role="group" aria-label="选择编辑侧">
           编辑 <button id="net-A" aria-label="编辑 A 侧">A</button><button id="net-B" aria-label="编辑 B 侧">B</button>
@@ -279,6 +298,20 @@
           <div class="lab-data"><span id="lab-data-b"></span><canvas id="lab-curve-b" aria-label="指标变化"></canvas><button class="plot-open" id="plot-open-b" aria-label="展开群体指标对照" title="指标曲线与轨迹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 14l4-5 4 3 6-7M16 5h4v4"/></svg></button></div>
         </div>
       </div>
+      <section id="mb-inspector" aria-label="纸带分量与边界核对" hidden>
+        <div class="mb-reports">
+          <div><strong id="mb-report-a"></strong><span id="mb-why-a"></span>
+            <label>追踪 A <select id="mb-edge-a"></select></label><span id="mb-route-a"></span></div>
+          <div><strong id="mb-report-b"></strong><span id="mb-why-b"></span>
+            <label>追踪 B <select id="mb-edge-b"></select></label><span id="mb-route-b"></span></div>
+        </div>
+        <div class="mb-group">
+          <label id="mb-tracking" hidden>沿所选边界走 <input id="mb-trace" type="range" min="0" max="100" value="0" step="1">
+            <output id="mb-percent" for="mb-trace"></output></label>
+          <span id="mb-legend"></span>
+          <span id="mb-status" role="status"></span>
+        </div>
+      </section>
       <section id="net-inspector" aria-label="网络读数与选中项" hidden>
         <div class="net-reports"><span id="net-report-a"></span><span id="net-report-b"></span></div>
         <div class="net-row">
@@ -1033,6 +1066,7 @@
   <script src="src/lab/LSystem.js"></script>
   <script src="src/lab/PrimeSpiral.js"></script>
   <script src="src/lab/Network.js"></script>
+  <script src="src/lab/Mobius.js"></script>
   <script src="src/lab/RuleAtlas.js"></script>
   <script src="src/lab/Witness.js"></script>
   <script src="src/ui/Keyboard.js"></script>
@@ -1043,6 +1077,8 @@
   <script src="src/lab/LSystemView.js"></script>
   <script src="src/lab/PrimeSpiralView.js"></script>
   <script src="src/lab/NetworkView.js"></script>
+  <script src="src/lab/MobiusPlot.js"></script>
+  <script src="src/lab/MobiusView.js"></script>
   <script src="src/lab/Recipes.js"></script>
   <script src="src/lab/Flocks.js"></script>
   <script src="src/lab/Landscape.js"></script>

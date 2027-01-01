@@ -7,8 +7,9 @@
   const keys=['card','format','guess','note','variant','version'];
 
   function validGuess(card,g,variant) {
+    const min=variant&&card.variantMin?card.variantMin(variant):card.min;
     const max=variant&&card.variantMax?card.variantMax(variant):card.max;
-    return typeof g==='number'&&Number.isFinite(g)&&g>=card.min&&g<=max&&
+    return typeof g==='number'&&Number.isFinite(g)&&g>=min&&g<=max&&
       (card.step===1?Number.isInteger(g):Math.abs(g/card.step-Math.round(g/card.step))<1e-6);
   }
 
@@ -350,6 +351,31 @@
     };
   }
 
+  function mobiusSession(card,v){
+    const M=CA.mobius,count=v.event==='count';
+    const study=new CA.Study('mobius',{a:v.b===0?1:0,b:v.b,cut:v.cut});
+    const frame=t=>{
+      study.seek(Math.min(card.horizon,Math.max(0,Math.trunc(t))));
+      return study.frames[1][study.t];
+    };
+    const min=card.variantMin(v),max=card.variantMax(v),unit=v.unit??card.unit;
+    return {
+      ...baseSession({...card,min,max,unit,zeroLabel:'填 '+min+' 到 '+max+' 的整数。'+
+        (count?'沿纸面能连续走到的部分算一条。':'180° 算一次半扭，360° 算两次。')},v),
+      frame,recipe:JSON.stringify({...JSON.parse(study.export()),step:card.horizon}),
+      evaluate(){
+        const f=frame(card.horizon),answer=count?f.value:f.parts[0].halfTurns;
+        const explain=v.cut==='third'?'第一次经过接缝，1/3 对上 2/3。再走一圈才闭合，外侧的两段接成长带，中间留下较窄的莫比乌斯带。':
+          v.b%2?'接缝让两半交换位置。顺着其中一半走，经过另一半才回到起点。长带的两条边互绕两次，合两整扭。':
+          f.linking?'整扭让两半各自接回原处，却让两条中心线互绕一次。它们互锁，仍有两个连通分量。':
+          '接缝把每一行接回自己。中线两边各成一个圆环，可以拿开。';
+        return {answer,answerText:answer+' '+unit,sampleStep:card.horizon,
+          summary:M.result(f)+'。共 '+f.edges.length+' 条边界。',explain,
+          boundary:'本题沿同一条剪线走到闭合。双侧带按自身两条边的链接数计整扭，带与带的互锁另外计。'};
+      }
+    };
+  }
+
   function networkSession(card,v){
     const options=[[1,2],[3,4],[5,6]],which=v.event==='which',distance=v.event==='distance';
     const [u,w]=which?[3,4]:v.at===1?[1,2]:[4,5];
@@ -647,6 +673,21 @@
         {key:'distance',label:'六点环 · 绕行',event:'distance',b:0,at:1,unit:'步',summary:'六点环删去 1–2 后，1 到 3 的最短路径有几步？'},
         {key:'other',label:'六点环 · 换一条边',event:'distance',b:0,at:2,unit:'步',summary:'六点环删去 4–5 后，1 到 3 的最短路径有几步？'}
       ]
+    },
+    {
+      id:'mobius-cut',modelId:'mobius',name:'纸带剪开有几条',tag:'拓扑 · 莫比乌斯带',unit:'条',
+      question:'沿着纸带剪到闭合，得到几条带，各扭了几次？',
+      prompt:'把纸条两端按题目扭好粘牢。沿虚线剪，始终保持离边的距离，直到回到起点。按本题要求猜条数或每条带的半扭转数。',
+      min:0,max:8,step:1,tolerance:0,horizon:120,zeroLabel:'按题目预测。',
+      variantMin:v=>v.event==='count'?1:0,variantMax:v=>v.event==='count'?3:8,
+      variants:[
+        {key:'default',label:'半扭 · 猜条数',event:'count',b:1,cut:'center',summary:'扭 180°，沿中线剪开，最后有几条带？'},
+        {key:'counter',label:'反例 · 整扭',event:'count',b:2,cut:'center',summary:'扭 360°，沿中线剪开，最后有几条带？'},
+        {key:'ring',label:'普通圆环',event:'count',b:0,cut:'center',summary:'纸带不扭，沿中线剪开，最后有几条带？'},
+        {key:'third',label:'偏心剪 · 1/3',event:'count',b:1,cut:'third',summary:'扭 180°，从距边 1/3 带宽处剪到闭合，最后有几条带？'},
+        {key:'turns',label:'半扭 · 猜扭转',event:'turns',unit:'次半扭',b:1,cut:'center',summary:'扭 180°，沿中线剪开，所得每条带有几次半扭？'},
+        {key:'full',label:'整扭 · 猜扭转',event:'turns',unit:'次半扭',b:2,cut:'center',summary:'扭 360°，沿中线剪开，所得每条带有几次半扭？'}
+      ]
     }
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
@@ -733,6 +774,13 @@
         v.key==='counter'?'顶点坐标和走向相同，曲率改变了平行移动。欧氏平面上绕一圈净转角为零。':
         '双曲平面上的净转角取决于有向面积。改变路径或高度会改变面积，原路折返不围住面积。'
     },
+    'mobius-cut':{
+      next:{default:'counter',counter:'default',ring:'default',third:'default',turns:'full',full:'turns'},
+      ask:v=>v.summary,
+      inputs:v=>({'半扭转数':v.b,'剪线':CA.mobius.position(v.cut),'预测':v.event==='count'?'条数':'每条的半扭转数'}),
+      lesson:v=>v.cut==='third'?'同一个接缝，只有中线对上自己。偏心剪会走到另一侧，留下中间一条带。':
+        '半扭转数的奇偶决定中线两半是否交换。两条带能否分开拿走，还要看中心线是否互锁。'
+    },
     'network-cut':{
       next:{default:'counter',counter:'default',ring:'open',open:'ring',distance:'other',other:'distance'},
       ask:v=>v.event==='which'?'三个选项中哪条边单独删去会断网？':v.event==='split'?'删掉 1–2 后会断网吗？':v.summary,
@@ -796,7 +844,7 @@
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
     'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession,
     'sand-loss':sandSession,'brain-wave':brainSession,'fire-sync':fireSession,'arrow-turn':arrowSession,
-    'walk-return':walkSession,'l-system-count':grammarSession,'prime-count':primeSession,'network-cut':networkSession
+    'walk-return':walkSession,'l-system-count':grammarSession,'prime-count':primeSession,'network-cut':networkSession,'mobius-cut':mobiusSession
   };
 
   function create(cardId,variantKey) {

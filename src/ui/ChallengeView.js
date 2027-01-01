@@ -116,9 +116,9 @@
       $('challenge-guess').min=card.min;$('challenge-guess').max=card.max;$('challenge-guess').step=card.step;
       $('challenge-guess').value=g;
       $('challenge-guess-number').min=card.min;$('challenge-guess-number').max=card.max;$('challenge-guess-number').step=card.step;
-      $('challenge-guess-number').value=first||cardId==='prime-count'||cardId==='network-cut'?'':g;
+      $('challenge-guess-number').value=first||['prime-count','network-cut','mobius-cut'].includes(cardId)?'':g;
       $('challenge-guess-number').placeholder=first?'再猜一次':cardId==='prime-count'?'几个质数':
-        cardId==='network-cut'?'0 至 '+card.max:'';
+        ['network-cut','mobius-cut'].includes(cardId)?card.min+' 至 '+card.max:'';
       $('challenge-guess-number').setAttribute('aria-label',first?'追问预测数值':'预测数值');
       $('challenge-guess-number').setAttribute('aria-describedby',first?'challenge-question challenge-change challenge-zero-label':'challenge-zero-label');
       setText('challenge-status','');
@@ -281,6 +281,7 @@
 
     function liveMetricText(session){
       const t=session.t,f=session.frame(t);
+      if(session.id==='mobius-cut')return CA.mobius.progress(f);
       if(session.id==='network-cut')return (t?'删后':'原图')+' · '+f.components+' 分量 · '+f.value+' 桥 · '+
         f.graph.from+' → '+f.graph.to+(f.distance==null?' 不可达':' 最短 '+f.distance+' 步');
       if(session.id==='prime-count')return '第 '+t+' 圈 · 1–'+f.n+' · '+
@@ -867,6 +868,17 @@
       ctx.textAlign='left';
     }
 
+    function drawMobius(ctx,scene){
+      const f=scene.frame(scene.t),M=CA.mobius;
+      ctx.save();ctx.translate(30,72);
+      CA.mobiusPlot.paint({g:ctx,w:900,h:440},f,1,{blind:!locked});
+      ctx.restore();
+      ctx.fillStyle='#e0f4fa';ctx.font='600 30px system-ui,sans-serif';
+      ctx.fillText('纸带    /    '+M.twist(f.n)+'    ·    '+M.position(f.cut)+'剪',42,55);
+      ctx.fillStyle='#ffda8f';ctx.font='26px system-ui,sans-serif';
+      ctx.fillText(locked?M.progress(f):scene.variant.summary,42,558,872);
+    }
+
     function drawNetwork(ctx,scene){
       const {variant:v,cut}=scene,which=v.event==='which';
       const f=locked?scene.frame(scene.t):{graph:scene.before};
@@ -954,6 +966,7 @@
       else if(scene.id==='arrow-turn')drawArrow(ctx,scene);
       else if(scene.id==='walk-return')drawWalk(ctx,scene);
       else if(scene.id==='l-system-count')drawGrammar(ctx,scene);
+      else if(scene.id==='mobius-cut')drawMobius(ctx,scene);
       else if(scene.id==='network-cut')drawNetwork(ctx,scene);
       else if(scene.id==='prime-count')drawPrime(ctx,scene);
       else if(scene.id==='eca-witness')drawWitness(ctx,scene);

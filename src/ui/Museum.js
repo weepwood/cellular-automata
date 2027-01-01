@@ -58,6 +58,9 @@
         panel.close();home.show(true,e.data==='mv:search');
       }
       if(e.data==='mv:exit'&&panel.open)panel.close();
+      if(e.data?.type==='mv:mobius'&&panel.open&&CA.labInteger(e.data.n,0,4)){
+        panel.close();app.lab.openPaper(e.data.n);app.focusWorkspace();
+      }
       if(e.data==='mv:network'&&panel.open){
         panel.close();app.lab.openPost();app.focusWorkspace();
       }

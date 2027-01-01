@@ -2,6 +2,7 @@
 (function(CA){
   'use strict';
   const axes={
+    mobius:[0,1,2,3,4],
     'network-bridge':[0,1,2,3,4],
     'prime-spiral':[3,4,6,8,12],'l-system':[30,45,60,90,120],
     'random-walk':[64,256,1024,4096,16384],
@@ -33,6 +34,11 @@
         return {label:label+' · 第 '+n+' 步',patch:{start},t:n};
       });
     }
+    if(id==='mobius')return [
+      {label:'未剪',patch:{mode:'cut',cut:'center'},t:0},
+      {label:'中线',patch:{mode:'cut',cut:'center'},t:spec.limit},
+      {label:'偏心 1/3',patch:{mode:'cut',cut:'third'},t:spec.limit}
+    ];
     if(id==='network-bridge')return [0,1,2].map(n=>({label:n?'删 '+n+' 条':'原图',patch:{},t:n}));
     if(id==='prime-spiral')return [0,1,2].map(residue=>({label:'余 '+residue,patch:{mode:'residue',residue,line:'off',focus:1},t}));
     if(id==='random-walk')return [1,2,3].map(dimension=>({label:dimension+'D',patch:{dimension},t}));
@@ -69,7 +75,7 @@
     return (String(e?.message||e||'计算失败').replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,240).trim()||'计算失败');
   }
   const validMetric=value=>Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER;
-  const equalMetric=(id,a,b)=>['eca','snow','sand','brain','prime-spiral','network-bridge'].includes(id)?a===b:
+  const equalMetric=(id,a,b)=>['eca','snow','sand','brain','prime-spiral','network-bridge','mobius'].includes(id)?a===b:
     Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
 
   // 样本值只读。空组不返回数值，避免把缺测当成零；偶数个样本取中间两数的平均值。
@@ -89,6 +95,7 @@
         source=new CA.Study(source.id,{a:0,b:0,seedB,edits:CA.network.cuts(0,seedB,2)});
         target=2;
       }
+      if(source.id==='mobius')target=source.spec.limit;
       const {id,spec,config}=source;
       this.id=id;this.spec=spec;this.target=target;
       // 旧群体配方允许干预点附带额外字段。地图只分享演化实际使用的三项。

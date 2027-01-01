@@ -569,7 +569,7 @@ function sandChecks(){
   ctx.fillText=text=>labels.push(text);
   $('sand-challenge').onclick();
   assert.equal(challenges.session.id,'sand-loss');
-  assert.equal($('challenge-tabs').children.length,14);
+  assert.equal($('challenge-tabs').children.length,15);
   assert.equal($('challenge-clock').disabled,true);
   assert.equal($('challenge-step-btn').disabled,true);
   assert.equal($('challenge-replay').disabled,true);
@@ -1162,11 +1162,11 @@ async function coverChecks(){
   box.document.addEventListener=listen;
   assert.ok(dialog.open&&!$('find-panel').hidden&&$('return-scene').hidden);
   assert.equal(box.document.activeElement,$('find-any'));
-  assert.equal($('find-list').children.length,51);
+  assert.equal($('find-list').children.length,53);
   assert.equal($('exhibits').children.length,0,'直达搜索时不创建图册');
   assert.equal(scripts.length,0);
   dialog.oncancel({preventDefault:noop});
-  assert.equal($('exhibits').children.length,33);
+  assert.equal($('exhibits').children.length,34);
   const halls=$('exhibits').children.map(b=>b.firstElementChild).filter(c=>c.item.h);
   assert.equal(halls.length,12);
   for(const word of ['角亏','平行移动','带箭走一圈','沿路带回一支箭']){
@@ -1301,6 +1301,7 @@ relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundC
   .then(()=>require('./l-system-smoke')(entry))
   .then(()=>require('./prime-spiral-smoke')(entry))
   .then(()=>require('./network-smoke')(entry))
+  .then(()=>require('./mobius-smoke')(entry))
   .then(()=>require('./scan-stability-smoke')(entry))
   .then(()=>require('./readout-smoke')(entry))
   .then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip, unified search and return')).catch(error=>{console.error(error);process.exitCode=1;});

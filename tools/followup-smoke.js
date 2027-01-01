@@ -34,7 +34,7 @@ module.exports=function followUpChecks({app,$,box,ctx,motion,predict,runFrames,i
     session.evaluate=()=>{lookups++;return evaluate();};
     return session;
   };
-  const answers=[0,214,34,0,0,2,0,0,6,34,6,64,30,0];
+  const answers=[0,214,34,0,0,2,0,0,6,34,6,64,30,0,2];
   motion.matches=true;
   for(const [i,card] of C.cards.entries())for(const variant of card.variants){
     const count=created;
@@ -85,8 +85,8 @@ module.exports=function followUpChecks({app,$,box,ctx,motion,predict,runFrames,i
     for(const bad of ['',card.max+1,.5]){predict(bad);blank();}
     assert.equal(lookups,before);
     const relay=el('json').value;
-    // 默认组精确命中。其余组提交 0，覆盖事件未发生、实际零值与猜错三种反馈。
-    solve(variant.key==='default'?answers[i]:0);
+    // 默认组精确命中。其余组在合法范围内优先提交 0，覆盖事件未发生、实际零值与猜错三种反馈。
+    solve(variant.key==='default'?answers[i]:Math.max(0,api.session.card.min));
     if(variant.key==='default')assert.equal(el('verdict').textContent,'精确命中');
     assert.equal(api.session.t,api.session.revealStep());
     assert.equal(el('json').value,relay,'接力不写入第二次预测或实测');
@@ -118,13 +118,13 @@ module.exports=function followUpChecks({app,$,box,ctx,motion,predict,runFrames,i
     api.close();
   }
   C.followUp=original;
-  assert.equal(created,60);
-  assert.equal(storage.length,initial+14);
+  assert.equal(created,66);
+  assert.equal(storage.length,initial+15);
   // 重新选卡时仍然盲猜。重置只删除当前变体的标记。
   api.open('walk-return');blank();
   assert.match(el('completion').textContent,/本机已完成/);
   click('reset');blank();
-  assert.equal(storage.length,initial+13);
+  assert.equal(storage.length,initial+14);
   assert.equal(el('completion').textContent,'');
   api.selectCard('walk-return','home');
   assert.equal(el('completion').textContent,'');
@@ -191,5 +191,5 @@ module.exports=function followUpChecks({app,$,box,ctx,motion,predict,runFrames,i
   click('reset');blank();
   assert.equal(storage.length,initial);
   api.close();
-  console.log('PASS DOM: 14 two-stage challenges / 60 variants, no early readout, paired frames, relay, local progress, reset and storage fallback');
+  console.log('PASS DOM: 15 two-stage challenges / 66 variants, no early readout, paired frames, relay, local progress, reset and storage fallback');
 };
