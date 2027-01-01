@@ -137,3 +137,28 @@ tr{break-inside:avoid}
 }
 @media(max-width:1220px){.entry canvas{display:none}}
 @media(max-width:939px),print{#highlights,.station,.entry canvas,nav .identity svg,nav .identity small{display:none}}
+
+@media screen and (max-width:939px){
+  nav { height:auto; min-height:54px }
+  nav a { line-height:48px }
+  main, #book { grid-template-columns:minmax(0,1fr) }
+  main>*,.reading,article,select { min-width:0 }
+  article { overflow-wrap:anywhere }
+  article table { display:block; overflow-x:auto }
+  .room button,.entry button,select,.actions>* { min-height:42px; min-width:42px; touch-action:manipulation }
+  .room button { flex:none; min-width:52px }
+  .entry button { flex:none }
+  .room div { padding-bottom:8px }
+}
+@media screen and (max-width:540px){
+  nav,.wrap { padding-inline:12px }
+  nav { justify-content:space-between; gap:2px }
+  nav .identity { display:none }
+  nav a:last-child { margin-left:0 }
+  .top { margin:20px 0 16px }
+  .list { grid-template-columns:minmax(0,1fr) }
+  aside { padding:12px }
+  .actions { gap:6px; flex-wrap:wrap }
+  .actions>* { padding-inline:4px; min-width:116px }
+  #toc { grid-template-columns:1fr }
+}

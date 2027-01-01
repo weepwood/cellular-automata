@@ -1,0 +1,104 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+
+// 与双击入口共用实际脚本顺序，新增目录项也会进入复算矩阵。
+global.window={addEventListener(){},matchMedia:()=>({matches:true})};
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+for(const [,file] of html.matchAll(/<script src="([^"]+)"/g))require('../'+file);
+const {CA,MV}=window;
+
+for(const id of CA.catalog.labOrder){
+  const spec=CA.models.get(id);
+  test(spec.name+' 参数端点、预设、跨检查点回看与双侧配方复算',()=>{
+    const config={b:spec.max};
+    if(spec.field||spec.group){
+      const mid=Math.floor((spec.size||20)/2);
+      config.events=[0,16].map(at=>({at,x:mid,y:mid}));
+    }
+    const source=new CA.Study(id,config);
+    for(const b of [spec.min,...spec.presets.map(([,p])=>p)]){
+      const variant=source.change({b});
+      variant.seek(2);
+      assert.equal(CA.Study.read(variant.export()).study.config.b,b);
+    }
+    assert.throws(()=>source.change({b:spec.max+spec.step}));
+    assert.throws(()=>source.seek(spec.limit+1));
+    source.seek(33);
+    const saved=source.export(),{study,step}=CA.Study.read(saved);
+    assert.equal(step,33);
+    study.seek(step);
+    source.seek(15);
+    source.seek(step);
+    assert.equal(source.export(),saved);
+    assert.deepEqual(source.frames,study.frames);
+    if(spec.field){
+      assert.deepEqual(source.history.current,study.history.current);
+      for(const [side,f] of study.history.current.entries()){
+        assert.deepEqual(spec.measure(f),study.frames[side][step]);
+      }
+    }
+  });
+}
+
+test('15 个参数地图逐格回读，每个 CSV 样本的指标等于配方在目标步的 B 侧读数',()=>{
+  let total=0;
+  for(const id of CA.catalog.labOrder){
+    const source=new CA.Study(id);
+    source.seek(3);
+    const scan=new CA.Scan(source);
+    scan.start();
+    while(scan.running)scan.step(Infinity);
+    assert.equal(scan.batch.length,15);
+    const csv=scan.csv().split('\r\n');
+    assert.equal(csv.length,16);
+    for(const r of scan.batch){
+      assert.equal(r.status,'done',id+' '+r.error);
+      const {study,step}=CA.Study.read(r.recipe);
+      study.seek(step);
+      assert.ok(csv[r.index].endsWith(',"'+r.recipe.replaceAll('"','""')+'"'));
+      assert.equal(study.id,id);
+      assert.equal(step,r.target);
+      assert.equal(study.params[1],r.b);
+      assert.equal(study.frames[1][step][scan.key],r.value);
+      total++;
+    }
+  }
+  assert.equal(total,225);
+});
+
+test('十二馆封面、主视图、无限版和一次推进均能给出有效绘制坐标与读数',()=>{
+  const gradient={addColorStop(){}};
+  let calls=0;
+  function draw(...args){
+    calls++;
+    for(const n of args)if(typeof n==='number')assert.ok(Number.isFinite(n),'绘制坐标应为有限数');
+  }
+  const context=new Proxy({
+    createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,
+    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+    measureText:s=>({width:String(s).length*10})
+  },{get:(c,key)=>c[key]??draw});
+  global.Path2D=class {moveTo=draw;lineTo=draw;arc=draw;closePath=draw;bezierCurveTo=draw;quadraticCurveTo=draw;};
+  const canvas=()=>({width:480,height:270,getContext:()=>context});
+  global.document={createElement:canvas};
+  assert.equal(MV.halls.length,12);
+  for(const hall of MV.halls){
+    const before=calls;
+    MV.cover(canvas(),hall);
+    assert.ok(calls>before,hall.key);
+    const scenes=[MV.create(hall)];
+    if(['maze','city'].includes(hall.key))scenes.push(MV.infinite(hall.key==='city'));
+    for(const s of scenes){
+      const view=MV.frame(canvas(),480,270);
+      for(const dt of [0,.05]){
+        if(dt){s.t+=dt;s.advance?.(dt);}
+        const reading=MV.draw(s,view);
+        assert.ok(typeof reading==='string'&&reading.length,hall.key);
+        assert.doesNotMatch(reading,/NaN|Infinity|undefined/);
+      }
+    }
+  }
+});

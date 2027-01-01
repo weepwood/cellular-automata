@@ -4,7 +4,7 @@
   const $=id=>document.getElementById(id);
   const INKS=['#79e8c5','#ffb26b'];
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const reducedMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const motionPreference=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
   function mount(app){
     const dialog=$('challenge-window'),canvas=$('challenge-canvas');
@@ -53,8 +53,7 @@
       locked=false;guess=null;witnessResult=null;
       senderGuess=incoming?incoming.senderGuess:null;
       senderNote=incoming?incoming.note:'';
-      pendingImport=null;fileTicket++;
-      setHidden($('challenge-import-preview'),true);
+      resetImport();
       const g=defaultGuess(card);
       $('challenge-guess').min=card.min;$('challenge-guess').max=card.max;$('challenge-guess').step=card.step;
       $('challenge-guess').value=g;
@@ -144,8 +143,11 @@
       $('challenge-step-btn').disabled=isWitness()||!locked||t>=session.horizon;
       paintRange($('challenge-clock'));
       paintRange($('challenge-guess'));
-      setText('challenge-step-label',locked?`第 ${t} 步`:`初态预览 · 第 ${t} 步`);
-      setText('challenge-time-note',locked?`${t} / ${session.horizon} 步`:'锁定后可回看');
+      const unit=session.id==='life-split'?'代':'步';
+      const position=`第 ${t} ${unit}`;
+      $('challenge-clock').setAttribute('aria-valuetext',position);
+      setText('challenge-step-label',locked?position:'初态预览 · '+position);
+      setText('challenge-time-note',locked?`${t} / ${session.horizon} ${unit}`:'锁定后可回看');
       setText('challenge-step-btn',session.id==='life-split'?'前进一代':'前进一步');
       if(isWitness()){
         setText('challenge-live-metric',witnessResult?.text||'');
@@ -176,7 +178,7 @@
       if(isWitness()){
         setText('challenge-status','预测已锁定。请点选种子，或逐级查看提示。');
         board.start(session.task,null,(trial,demo)=>{
-          witnessResult={text:(demo?'演示种子':'你的最小证人')+' '+trial.seed+' · 第 '+trial.first.t+' 步分歧'};
+          witnessResult={text:'首次达成记录 · '+(demo?'演示种子':'你的最小证人')+' '+trial.seed+' · 第 '+trial.first.t+' 步分歧'};
           session.seek(trial.first.t);
           sync();
           setText('challenge-status','已验证最小证人，预测与实测见判分区。');
@@ -187,7 +189,7 @@
       if(typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=980){
         const bodyEl=typeof dialog.querySelector==='function'?dialog.querySelector('.challenge-body'):null;
         if(bodyEl){
-          if(typeof bodyEl.scrollTo==='function')bodyEl.scrollTo({top:0,behavior:reducedMotion()?'instant':'smooth'});
+          if(typeof bodyEl.scrollTo==='function')bodyEl.scrollTo({top:0,behavior:motionPreference()?.matches?'instant':'smooth'});
           else bodyEl.scrollTop=0;
         }
       }
@@ -200,13 +202,14 @@
       if(!locked||isWitness())return;
       const target=session.revealStep();
       const finish=()=>setText('challenge-status','已到关键帧。可拖动时间游标回看。');
-      if(reducedMotion()||target<=0){session.seek(target);syncProgress();finish();return;}
+      const preference=motionPreference();
+      if(preference?.matches||target<=0){session.seek(target);syncProgress();finish();return;}
       session.seek(0);syncProgress();
       const nowMs=()=>typeof performance!=='undefined'?performance.now():Date.now();
       const duration=clamp(target*22,1200,6500),start=nowMs(),ticket=token;
       const tick=()=>{
         if(ticket!==token||!dialog.open)return;
-        const ratio=clamp((nowMs()-start)/duration,0,1);
+        const ratio=preference?.matches?1:clamp((nowMs()-start)/duration,0,1);
         session.seek(Math.round(target*ratio));syncProgress();
         if(ratio<1)raf=requestAnimationFrame(tick);
         else {raf=null;finish();}
@@ -239,14 +242,21 @@
     }
 
     function close(){
-      stop();fileTicket++;pendingImport=null;
-      setHidden($('challenge-import-preview'),true);
+      stop();resetImport();
       if(typeof dialog.close==='function')dialog.close();
       else {dialog.removeAttribute('open');dialog.open=false;}
       dialog.open=false;
     }
 
+    function resetImport(){
+      fileTicket++;
+      pendingImport=null;
+      setHidden($('challenge-import-preview'),true);
+      setText('challenge-pending-text','');
+    }
+
     function previewImportText(text){
+      resetImport();
       try{
         const data=CA.Challenge.read(text);
         const card=CA.Challenge.cards.find(c=>c.id===data.cardId);
@@ -272,7 +282,7 @@
     }
 
     function cancelImport(){
-      pendingImport=null;setHidden($('challenge-import-preview'),true);
+      resetImport();
       setText('challenge-status','已取消导入，当前挑战保持不变。');
     }
 
@@ -330,12 +340,18 @@
       const input=e?.target||$('challenge-upload'),file=input.files?.[0];
       input.value='';
       if(!file)return;
-      const ticket=++fileTicket;
+      resetImport();
+      const ticket=fileTicket;
+      setText('challenge-status','正在读取挑战文件…');
       try{
         if(file.size>65536)throw Error('挑战文件超过 64 KiB，已拒绝读取。');
         const text=await file.text();
         if(ticket===fileTicket)previewImportText(text);
       }catch(err){if(ticket===fileTicket)setText('challenge-status',err.message||'读取文件失败。');}
+    };
+    $('challenge-paste').oninput=()=>{
+      setText('challenge-status','文本已更改，请重新解析。');
+      resetImport();
     };
     $('challenge-read-text').onclick=()=>previewImportText($('challenge-paste').value);
     $('challenge-import-accept').onclick=acceptImport;
@@ -410,6 +426,8 @@
           const x=p.data.data[i]*scale+p.x,y=p.data.data[i+session.count]*scale+100,a=p.data.data[i+2*session.count];
           const c=Math.cos(a)*5,s=Math.sin(a)*5;
           ctx.moveTo(x-c,y-s);ctx.lineTo(x+c,y+s);
+          ctx.lineTo(x+.2*c-.55*s,y+.2*s+.55*c);
+          ctx.moveTo(x+c,y+s);ctx.lineTo(x+.2*c+.55*s,y+.2*s-.55*c);
         }
         ctx.stroke();
         ctx.fillStyle='#b8cbd6';ctx.font='15px system-ui,sans-serif';
@@ -417,7 +435,7 @@
         ctx.font='600 18px system-ui,sans-serif';
       }
       ctx.fillStyle='#8fa9b8';ctx.font='15px system-ui,sans-serif';
-      ctx.fillText('青色箭头是鱼的朝向。第 120 步是统一揭晓时刻；锁定后可拖动游标观察相变过程。',50,572);
+      ctx.fillText('箭头指向游动方向，A 为薄荷色，B 为琥珀色。第 120 步取样，锁定后可拖动回看。',50,572);
     }
 
     function drawLorenz(ctx){

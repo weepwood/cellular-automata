@@ -15,7 +15,16 @@ module.exports=async function exploreFlows(page,url){
     await page.click(key==='walk'?'[data-topic="walk"]':'[data-section="'+key+'"]');
     assert.equal(await page.locator('[data-entry]').count(),count);
   };
+  for(const [q,id] of [['兰顿蚂蚁','grid'],['gray–scott','rd'],['同图异规','eca'],['三磁体摆','magnet']]){
+    await page.fill('#find-any',q);
+    assert.equal(await page.locator('[data-entry]').count(),1);
+    assert.equal(await page.locator('[data-entry]').getAttribute('data-entry'),id);
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await page.locator('[data-entry]').first().evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await page.fill('#find-any','no-such-exhibit');
+  assert.ok(await page.locator('#no-results').isVisible());
   await page.click('#clear-filters');
   const totals=await page.evaluate(()=>({all:CA.catalog.labOrder.length+1+MV.halls.length,
     lab:CA.catalog.labOrder.length+1,museum:MV.halls.length,walk:MV.worlds.length}));

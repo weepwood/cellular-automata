@@ -88,7 +88,27 @@ module.exports=async function museumFlows(page,url){
   for(const name of ['干涉海','共振剧场','分形森林','小世界邮局','干涉海']){
     await page.locator('h1').filter({hasText:name}).waitFor();await page.click('#next');
   }
-  console.log('PASS twelve exhibits, guides, planner, custom route and wraparound');
+  await page.goto(url+'/mathverse-plan.html');
+  await page.selectOption('select','3');
+  for(const i of [10,11,12])await page.click('#room'+i+' button');
+  assert.equal(await page.locator('#visit').getAttribute('href'),null);
+  assert.ok(await page.locator('#export').isDisabled());
+  await page.click('#room1 button');
+  for(const width of [320,390,720]){
+    await page.setViewportSize({width,height:740});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&
+      [...document.querySelectorAll('nav a,.entry button,.room button')].every(el=>el.getBoundingClientRect().height>=40)),
+      '窄屏导航和触摸目标 '+width);
+  }
+  const single=await page.locator('#visit').getAttribute('href');
+  assert.equal(single,'mathverse.html?route=forest#forest');
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(new URL(single,url).href);
+  await page.locator('h1').filter({hasText:'分形森林'}).waitFor();
+  assert.ok(await page.locator('#next').isDisabled());
+  assert.ok(await page.locator('#previous').isDisabled());
+  assert.match(await page.textContent('#number'),/路线 01 \/ 1/);
+  console.log('PASS twelve exhibits, guides, empty and single routes, mobile planner and wraparound');
   await require('./roam-flows')(page,url);
   await require('./explore-flows')(page,url);
 };

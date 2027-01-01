@@ -80,6 +80,7 @@
     const keys=(param||'').slice(0,256).split(',');
     const ids=new Set(keys.map(k=>M.halls.findIndex(h=>h.key===k)));
     ids.delete(-1);
-    return ids.size>1?[...ids]:[];
+    // 策展允许只保留一馆。夹杂无效馆名且不足两站的旧链接仍回退自由参观。
+    return keys.length===1||ids.size>1?[...ids]:[];
   };
 })(window.MV);

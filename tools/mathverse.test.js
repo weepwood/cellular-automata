@@ -90,6 +90,8 @@ test('任意添加一条联系不会增加最短路，直连终点只需一次',
 });
 test('参观顺序保留首次选择，忽略无效、重复或不足两站的路线',()=>{
   assert.deepEqual(M.route('forest,fourier,forest,unknown,loop'),[0,8,6]);
+  for(const [i,h] of M.halls.entries())assert.deepEqual(M.route(h.key),[i]);
+  assert.deepEqual(M.route('unknown'),[]);
   assert.deepEqual(M.route('unknown,post'),[]);
   assert.deepEqual(M.route(null),[]);
 });

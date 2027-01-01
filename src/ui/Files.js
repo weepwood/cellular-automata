@@ -49,7 +49,7 @@
         app.session.returnToBookmark();
         app.render();
       };
-      this.tryAction(()=>this.refresh());
+      // App 在打开实验面板时读取目录，首屏无需解析本地棋盘。
     }
 
     message(text, error=false) {

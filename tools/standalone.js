@@ -1,27 +1,33 @@
 'use strict';
-// 用已构建的站点制作无需服务器的单文件，保持正式入口和 #grid 正常进入棋盘。
+// 用已构建的站点制作无需服务器的单文件，保留探索首页和 #grid 棋盘入口。
 const fs=require('node:fs');
 const path=require('node:path');
-const root=path.resolve(process.argv[2]||'dist');
-const output=process.argv[3];
-if(!output) throw Error('用法 node tools/standalone.js dist 输出文件.html');
-let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const {commit}=JSON.parse(fs.readFileSync(path.join(root,'version.json'),'utf8'));
-if(!html.includes('name="build-commit" content="'+commit+'"'))throw Error('构建标识不一致');
-for(const [type,pattern] of [
-  ['style',/<link rel="stylesheet" href="(styles\/[\w./-]+\.css)">/g],
-  ['script',/<script src="(src\/[\w./-]+\.js)"><\/script>/g]
-]) {
-  html=html.replace(pattern,(_,file)=>{
-    const code=fs.readFileSync(path.join(root,file),'utf8');
-    if(code.toLowerCase().includes('</'+type))throw Error(file+' 含有内联结束标记');
-    return '<'+type+'>\n'+code+'</'+type+'>';
-  });
+const inline=require('./inline');
+const packMuseum=require('./mathverse');
+
+function standalone(root,output){
+  const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+  const {commit}=JSON.parse(read('version.json'));
+  const check=html=>{
+    if(!/^[0-9a-f]{40}$/i.test(commit)||!html.includes('name="build-commit" content="'+commit+'"'))
+      throw Error('构建标识不一致');
+  };
+  let html=read('index.html');
+  check(html);
+  html=inline(html,read);
+  const museum=packMuseum('index.html',false,root).replace(/<a id="planner".*?<\/a>/,'');
+  check(museum);
+  if(museum.includes('mathverse-plan.html'))throw Error('单文件不能依赖外部策展页');
+  // 转义嵌套文档，直到打开博物馆才由 iframe 解析。
+  const encoded=JSON.stringify(museum).replace(/</g,'\\u003c');
+  html=html.replace('</head>',()=>'<script>window.embeddedMuseum='+encoded+'</script></head>');
+  fs.writeFileSync(output,html,{flag:'wx'});
+  return commit;
 }
-if(html.includes('<script src=')||html.includes('rel="stylesheet"'))throw Error('存在未打包资源');
-// Escape the nested page as text. It is parsed only when the visitor opens the museum.
-const museum=require('./mathverse')('index.html',false,root).replace(/<a id="planner".*?<\/a>/,'');
-const encoded=JSON.stringify(museum).replace(/</g,'\\u003c');
-html=html.replace('</head>',()=>'<script>window.embeddedMuseum='+encoded+'</script></head>');
-fs.writeFileSync(output,html,{flag:'wx'});
-console.log(output,commit);
+
+if(require.main===module){
+  const root=path.resolve(process.argv[2]||'dist'),output=process.argv[3];
+  if(!output)throw Error('用法 node tools/standalone.js dist 输出文件.html');
+  console.log(output,standalone(root,output));
+}
+module.exports=standalone;

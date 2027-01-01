@@ -31,7 +31,11 @@ for(const h of halls){
  }
 }
 function custom(){ $('select').value='6';render(); }
+const reminder=$('#feedback').textContent;
+function changed(){ $('#feedback').textContent=reminder; }
+$('#notes').oninput=changed;
 function render(){
+ changed();
  $('.counter').textContent=chosen.length+' / 12';
  for(const h of halls){
   const selected=chosen.includes(h.num),room=$('#room'+h.num),b=room.querySelector('button');
@@ -57,7 +61,7 @@ function render(){
    };
   }
  });
- if(!chosen.length)el('p','还没有展馆，请从左侧加入。',list);
+ if(!chosen.length)el('p','路线为空，请在展馆卡片上点「加入」。',list);
  const url=chosen.map(n=>halls[n-1].key);
  $('#visit').setAttribute('aria-disabled',!chosen.length);$('#export').disabled=!chosen.length;
  if(chosen.length)$('#visit').href=exhibit+'?route='+url.join(',')+'#'+url[0];else $('#visit').removeAttribute('href');
@@ -69,7 +73,10 @@ $('#export').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/markdown;charset=utf-8'}));a.download='Mathverse-我的策展方案.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
  $('#feedback').textContent='已生成路线与笔记。把导出的文件与 '+exhibit+' 放在同一目录即可回访。';
 };
-document.querySelectorAll('article a').forEach(a=>{a.target='_blank';a.rel='noopener'});
+document.querySelectorAll('article a').forEach(a=>{
+ if(a.getAttribute('href')?.startsWith('#'))return;
+ a.target='_blank';a.rel='noopener';
+});
 document.querySelectorAll('article h2').forEach((h,i)=>{h.parentElement.id='part'+i;el('a',h.textContent,$('#toc')).href='#part'+i});
 function show(){
  const book=location.hash==='#plan'||location.hash.startsWith('#part');

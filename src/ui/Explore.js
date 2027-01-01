@@ -96,14 +96,14 @@
       }
     },{root:scroll,rootMargin:'120px'});
     function render(){
-      const q=search.value.trim().toLowerCase();
+      const q=search.value.trim();
       observer.disconnect();library.replaceChildren();
       const visible=filter==='all'&&topic==='all'&&!q;
       $('section-title').textContent=q?'搜索结果':({all:'探索目录',lab:'实验台',museum:'数学宇宙'})[filter];
       dialog.querySelector('.feature').hidden=!visible;
       if(visible)renderSlide(slide);else feature.stop();
       const subset=catalog.filter(e=>(filter==='all'||(filter==='lab'?!e.h:e.h))&&topics[topic][1](e)&&
-        [e.name,e.group,e.text,e.tags,e.id].join(' ').toLowerCase().includes(q));
+        CA.catalog.matches(e,q));
       for(const b of dialog.querySelectorAll('[data-section]'))b.setAttribute('aria-pressed',b.dataset.section===filter);
       for(const b of $('categories').children){
         b.setAttribute('aria-pressed',b.dataset.topic===topic);

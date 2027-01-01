@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const standalone=process.argv[2];
+const html = fs.readFileSync(standalone||path.join(root, 'index.html'), 'utf8');
 const noop = () => {};
 const ctx = {fillRect:noop,strokeRect:noop,clearRect:noop,beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
   arc:noop,stroke:noop,fill:noop,save:noop,restore:noop,translate:noop,scale:noop,setLineDash:noop,fillText:noop,setTransform:noop};
@@ -32,7 +33,8 @@ class Element {
   getContext() { return ctx; }
   getBoundingClientRect() { return {left:0, top:0, width:800, height:500}; }
   setPointerCapture() {}
-  focus() {}
+  focus() { box.document.activeElement=this; }
+  scrollIntoView() {}
 }
 const elements = new Map();
 for (const [,id] of html.matchAll(/\bid="([^"]+)"/g)) {
@@ -48,6 +50,8 @@ const handlers = {};
 let rafSeq=0;
 const rafs=new Map();
 const runFrames=ts=>{const batch=[...rafs.values()];rafs.clear();for(const cb of batch)cb(ts);};
+let boardReads=0;
+const localFiles=new Map([['ca_lab_v1:sample',JSON.stringify({name:'测试棋盘',current:{generation:12}})]]);
 const box = vm.createContext({
   performance:{now:()=>0},
   document: {body:new Element(),getElementById:$, createElement:()=>new Element(),addEventListener:noop},
@@ -55,15 +59,41 @@ const box = vm.createContext({
     addEventListener:(name,fn)=>{handlers[name]=fn;}},
   Option: class { constructor(text, value) { this.text=text; this.value=value; } },
   ResizeObserver: class { observe() {} },
-  localStorage: {getItem:()=>null},
+  localStorage: {
+    get length(){return localFiles.size;},
+    key:i=>[...localFiles.keys()][i],
+    getItem:key=>{if(key.startsWith('ca_lab_v1:'))boardReads++;return localFiles.get(key)??null;}
+  },
   requestAnimationFrame: cb => {const id=++rafSeq;rafs.set(id,cb);return id;},
   cancelAnimationFrame: id=>rafs.delete(id),
 });
-for (const [,src] of html.matchAll(/<script src="([^"]+)"/g)) {
-  vm.runInContext(fs.readFileSync(path.join(root,src), 'utf8'),box,{filename:src});
+for(const [,src,body] of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)){
+  if(standalone)assert.equal(src,undefined,'单文件不得向源码目录取脚本');
+  vm.runInContext(src?fs.readFileSync(path.join(root,src),'utf8'):body,box,{filename:src||standalone});
 }
+if(standalone)assert.match(box.window.embeddedMuseum,/id="stage"/);
 handlers.DOMContentLoaded();
 const app = box.window.app;
+assert.equal(boardReads,0,'首屏不解析棋盘存档');
+$('files-toggle').onclick();
+assert.equal(boardReads,1);
+assert.match($('saved-experiments').children[0].text,/测试棋盘.*12 代/);
+app.closeSheet();
+localFiles.set('ca_lab_v1:sample','{broken');
+$('files-toggle').onclick();
+assert.match($('saved-experiments').children[0].text,/损坏/);
+app.closeSheet();
+localFiles.clear();
+$('files-toggle').onclick();
+assert.equal($('read-experiment').disabled,true);
+assert.match($('saved-experiments').children[0].text,/暂无/);
+app.closeSheet();
+const storage=box.localStorage;
+box.localStorage={get length(){throw new TypeError('blocked');}};
+$('files-toggle').onclick();
+assert.match($('file-note').textContent,/存储不可用/);
+app.closeSheet();
+box.localStorage=storage;
 assert.equal($('rule-select').children.length,5);
 assert.equal($('ca-canvas').width,1600);
 $('blank').onclick();
@@ -214,7 +244,18 @@ box.performance.now=()=>2400;
 runFrames(2400);
 assert.equal($('challenge-clock').value,0,'换题取消上一题正在播放的动画');
 assert.equal($('challenge-live-metric').textContent,'');
-box.window.matchMedia=query=>({matches:query.includes('prefers-reduced-motion')});
+const motion={matches:false};
+box.window.matchMedia=query=>query.includes('prefers-reduced-motion')?motion:{matches:false};
+app.challenges.selectCard('life-split','default');
+$('challenge-guess-number').value=3;
+$('challenge-lock').onclick();
+assert.equal($('challenge-clock').value,0);
+motion.matches=true;
+runFrames(2401);
+assert.equal($('challenge-clock').value,3,'播放途中开启减少动态也直接到关键帧');
+assert.equal($('challenge-step-label').textContent,'第 3 代');
+assert.equal($('challenge-time-note').textContent,'3 / 12 代');
+assert.equal($('challenge-clock')['aria-valuetext'],'第 3 代');
 app.challenges.selectCard('eca-difference','default');
 $('challenge-guess-number').value=31;
 $('challenge-lock').onclick();
@@ -243,7 +284,24 @@ app.challenges.open('fish-order','counter');
 $('challenge-guess-number').value=34;
 $('challenge-lock').onclick();
 assert.equal($('challenge-clock').value,120);
+assert.match($('challenge-zero-label').textContent,/四舍五入/);
+assert.match($('challenge-score').textContent,/34%.*P ≈ 0.335/);
+const fishLines=[],fishLabels=[];
+ctx.lineTo=(x,y)=>fishLines.push([x,y]);
+ctx.fillText=label=>fishLabels.push(label);
+$('challenge-clock').oninput();
+ctx.lineTo=ctx.fillText=noop;
+assert.equal(fishLines.length,2*76*3,'两侧每条鱼各有一条轴线与两条箭头边');
+const fishData=app.challenges.session.frame(120).a.data;
+const heading=fishData[2*76];
+assert.deepEqual(fishLines[0],[50+fishData[0]*.82+5*Math.cos(heading),100+fishData[76]*.82+5*Math.sin(heading)]);
+assert.match(fishLabels.at(-1),/A 为薄荷色，B 为琥珀色/);
 $('challenge-close').onclick();
+const summary=id=>app.lab.recipes.summary(new box.window.CA.Study(id),4);
+assert.match(summary('rd'),/A F 0.0545 \/ K 0.0620.*B F 0.0367 \/ K 0.0649/);
+assert.doesNotMatch(summary('rd'),/移除率/);
+assert.match(summary('map'),/3.20 \/ 3.91/);
+assert.match(summary('eca'),/90 \/ 30/);
 
 // 找证人：图鉴选择带入，编辑行、改时限和手动改规则均不写回原实验。
 const findClass=(root,cls)=>{
@@ -264,6 +322,15 @@ assert.equal(app.lab.modal,'witness');
 assert.equal($('witness-a').value,90);
 assert.equal($('witness-b').value,218);
 assert.equal(free('seed').children.length,9);
+function checkKeys(strip){
+  const seed=strip.children.map(b=>b.textContent).join('');
+  for(const [from,key,to] of [[0,'ArrowLeft',0],[4,'ArrowRight',5],[5,'ArrowLeft',4],[4,'Home',0],[0,'End',8],[8,'ArrowRight',8]]){
+    strip.onkeydown({key,target:strip.children[from],preventDefault:noop});
+    assert.equal(box.document.activeElement,strip.children[to]);
+  }
+  assert.equal(strip.children.map(b=>b.textContent).join(''),seed);
+}
+checkKeys(free('seed'));
 assert.match(free('verdict').textContent,/8 步内仍然相同/);
 free('double').onclick();
 assert.match(free('verdict').textContent,/来晚/);
@@ -321,6 +388,7 @@ predict(3);
 assert.equal($('challenge-result').hidden,true,'锁定预测后先构造，暂不揭晓');
 assert.equal($('challenge-score').textContent,'');
 assert.equal($('challenge-witness').hidden,false);
+checkKeys(inCard('seed'));
 assert.equal($('challenge-canvas').hidden,true);
 assert.equal($('challenge-transport').hidden,true);
 assert.equal(JSON.parse($('challenge-json').value).guess,3);
@@ -330,6 +398,9 @@ inCard('seed').children[3].onclick();
 assert.equal($('challenge-result').hidden,false);
 assert.match($('challenge-verdict').textContent,/精确命中/);
 assert.match($('challenge-live-metric').textContent,/你的最小证人 000111000/);
+inCard('single').onclick();
+assert.match(inCard('verdict').textContent,/仍然相同/);
+assert.match($('challenge-live-metric').textContent,/首次达成记录.*000111000/);
 $('challenge-counter').onclick();
 assert.equal(app.challenges.session.variant.key,'later');
 assert.equal($('challenge-result').hidden,true);
@@ -366,4 +437,47 @@ assert.equal($('challenge-transport').hidden,false);
 assert.equal($('challenge-canvas').hidden,false);
 assert.equal($('challenge-open-model').hidden,false);
 $('challenge-close').onclick();
-console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor and prediction');
+async function relayChecks(){
+  const upload=file=>$('challenge-upload').onchange({target:{files:[file]}});
+  const startRead=()=>{
+    let resolve;
+    const reading=upload({size:256,text:()=>new Promise(done=>{resolve=done;})});
+    return async()=>{resolve(good);await reading;};
+  };
+  const {challenges}=app;
+  challenges.open('life-split');
+  predict(3);
+  const original=challenges.session;
+  for(const reject of [
+    ()=>challenges.previewImportText('{broken'),
+    ()=>upload({size:65537}),
+    ()=>upload({size:10,text:async()=>{throw Error('无法读取文件');}}),
+    ()=>$('challenge-paste').oninput()
+  ]){
+    assert.ok(challenges.previewImportText(good));
+    await reject();
+    assert.ok($('challenge-import-preview').hidden);
+    assert.equal($('challenge-pending-text').textContent,'');
+    $('challenge-import-accept').onclick();
+    assert.equal(challenges.session,original);
+    assert.equal(challenges.locked,true);
+  }
+  const finish=startRead();
+  challenges.previewImportText(relay);
+  await finish();
+  $('challenge-import-accept').onclick();
+  assert.equal(challenges.session.id,'eca-witness','慢文件不能替换较新的文本');
+  for(const invalidate of [()=>$('challenge-import-cancel').onclick(),
+    ()=>challenges.selectCard('fish-order','default'),()=>challenges.close()]){
+    const complete=startRead();
+    invalidate();await complete();
+    assert.ok($('challenge-import-preview').hidden);
+  }
+  challenges.open();
+  await upload({size:good.length,text:async()=>good});
+  assert.equal($('challenge-import-preview').hidden,false);
+  $('challenge-import-accept').onclick();
+  assert.equal(challenges.session.id,'pendulum-split');
+  challenges.close();
+}
+relayChecks().then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction and async import')).catch(error=>{console.error(error);process.exitCode=1;});

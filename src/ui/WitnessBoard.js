@@ -66,6 +66,15 @@
         const s=this.seed;
         this.play(s.slice(0,i)+(s[i]==='1'?'0':'1')+s.slice(i+1));
       }));
+      strip.onkeydown=e=>{
+        if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+        const i=this.cells.indexOf(e.target);
+        if(i<0)return;
+        const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:width-1};
+        if(!Object.hasOwn(next,e.key))return;
+        e.preventDefault();
+        this.cells[Math.max(0,Math.min(width-1,next[e.key]))].focus();
+      };
       const labels=node(host,'div','witness-labels');
       this.left=node(labels,'strong','');
       node(labels,'span','','步 ↓');
