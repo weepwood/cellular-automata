@@ -87,7 +87,10 @@
       $('focus').onclick=el('focus').onclick;
       $('reset').onclick=()=>this.install(new CA.Study(this.study.id),this.study.spec.demo??120);
       $('value').oninput=()=>this.update({b:Number($('value').value)});
-      $('clock').oninput=()=>this.seek(Number($('clock').value));
+      $('clock').oninput=()=>{
+        this.seek(Number($('clock').value));
+        this.app.routes?.signal('time');
+      };
       $('120').onclick=()=>this.seek(120);
       $('restore').onclick=()=>{this.seek(this.interval.active?this.interval.start:0);this.app.togglePlay();};
       $('find').onclick=()=>this.locate();
@@ -121,9 +124,11 @@
       this.chartObserver=new ResizeObserver(()=>{if(this.modal==='charts')CA.diagnostics(this.study);});
       this.chartObserver.observe(el('plot-time'));
       this.narrow=window.matchMedia('(max-width: 540px), (max-width: 700px) and (min-height: 481px)');
-      this.narrow.addEventListener('change',()=>{if(this.active)this.layout(this.narrow.matches?'b':'both');});
+      this.narrow.addEventListener('change',()=>{
+        if(this.active)this.layout(this.narrow.matches?this.app.routes?.side||'b':'both');
+      });
     }
-    open(id=this.study?.id||'fish') {
+    open(id=this.study?.id||'fish',initialStep) {
       if(!this.recipes)this.bind();
       const app=this.app;
       app.pause();
@@ -136,7 +141,7 @@
         this.show(true);
       }
       const s=this.sessions.get(id);
-      this.install(s||new CA.Study(id),s?s.t:(CA.models.get(id).demo??120));
+      this.install(s||new CA.Study(id),s?s.t:(initialStep??CA.models.get(id).demo??120));
     }
     show(on) {
       document.body.classList.toggle('in-lab',on);
@@ -150,6 +155,7 @@
       el('speed').oninput({target:el('speed')});
     }
     leave() {
+      this.app.routes?.stop('lab');
       this.app.pause();
       this.sound?.player.close();
       this.target=null;
@@ -164,6 +170,7 @@
       el('open-lab').focus();
     }
     install(s,t) {
+      if(this.study?.id!==s.id)this.app.routes?.stop('lab');
       this.app.pause();
       if(s.id!=='fire')this.sound?.player.close();
       this.target=null;
@@ -280,6 +287,7 @@
       const s=this.study;
       this.target=null;
       const t=action==='restart'?0:action==='back'?Math.max(0,s.t-1):this.interval.next(s.t,s.spec.limit,this.app.running);
+      if(!this.app.running&&t!==s.t)this.app.routes?.signal('time');
       if(t<s.t)this.flocks.playFrom=t;
       s.seek(t);
       if(this.app.running&&s.id==='fire'&&this.sound.player.ready)
@@ -342,6 +350,7 @@
       $('dialog').dataset.page=name;
     }
     dialog(name,options) {
+      if(name!=='atlas')this.app.routes?.stop('lab-dialog');
       this.app.pause();
       if(this.modal==='map')this.scan.close();
       // 打开面板时固定已展示的逻辑步，避免保存期间游标漂移。
@@ -362,6 +371,7 @@
       if(name==='charts')CA.diagnostics(this.study);
     }
     close() {
+      this.app.routes?.stop('lab-dialog');
       if(this.modal==='map')this.scan.close();
       this.previousTool=null;
       this.modal=null;

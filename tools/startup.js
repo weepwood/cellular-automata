@@ -30,19 +30,8 @@ function inspect(entry){
 }
 
 function prepareUI(html){
-  const {box,Element,$,handlers,boardReads}=require('./dom-fixture')(html);
-  const dialog=$('explore'),scroll=new Element(),feature=new Element();
-  dialog.querySelector=name=>name==='.portal-scroll'?scroll:feature;
-  dialog.querySelectorAll=()=>[];
-  $('ribbon').parentElement=feature;
-  $('lab-name').parentElement=new Element();
-  $('pick-study').append(new Element());
-  box.document.getElementById=id=>id.startsWith('lab-go-')?$('lab-nav').children.find(b=>b.id===id):$(id);
-  box.document.createElementNS=()=>new Element();
-  box.location=box.window.location={hash:'',protocol:'file:'};
-  box.matchMedia=box.window.matchMedia=query=>({matches:/min-width:\s*980px/.test(query),addEventListener(){}});
-  // 不触发异步相交或动画。首屏指标到同步创建目录为止，不包括延迟加载的封面。
-  box.IntersectionObserver=class {observe(){} disconnect(){}};
+  const {box,$,handlers,boardReads}=require('./dom-fixture').explore(html);
+  const dialog=$('explore');
   return {box,run(start){
     handlers.DOMContentLoaded();
     const gallery=performance.now()-start;

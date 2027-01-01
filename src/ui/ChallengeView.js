@@ -96,6 +96,7 @@
     function selectCard(id,variantKey,incoming=null){
       const card=CA.Challenge.cards.find(c=>c.id===id);
       if(!card)return;
+      if(id!==cardId)app.routes?.stop('challenge-window');
       first=null;invitation=!!incoming?.followUp;
       senderGuess=incoming?incoming.senderGuess:null;
       senderNote=incoming?incoming.note:'';
@@ -351,6 +352,7 @@
         });
       }else if(first)markComplete(true);
       sync();
+      if(revealed())app.routes?.signal('c:'+cardId);
       // 先回到舞台，再由原生焦点滚动保证矮屏仍能看见操作目标。
       if(window.innerWidth<=980)dialog.querySelector('.challenge-body').scrollTop=0;
       if(isWitness())board.cells[4].focus();
@@ -430,6 +432,7 @@
     }
 
     function close(){
+      app.routes?.stop('challenge-window');
       stop();resetImport();
       if(typeof dialog.close==='function')dialog.close();
       else {dialog.removeAttribute('open');dialog.open=false;}

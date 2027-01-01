@@ -6,11 +6,11 @@
     const frame=document.getElementById('museum-frame');
     const cancel=document.getElementById('museum-cancel');
     const compact=document.getElementById('museum-compact');
-    let ready=false,loaded=false,atlas=false,pending='';
+    let ready=false,loaded=false,atlas=false,pending='',searching=false;
     function send(){
       const target=location.protocol==='file:'?'*':location.origin;
       const post=data=>frame.contentWindow.postMessage(data,target);
-      post(panel.open?'mv:resume':'mv:pause');
+      post(panel.open?'mv:resume':searching?'mv:suspend':'mv:pause');
       if(!panel.open)return;
       // Only the completed part of the visible simulation. Never read a future checkpoint.
       const s=app.lab.active&&app.lab.study;
@@ -27,8 +27,9 @@
       if(atlas){post('mv:atlas');atlas=false;}
     }
     const destination=location.hash.match(/^#mathverse(?:\/([a-z]+))?$/);
-    function enter(key,variant){
+    function enter(key,variant,guided=false){
       pending=typeof key==='string'?{type:'mv:open',key,variant}:'';
+      if(guided)pending.guided=true;
       if(panel.open)return;
       app.lab.sound?.player.close();
       app.pause();
@@ -48,7 +49,12 @@
         send();
         if(panel.open)frame.focus();
       }
+      if(panel.open&&e.data==='mv:city-map')app.routes.signal('map');
+      if(panel.open&&e.data==='mv:closed-loop')app.routes.signal('loop');
+      if(panel.open&&e.data==='mv:leave-city')app.routes.stop('museum-window');
       if((e.data==='mv:home'||e.data==='mv:search')&&panel.open){
+        // 搜索只是暂时离开展馆。保留原站点，返回时沿用当前视角。
+        searching=e.data==='mv:search';
         panel.close();home.show(true,e.data==='mv:search');
       }
       if(e.data==='mv:exit'&&panel.open)panel.close();
@@ -62,13 +68,26 @@
     };
     cancel.onclick=()=>panel.close();
     panel.onclose=()=>{
+      if(!panel.open&&!searching)app.routes.stop('museum-window');
       if(ready)send();
       else loaded=false;
+      searching=false;
       if(panel.open||document.getElementById('challenge-window').open||document.getElementById('explore').open)return;
       app.restoreWorkspace();
     };
     const home=CA.mountExplore(app,enter,id=>app.challenges.open(id));
+    // 已经打开 index.html 时，粘贴另一条路线链接只会触发 hashchange。
+    window.addEventListener('hashchange',()=>{
+      const id=CA.firstRoutes.fromHash(location.hash);
+      if(id===null)return;
+      if(panel.open)panel.close();
+      if(app.lab.modal)app.lab.close();
+      app.closeSheet();
+      home.show(false,false,false,id);
+    });
+    const route=CA.firstRoutes.fromHash(location.hash);
     if(destination)enter(destination[1]);
+    else if(route!==null)home.show(false,false,true,route);
     else if(location.hash==='#journey')enter('journey');
     else if(location.hash==='#search')home.show(false,true,true);
     else if(!location.hash||location.hash==='#explore')home.show(false,false,true);

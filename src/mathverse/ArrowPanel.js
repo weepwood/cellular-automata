@@ -6,6 +6,7 @@
   const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(v*10)/10));
   M.arrowPanel=function(reduced,embedded){
     const dialog=$('window'),canvas=$('map');
+    let guided=false;
     let config=T.preset(),path=T.make(config),t=0,running=false,scale=1,drag=null;
     const letter=i=>String.fromCharCode(65+(config.reverse&&i?path.points.length-i:i));
     function draw(){
@@ -37,6 +38,10 @@
       $('time').setAttribute('aria-valuetext',leg+'，'+percent+'，偏转 '+value);
       if(focused?.disabled&&[$('step'),$('finish'),$('run')].includes(focused))$('time').focus();
       canvas.setAttribute('aria-label',(config.flat?'欧氏':'双曲')+'路径 '+route+'，'+leg+'，偏转 '+value);
+      if(guided&&done){
+        guided=false;
+        window.parent.postMessage('mv:closed-loop','*');
+      }
     }
     function change(patch,position=t){
       running=false;t=position;
@@ -73,11 +78,13 @@
       dialog.close();
       if(document.activeElement===document.body)$('launch').focus();
     }
-    function open(key){
+    function open(key,fromRoute=guided){
       if(!dialog.open)dialog.showModal();
       dialog.scrollTop=0;
+      guided=embedded&&fromRoute;
       // 挑战复现固定停在闭路终点；普通重进保留上次调整。
-      if(key)change(T.preset(key),1);
+      if(guided)change(T.preset(),0);
+      else if(key)change(T.preset(key),1);
       else change({});
       canvas.focus({preventScroll:true});
     }
@@ -141,6 +148,6 @@
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
     window.addEventListener('pagehide',pause);
     new ResizeObserver(draw).observe(canvas);
-    return {open,close,draw,pause,tick,get active(){return dialog.open;}};
+    return {open,close,draw,pause,tick,leaveRoute(){guided=false;},get active(){return dialog.open;}};
   };
 })(window.MV);

@@ -91,7 +91,10 @@
   class SandLedger{
     constructor(lab){
       this.rows=[row(0,lab),row(1,lab)];
-      $('toggle').onclick=()=>this.expand(!!$('rows').hidden);
+      $('toggle').onclick=()=>{
+        this.expand(!!$('rows').hidden);
+        if(!$('rows').hidden)lab.app.routes?.signal('ledger');
+      };
       $('boundary').onclick=()=>lab.update({closed:!lab.study.config.closed});
       $('challenge').onclick=()=>lab.app.challenges.open('sand-loss');
     }
