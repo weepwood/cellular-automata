@@ -104,6 +104,12 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(lab.CA.randomWalk.exact(1,4).home,6n);
   const walk=lab.CA.Challenge.create('walk-return');
   assert.equal(walk.evaluate().answer,2);
+  const invitation=lab.CA.Challenge.serialize({cardId:'walk-return',variantKey:'home',senderGuess:6,followUp:true});
+  const pair=lab.CA.Challenge.read(invitation);
+  assert.equal(pair.followUp,true);
+  assert.equal(lab.CA.Challenge.followUp(pair.cardId,pair.variantKey).evaluate().answer,2);
+  assert.equal(lab.CA.Challenge.followUp('sand-loss').evaluate().answer,0);
+  assert.equal(lab.CA.Challenge.followUp('arrow-turn').evaluate().answer,34);
   const restoredWalk=lab.CA.Study.read(walk.recipe);
   assert.equal(restoredWalk.step,4);
   restoredWalk.study.seek(4);

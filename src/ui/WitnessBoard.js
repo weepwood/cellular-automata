@@ -51,6 +51,10 @@
   }
 
   class WitnessBoard {
+    static draw(canvas,trial){
+      canvas.width=840;canvas.height=380;
+      draw(canvas,trial);
+    }
     constructor(host){
       host.className='witness-board';
       this.goal=node(host,'div','witness-goal');

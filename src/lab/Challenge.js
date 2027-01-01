@@ -82,7 +82,7 @@
           answerText:answer?`第 ${answer} 步（${sec(answer)}）`:'0（12 秒内未分离）',
           summary:answer?`首摆初角差 ${(variant.b-120).toFixed(2)}°，末端间距在第 ${answer} 步（${sec(answer)}）首次超过 0.5 m。`:`两侧初角完全相同，300 步（12 秒）内间距始终为 0。`,
           explain:answer?`确定性双摆对初值敏感：从角度上只差 ${(variant.b-120).toFixed(2)}° 出发，误差被非线性运动逐圈放大，直到两条轨迹彻底分开。`:`A 与 B 的初角差为 0°。确定性模型没有外加随机量，相同起点永远走出相同轨道。`,
-          boundary:'“分离步数”依赖 0.5 m 阈值和积分步长（每步 0.04 s、16 次子步）；本题缩小初角差后分离推迟，其他初态和阈值需重新测量。'
+          boundary:'分离步数取决于 0.5 m 阈值和积分步长（每步 0.04 s、16 次子步）。改变初态或阈值后，需重新测量。'
         };
       }
     };
@@ -314,7 +314,7 @@
         return {answer,sampleStep:at,answerText:answer+' 条',
           summary:'第 '+at+' 步，'+variant.measure+'的路径占 '+answer+'/16，概率为 '+CA.randomWalk.percent(answer/16)+'。',
           explain:variant.explain,
-          boundary:(at===3?'实验台按 8 条三步路径计数。每条再走一步都有左右两种走法，所以卡片上是 16 条，0/8 和 0/16 表示同一概率。':
+          boundary:(at===3?'实验台按 8 条三步路径计数。每条再走一步都有左右两种走法，所以卡片上是 16 条，'+(answer/2)+'/8 和 '+answer+'/16 表示同一概率。':
             '每格是一条完整的四步路径，回看时相同的开头也分别计数。')+
             '回到实验台请核对精确概率，随机抽样的频率会波动。'};
       }
@@ -364,7 +364,7 @@
     {
       id:'life-split',modelId:null,name:'规则分歧',tag:'元胞棋盘 · B/S 规则',unit:'代',
       question:'同一颗种子，哪一代开始走向不同？',
-      prompt:'A 使用生命游戏 B3/S23，B 使用 HighLife B36/S23（若变体注明对照则另算）。初态完全相同，两侧棋盘固定边界。第几代首次出现至少一格不同？',
+      prompt:'A 使用生命游戏 B3/S23。B 按本局设置使用生命游戏或 HighLife（B36/S23）。两侧初态完全相同，棋盘固定边界。猜首次出现至少一格不同的代数。',
       min:0,max:12,step:1,tolerance:1,horizon:12,zeroLabel:'0 = 12 代内不分叉',
       variants:[
         {key:'default',label:'五格斜角种子',ruleA:'B3/S23',ruleB:'B36/S23',summary:'13 × 13 固定边界 · 从上到下 001 / 010 / 111 · A = B3/S23，B = B36/S23'},
@@ -390,7 +390,7 @@
       min:0,max:100,step:1,tolerance:5,horizon:120,zeroLabel:'P × 100 四舍五入后判分。0% 表示 P 小于 0.005',
       variants:[
         {key:'default',label:'种子 42',seed:42,summary:'B 对齐半径 115 · 种子 42 · 76 条鱼，环形起点'},
-        {key:'counter',label:'反例：只把种子换成 33',seed:33,summary:'B 对齐半径仍为 115，只把随机种子从 42 换成 33'},
+        {key:'counter',label:'反例：只把种子换成 33',seed:33,summary:'B 对齐半径 115 · 种子 33 · 76 条鱼，环形起点'},
         {key:'mid',label:'第三枚种子：7 号',seed:7,summary:'B 对齐半径仍为 115，随机种子 7'}
       ]
     },
@@ -481,7 +481,7 @@
         {key:'default',label:'双曲 · 标准三角形',summary:'曲率 −1。沿 A(−1,1) → B(1,1) → C(0,3) → A 逆时针走。',
           explain:'双曲平面上逆时针围住一片区域，箭头会顺时针偏转。转角绝对值与三角形角亏相等。'},
         {key:'reverse',label:'双曲 · 反向走',summary:'同一三角形，改走 A(−1,1) → C(0,3) → B(1,1) → A。',
-          explain:'绕行方向反过来，每条边的平行移动也随之反向。面积不变，净转角变号。'},
+          explain:'沿 A → C → B → A 顺时针走，箭头在每条弧上跟随切线转动。三段累加后，箭头偏向出发方向的逆时针一侧。'},
         {key:'counter',label:'对照 · 欧氏平面',summary:'在欧氏平面沿直线走 A(−1,1) → B(1,1) → C(0,3) → A，顶点和走向与标准三角形相同。',
           explain:'每条直线上的箭都保持原方向，拐角也不旋转。这里曲率为零，围住面积也不会产生净转角。'},
         {key:'square',label:'双曲 · 四边形',summary:'依次经过 A(−1,1)、B(1,1)、C(1,3)、D(−1,3)，再回 A。',
@@ -515,6 +515,122 @@
   ].map(card=>Object.freeze(card));
   const byId=new Map(cards.map(c=>[c.id,c]));
 
+  // 仅用于配对的三组条件。保持旧版 43 个入口及其变体键不变。
+  const companions={
+    'life-split':{...byId.get('life-split').variants.find(v=>v.key==='six'),key:'six-same',
+      label:'六邻居 · 同规则对照',ruleB:'B3/S23',summary:'9 × 9 固定边界 · 上下两组三连格 · A 和 B 都用 B3/S23。'},
+    'eca-difference':ecaVariant('edge31','改动 001 · 第 31 步',88,31),
+    'walk-return':{key:'ever3',label:'前 3 步 · 至少回来一次',event:'ever',at:3,measure:'至今回过家',
+      summary:'仍然数这 16 条四步路径。前三步内至少一次回到 0，之后又离开也算。',
+      explain:'前三步中只有第 2 步可能回家。前两步反向有两种走法，后两步各有两个选择，共 2 × 2 × 2 条。'}
+  };
+
+  // 描述实验输入，不把答案、解释或轨迹放进追问预告。每组必须恰有一个输入不同。
+  const pairs={
+    'life-split':{
+      next:{default:'counter',counter:'default',six:'six-same'},
+      ask:v=>'B 用 '+v.ruleB+'，两侧会在第几代首次出现不同？',
+      inputs:v=>({'初态':v.six?'9 × 9 上下两组三连格':'13 × 13 五格斜角','边界':'固定','规则 A':v.ruleA,'规则 B':v.ruleB}),
+      lesson:'同一起点使用相同规则会逐格一致。换成 HighLife 后，还要等六邻出生条件出现才能分叉。'
+    },
+    'pendulum-split':{
+      next:{default:'closer',closer:'default',counter:'default'},
+      ask:v=>'B 从 '+v.b+'° 出发，两只摆的末端间距第几步首次超过 0.5 m？',
+      inputs:v=>({'A 初角':'120°','次摆':'−10°','距离阈值':'0.5 m','B 初角':v.b+'°'}),
+      lesson:v=>v.key==='counter'?'相同初角产生同一条轨迹。只改变一侧的初角，运动中的微差就可能逐渐放大。':
+        '把初角差从 0.1° 缩小到 0.01°，这组双摆的分离时间推迟了，却没有变成原来的十倍。'
+    },
+    'fish-order':{
+      next:{default:'counter',counter:'default',mid:'counter'},
+      ask:v=>'换成种子 '+v.seed+'，第 120 步 B 侧同向度 P 约为百分之几？',
+      inputs:v=>({'队列':'76 条鱼环形出发','B 半径':'115','取样':'第 120 步的 P','种子':v.seed}),
+      lesson:'对齐半径相同，环形队列也能走向不同的秩序。对照 P 和 M，不能凭一次高分断定每次都同向。'
+    },
+    'lorenz-threshold':{
+      next:{default:'counter',counter:'default',west:'default'},
+      ask:v=>'ρ = '+v.b+'，从近原点出发，两轨间距第几步首次超过 1？',
+      inputs:v=>({'初始微差':'0.0001','距离阈值':'1','起点':v.start==='west'?'左翼':'近原点','ρ':v.b}),
+      lesson:v=>v.key==='west'?'ρ 和微差都相同，换一个出发位置就改变了暂态，越过阈值的时间也随之改变。':
+        '起点和微差相同，改变 ρ 就可能让两条近邻轨道在整个观察期内都没有越线。'
+    },
+    'eca-difference':{
+      next:{default:'counter',counter:'default',edge:'default',earlier:'edge31'},
+      ask:v=>'只翻转 '+v.pattern+' 的输出，第 '+v.at+' 步这一行有多少格不同？',
+      inputs:v=>({'起点':'257 格中央单点','规则 A':'90','取样':'第 '+v.at+' 步','B 翻转的邻域':v.pattern}),
+      lesson:'同样只翻一位，有些邻域从未出现，有些改动会扩散，有些差异还会消失。只看这一行不能断定两条规则等价。'
+    },
+    'eca-witness':{
+      next:{default:'later',later:'default',gap:'default',single:'default',empty:'default'},
+      ask:v=>'要让规则 '+v.a+' 与 '+v.b+' 在'+(v.limit===1?'首步':' 8 步内')+'分开，种子最少要点亮几格？',
+      inputs:v=>({'棋盘':'九格固定零边界','规则 A':v.a,'规则 B':v.b,'时限':v.limit===1?'首步':'8 步内'}),
+      lesson:v=>v.b===218?'首步取决于种子能直接摆出什么邻域。允许等待时，后续演化也能凑出目标邻域。':
+        '同样要求首步出现差异，最少亮格数取决于被翻转的三格邻域中有几个 1。'
+    },
+    'sand-loss':{
+      next:{default:'counter',counter:'default',inward:'default',closer:'default'},
+      ask:v=>'换成这组条件，'+(v.closed?'封闭':'开放')+'场地前 8 步累计流失多少粒沙？',
+      inputs:v=>({'堆沙':'24,000 粒','观察':'前 8 步','落点':'右移 '+v.b+' 格','边界':v.closed?'封闭':'开放'}),
+      lesson:v=>v.b===42?'封闭边界把向外分出的沙留在原格。沙仍然在移动，累计流失却能保持为零。':
+        '边界保持开放，落点到边缘的距离改变了沙粒到达边缘的时间。短期零流失也可能发生在开放场地。'
+    },
+    'brain-wave':{
+      next:{default:'counter',counter:'default',glider:'default',one:'default'},
+      ask:v=>'从竖排'+(v.start==='triple'?'三格':'双格')+'出发，第 8 步还有多少个开格？',
+      inputs:v=>({'边界':'环绕','取样':'第 8 步','出生开邻数':v.b,'初态':({wave:'竖排双格',triple:'竖排三格',glider:'双格加两格濒死'})[v.start]}),
+      lesson:'出生要求邻居数恰好相符。初态多一格、遇到不应期或改变出生条件，都可能改变波前。'
+    },
+    'fire-sync':{
+      next:{default:'strong',strong:'default',counter:'coupled',coupled:'counter'},
+      ask:v=>'脉冲强度改为 '+v.b.toFixed(2)+'，集中度第几步首次达到 0.90？',
+      inputs:v=>({'种子':'42','初相位':v.start==='apart'?'随机':'反相双峰','阈值':'0.90','脉冲强度':v.b.toFixed(2)}),
+      lesson:'相同初相位下，脉冲会改变追赶速度。判分取原始集中度第一次达到 0.90 的步数，未达标的 0 不代表第 0 步同步。'
+    },
+    'arrow-turn':{
+      next:{default:'reverse',reverse:'default',counter:'default',square:'default',high:'default',back:'default'},
+      ask:v=>'沿 '+(v.key==='reverse'?'A → C → B → A':'A → B → C → A')+' 走，箭头的带符号转角是多少度？',
+      inputs:v=>{
+        const p=window.MV.transport.preset(v.key);
+        return {'初始箭头':'朝右','平面':p.flat?'欧氏':'双曲','路径':({triangle:'三角形',square:'四边形',back:'原路折返'})[p.shape],
+          '起点高度':p.height,'走向':p.reverse?'反向':'正向'};
+      },
+      lesson:v=>v.key==='default'||v.key==='reverse'?'同一闭路反走，围住的面积不变，带符号转角恰好变号。':
+        v.key==='counter'?'顶点坐标和走向相同，曲率改变了平行移动。欧氏平面上绕一圈净转角为零。':
+        '双曲平面上的净转角取决于有向面积。改变路径或高度会改变面积，原路折返不围住面积。'
+    },
+    'walk-return':{
+      next:{default:'home',home:'default',ever:'home',counter:'ever3'},
+      ask:v=>'走到第 '+v.at+' 步，16 条路径中有多少条满足「'+v.measure+'」？',
+      inputs:v=>({'路径':'一维公平四步的 16 条','取样':'第 '+v.at+' 步','统计问题':v.measure}),
+      lesson:v=>v.at===3?'奇数步不能回到原点。第 2 步回家、第 3 步又离开的路径，仍符合「至今回过家」。':
+        v.event==='ever'?'第 4 步在原点的路径都回过家。另有一些路径第 2 步回来，后来又离开了。':
+        '第 4 步在原点的路径里，有些第 2 步就回过家。只数首次回家时，要去掉这些重复返回的路径。'
+    }
+  };
+
+  function pair(cardId,key){
+    const card=byId.get(cardId);
+    const source=card?.variants.find(v=>v.key===key);
+    if(!source)throw Error('未知挑战卡或变体。');
+    const spec=pairs[cardId],next=spec.next[key];
+    const target=card.variants.find(v=>v.key===next)??companions[cardId];
+    check(target&&target.key===next);
+    const a=spec.inputs(source),b=spec.inputs(target);
+    const fields=Object.keys(a),diff=fields.filter(k=>a[k]!==b[k]);
+    check(diff.length===1);
+    const variable=diff[0];
+    const fixed=fields.filter(k=>k!==variable).map(k=>k+' '+a[k]).join(' · ');
+    const change=variable+' '+a[variable]+' → '+b[variable];
+    return {card,source,target,preview:{variable,fixed,change},ask:spec.ask,lesson:spec.lesson};
+  }
+
+  const followUpPlan=(id,key='default')=>pair(id,key).preview;
+  function followUp(id,key='default'){
+    const {card,source,target,ask,lesson}=pair(id,key);
+    const session=buildSession(card,target,()=>typeof lesson==='function'?lesson(source):lesson);
+    session.question=ask(target);
+    return session;
+  }
+
   const sessions={
     'life-split':lifeSession,'pendulum-split':pendulumSession,'fish-order':fishSession,
     'lorenz-threshold':lorenzSession,'eca-difference':ecaSession,'eca-witness':witnessSession,
@@ -527,35 +643,48 @@
     if(!card)throw Error('未知挑战卡。');
     const variant=card.variants.find(v=>v.key===(variantKey||'default'));
     if(!variant)throw Error('该挑战卡没有这个变体。');
+    return buildSession(card,variant);
+  }
+  function buildSession(card,variant,review){
     const session=sessions[card.id](card,variant);
     const evaluate=session.evaluate.bind(session);
     let cache=null;
-    session.evaluate=()=>cache||(cache=evaluate());
+    session.evaluate=()=>{
+      if(!cache){
+        cache=evaluate();
+        if(review)cache.lesson=review();
+      }
+      return cache;
+    };
     return session;
   }
 
-  function serialize({cardId,variantKey='default',senderGuess=null,note=''}) {
+  function serialize({cardId,variantKey='default',senderGuess=null,note='',followUp}) {
     const card=byId.get(cardId);
     if(!card)throw Error('未知挑战卡。');
     if(!card.variants.some(v=>v.key===variantKey))throw Error('未知挑战变体。');
     if(senderGuess!==null&&!validGuess(card,senderGuess))throw Error('预测值超出允许范围或步长不正确。');
     if(typeof note!=='string'||note.length>MAX_NOTE)throw Error(`附言请控制在 ${MAX_NOTE} 字以内。`);
-    return JSON.stringify({format:FORMAT,version:VERSION,card:cardId,variant:variantKey,guess:senderGuess,note},null,2);
+    check(followUp===undefined||typeof followUp==='boolean');
+    return JSON.stringify({format:FORMAT,version:VERSION,card:cardId,variant:variantKey,guess:senderGuess,note,followUp},null,2);
   }
 
   function read(text) {
     if(typeof text!=='string'||!text.trim()||text.length>MAX_TEXT)throw Error('挑战 JSON 文本不能为空，最多 '+MAX_TEXT+' 个字符。');
     let f;
     try{f=JSON.parse(text);}catch{throw Error('JSON 无法解析，已保留当前挑战。');}
-    check(f&&typeof f==='object'&&!Array.isArray(f)&&Object.keys(f).length===keys.length&&
-      keys.every(k=>Object.hasOwn(f,k)));
+    check(f&&typeof f==='object'&&!Array.isArray(f)&&keys.every(k=>Object.hasOwn(f,k)));
+    const paired=Object.hasOwn(f,'followUp');
+    check(Object.keys(f).length===keys.length+Number(paired)&&(!paired||typeof f.followUp==='boolean'));
     check(f.format===FORMAT&&f.version===VERSION);
     const card=byId.get(f.card);
     check(card&&card.variants.some(v=>v.key===f.variant));
     if(f.guess!==null)check(validGuess(card,f.guess));
     check(typeof f.note==='string'&&f.note.length<=MAX_NOTE);
-    return {cardId:f.card,variantKey:f.variant,senderGuess:f.guess,note:f.note};
+    const data={cardId:f.card,variantKey:f.variant,senderGuess:f.guess,note:f.note};
+    if(paired)data.followUp=f.followUp;
+    return data;
   }
 
-  CA.Challenge={cards,create,serialize,read,validGuess};
+  CA.Challenge={cards,create,followUpPlan,followUp,serialize,read,validGuess};
 })(window.CA=window.CA||{});

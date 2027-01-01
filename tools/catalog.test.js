@@ -154,6 +154,8 @@ test('直达搜索包含每个实验、展馆、挑战与四个工具，不改�
     assert.equal(all.filter(e=>e.type===type).length,n);
   for(const item of all)assert.equal(catalog.search(all,item.name)[0].id,item.id,item.name);
   const cards=all.filter(i=>i.type==='challenge');
+  assert.deepEqual(catalog.search(all,'追问').map(i=>i.id),cards.map(i=>i.id));
+  assert.deepEqual(catalog.search(all,'再问一步 随机游走').map(i=>i.id),['c:walk-return']);
   for(const [i,item] of cards.entries()){
     const card=CA.Challenge.cards[i];
     assert.equal(item.id,'c:'+card.id);

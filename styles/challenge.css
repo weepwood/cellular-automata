@@ -83,3 +83,52 @@
   #challenge-window:has(.arrow-diagram) #challenge-clock { min-width:110px }
   #challenge-window:has(.arrow-diagram) .challenge-actions-row { gap:8px }
 }
+
+/* 两次独立预测，第二次揭晓后才显示并列读数与同步时间轴。 */
+#challenge-window { --round-color:var(--side-a) }
+#challenge-window[data-round=second] { --round-color:var(--side-b) }
+#challenge-window .challenge-stage-head { flex-wrap:wrap; gap:6px 12px }
+#challenge-round, #challenge-phase { color:var(--round-color); font-size:13px; font-weight:650 }
+#challenge-round { border:1px solid currentColor; border-radius:6px; padding:4px 8px }
+#challenge-window #challenge-tag { margin-right:auto }
+.challenge-progress { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-bottom:10px }
+#challenge-completion { color:var(--muted); font-size:12px }
+#challenge-window :is(#challenge-reset,#challenge-keyframes) {
+  padding:5px 10px; min-height:40px; white-space:normal; font-size:13px
+}
+#challenge-reset { margin-left:auto }
+#challenge-window #challenge-variant:disabled { opacity:1; color:var(--side-b); -webkit-text-fill-color:var(--side-b) }
+#challenge-follow-box, #challenge-comparison {
+  padding:14px; margin:0 0 14px; border-radius:10px; border:1px solid var(--keyline);
+  background:var(--chrome); color:var(--paper-white); font-size:13px; line-height:1.6
+}
+#challenge-follow-box p {
+  display:grid; grid-template-columns:4.5em minmax(0,1fr); gap:6px; margin:0; color:var(--secondary)
+}
+#challenge-follow-box p+p { margin-top:6px; color:var(--side-b) }
+#challenge-window #challenge-follow { width:100%; min-height:44px; margin-top:12px; font-size:15px }
+#challenge-comparison h3 { margin:0 0 10px; font-size:16px }
+.challenge-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.challenge-pair>div {
+  background:var(--card); border-top:2px solid currentColor; border-radius:7px;
+  color:var(--side-a); padding:8px; overflow-wrap:anywhere
+}
+.challenge-pair>div+div { color:var(--side-b) }
+.challenge-pair span { display:block; color:var(--secondary); font-size:12px }
+.challenge-pair b+span { min-height:3.2em }
+.challenge-pair canvas { display:block; margin:6px 0; width:100%; height:auto; border-radius:4px }
+.challenge-pair strong { display:block; font-size:14px; line-height:1.5; font-variant-numeric:tabular-nums }
+#challenge-pair-controls { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; margin-top:10px }
+#challenge-pair-clock { margin:0; flex:1 1 120px; min-width:0; height:40px; accent-color:var(--jade) }
+#challenge-pair-time, #challenge-relay-note { color:var(--secondary); margin:6px 0 10px; font-size:12px; line-height:1.6 }
+#challenge-lesson { margin:8px 0 0 }
+@media (max-width:540px) {
+  #challenge-comparison, #challenge-follow-box { padding:10px }
+  #challenge-window #challenge-round { padding:3px 6px }
+  #challenge-window #challenge-tag { font-size:12px }
+  #challenge-window .challenge-progress { gap:4px 8px }
+}
+@media (max-width:360px) {
+  .challenge-pair { grid-template-columns:minmax(0,1fr) }
+  .challenge-pair b+span { min-height:0 }
+}
