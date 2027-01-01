@@ -51,7 +51,7 @@
     const rank=item=>explorePriority.indexOf(item.id)+1||100;
     const gallery=lab.concat(halls).sort((a,b)=>rank(a)-rank(b));
     const challenges=cards.map(c=>({id:'c:'+c.id,type:'challenge',group:'挑战卡',name:c.name,
-      text:c.question,tags:['先猜后看',c.tag,models.get(c.modelId)?.name,exploreTags['c:'+c.id]].join(' ')}));
+      text:c.question,tags:['先猜后看 追问 再问一步',c.tag,models.get(c.modelId)?.name,exploreTags['c:'+c.id]].join(' ')}));
     return {gallery,all:gallery.concat(challenges,tools.map(t=>({...t,type:'tool',group:'工具'})))};
   }
   const searchKey=text=>text.normalize('NFKC').toLowerCase().replace(/[‐‑‒–—−]/g,'-')

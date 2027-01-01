@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.32.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.33.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -496,7 +496,7 @@
     </div>
     <div class="challenge-body">
       <section class="challenge-stage">
-        <div class="challenge-stage-head"><span id="challenge-tag"></span><strong id="challenge-step-label">初态预览 · 第 0 步</strong></div>
+        <div class="challenge-stage-head"><span id="challenge-round"></span><span id="challenge-tag"></span><strong id="challenge-step-label">初态预览 · 第 0 步</strong></div>
         <canvas id="challenge-canvas" width="960" height="600" role="img" aria-label="挑战演示画面"></canvas>
         <div id="challenge-witness" hidden></div>
         <div class="challenge-transport" id="challenge-transport">
@@ -509,10 +509,16 @@
           <button id="challenge-listen" type="button" hidden>听初态</button>
           <button id="challenge-counter" type="button">换一组变体</button>
           <button id="challenge-open-model" type="button">在实验台打开对应模型 ↗</button>
+          <button id="challenge-jump" type="button" hidden>查看追问 ↓</button>
           <span id="challenge-transport-note">盲测时只展示初态，锁定预测后才会播放揭晓。</span>
         </div>
       </section>
       <aside class="challenge-panel">
+        <div class="challenge-progress">
+          <strong id="challenge-phase" role="status"></strong>
+          <span id="challenge-completion"></span>
+          <button type="button" id="challenge-reset" hidden>重做本组</button>
+        </div>
         <h2 id="challenge-heading" tabindex="-1"></h2>
         <p id="challenge-question" class="challenge-question"></p>
         <p id="challenge-prompt"></p>
@@ -523,6 +529,19 @@
           <p id="challenge-sender-box" class="challenge-sender" hidden></p>
           <p id="challenge-sender-note" class="challenge-sender-note" hidden></p>
         </div>
+        <section id="challenge-result" hidden>
+          <h3 id="challenge-verdict"></h3>
+          <p id="challenge-score"></p>
+          <p id="challenge-summary"></p>
+          <p id="challenge-explain"></p>
+          <p id="challenge-boundary" class="challenge-boundary"></p>
+          <div id="challenge-live-metric"></div>
+        </section>
+        <section id="challenge-follow-box" aria-label="两问条件对照" hidden>
+          <p><b>保持不变</b><span id="challenge-fixed"></span></p>
+          <p><b>只改变</b><span id="challenge-change"></span></p>
+          <button type="button" id="challenge-follow" class="accent" hidden>再问一步 · 先猜再看</button>
+        </section>
         <form id="challenge-predict-form">
           <label for="challenge-guess">你的预测（<span id="challenge-unit"></span>）</label>
           <div id="challenge-direction" role="group" aria-label="预测转角方向" hidden>
@@ -532,22 +551,38 @@
           </div>
           <div class="challenge-guess-row">
             <input id="challenge-guess" type="range" min="0" max="12" value="6" step="1" aria-label="预测滑块">
-            <input id="challenge-guess-number" type="number" min="0" max="12" value="6" step="1" aria-label="预测数值">
+            <input id="challenge-guess-number" type="number" min="0" max="12" value="6" step="1" aria-label="预测数值" required>
           </div>
           <small id="challenge-zero-label"></small>
           <button id="challenge-lock" type="submit" class="accent">锁定预测并揭晓</button>
         </form>
         <div id="challenge-blind" class="challenge-blind">关键结果已遮住。先根据条件和直觉提交预测，锁定后画面会自动重播到关键时刻，再把你的判断和实测放在一起。</div>
-        <section id="challenge-result" hidden>
-          <h3 id="challenge-verdict"></h3>
-          <p id="challenge-score"></p>
-          <p id="challenge-summary"></p>
-          <p id="challenge-explain"></p>
-          <p id="challenge-boundary" class="challenge-boundary"></p>
-          <div id="challenge-live-metric"></div>
+        <section id="challenge-comparison" aria-labelledby="challenge-compare-title" hidden>
+          <h3 id="challenge-compare-title" tabindex="-1">两问并排回看</h3>
+          <div class="challenge-pair">
+            <div>
+              <b>第一问</b><span id="challenge-first-label"></span>
+              <canvas id="challenge-first-frame" width="960" height="600" role="img"></canvas>
+              <span id="challenge-first-reading"></span>
+              <strong id="challenge-first-answer"></strong><span id="challenge-first-score"></span>
+            </div>
+            <div>
+              <b>追问</b><span id="challenge-second-label"></span>
+              <canvas id="challenge-second-frame" width="960" height="600" role="img"></canvas>
+              <span id="challenge-second-reading"></span>
+              <strong id="challenge-second-answer"></strong><span id="challenge-second-score"></span>
+            </div>
+          </div>
+          <div id="challenge-pair-controls">
+            <input id="challenge-pair-clock" type="range" min="0" step="1" aria-label="两问同步回看">
+            <button id="challenge-keyframes" type="button">各自关键帧</button>
+          </div>
+          <p id="challenge-pair-time"></p>
+          <p id="challenge-lesson"></p>
         </section>
         <div class="challenge-relay">
           <h3>寄给下一位</h3>
+          <p id="challenge-relay-note" hidden>这组接力从第一问开始，只附第一问的预测。追问由对方独立作答。</p>
           <label for="challenge-note">给对方的一句话（可留空，最多 120 字）</label>
           <input id="challenge-note" type="text" maxlength="120" placeholder="例如：我把初角差缩小了十倍，你猜多久分开？">
           <div class="row">

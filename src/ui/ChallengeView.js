@@ -11,6 +11,27 @@
     const tabs=[],tabBox=$('challenge-tabs');
     let cardId=CA.Challenge.cards[0].id,session=null,locked=false,guess=null,paused=false;
     let senderGuess=null,senderNote='',raf=null,token=0,pendingImport=null;
+    // 只在进入追问后保留第一问的已提交现场。接力和本机完成标记均不包含推演结果。
+    let first=null,invitation=false,comparisonStep=null;
+    const source=()=>first?.session||session;
+    const revealed=()=>locked&&(!isWitness()||!!witnessResult);
+    const finished=()=>!!first&&revealed();
+    const canOpenModel=()=>revealed()||(!first&&!isWitness()&&cardId!=='arrow-turn'&&!session.recipe);
+    const temporary=new Map();
+    const progressKey=()=>'oc-follow-up:v1:'+cardId+'/'+source().variant.key;
+    function completed(){
+      const key=progressKey();
+      if(temporary.has(key))return temporary.get(key);
+      try{return localStorage.getItem(key)==='1';}catch{return false;}
+    }
+    function markComplete(done){
+      const key=progressKey();
+      try{
+        if(done)localStorage.setItem(key,'1');
+        else localStorage.removeItem(key);
+        temporary.delete(key);
+      }catch{temporary.set(key,done);}
+    }
     const reader=CA.fileIO.reader(65536,'挑战文件超过 64 KiB，已拒绝读取。');
     const board=new CA.WitnessBoard($('challenge-witness'));
     const isWitness=()=>cardId==='eca-witness';
@@ -63,8 +84,9 @@
     function rebuildVariants(){
       const select=$('challenge-variant');
       select.replaceChildren();
-      for(const v of session.card.variants)select.add(new Option(v.label,v.key));
+      for(const v of first?[session.variant]:session.card.variants)select.add(new Option(v.label,v.key));
       select.value=session.variant.key;
+      select.disabled=!!first;
     }
 
     function defaultGuess(card){
@@ -72,28 +94,54 @@
     }
 
     function selectCard(id,variantKey,incoming=null){
-      stop();
       const card=CA.Challenge.cards.find(c=>c.id===id);
       if(!card)return;
-      cardId=card.id;
-      session=CA.Challenge.create(cardId,variantKey);
-      locked=false;guess=null;witnessResult=null;
+      first=null;invitation=!!incoming?.followUp;
       senderGuess=incoming?incoming.senderGuess:null;
       senderNote=incoming?incoming.note:'';
+      $('challenge-note').value='';
+      startRound(CA.Challenge.create(id,variantKey));
+    }
+
+    function startRound(next){
+      stop();
+      if(session&&isWitness()&&board.task)board.start(board.task,null);
+      cardId=next.id;session=next;
+      locked=false;guess=null;witnessResult=null;comparisonStep=null;
       resetImport();
+      const card=session.card;
       const g=defaultGuess(card);
       $('challenge-guess').min=card.min;$('challenge-guess').max=card.max;$('challenge-guess').step=card.step;
       $('challenge-guess').value=g;
       $('challenge-guess-number').min=card.min;$('challenge-guess-number').max=card.max;$('challenge-guess-number').step=card.step;
-      $('challenge-guess-number').value=g;
-      $('challenge-note').value='';
+      $('challenge-guess-number').value=first?'':g;
+      $('challenge-guess-number').placeholder=first?'再猜一次':'';
+      $('challenge-guess-number').setAttribute('aria-label',first?'追问预测数值':'预测数值');
+      $('challenge-guess-number').setAttribute('aria-describedby',first?'challenge-question challenge-change challenge-zero-label':'challenge-zero-label');
       setText('challenge-status','');
       sync();
     }
 
+    function beginFollowUp(){
+      if(first||!revealed())return;
+      const next=CA.Challenge.followUp(cardId,session.variant.key);
+      first={session,guess,trial:witnessResult?.trial};
+      startRound(next);
+      focusPrediction();
+    }
+
+    function focusPrediction(){
+      // 窄屏先读条件，避免直接唤起软键盘。桌面可在新数值框接着输入。
+      const focus=window.innerWidth<=980||window.innerHeight<620?$('challenge-heading'):$('challenge-guess-number');
+      focus.focus({preventScroll:true});
+      $('challenge-phase').scrollIntoView?.({block:'start'});
+      focus.scrollIntoView?.({block:'nearest'});
+    }
+
     function syncJSON(){
       $('challenge-json').value=CA.Challenge.serialize({
-        cardId,variantKey:session.variant.key,senderGuess:locked?guess:null,note:noteValue()
+        cardId,variantKey:source().variant.key,senderGuess:first?first.guess:locked?guess:null,
+        note:noteValue(),followUp:first||invitation?true:undefined
       });
     }
 
@@ -110,7 +158,7 @@
       for(const [id,b] of tabs)b.setAttribute('aria-pressed',String(id===cardId));
       setText('challenge-heading',card.name);
       setText('challenge-tag',card.tag);
-      setText('challenge-question',card.question);
+      setText('challenge-question',session.question??card.question);
       setText('challenge-prompt',card.prompt);
       setText('challenge-variant-summary',session.variant.summary);
       setText('challenge-unit',card.unit);
@@ -126,32 +174,30 @@
       setHidden($('challenge-transport'),construct);
       setHidden(listen,cardId!=='fire-sync');
       if(cardId==='fire-sync')player.onChange();
-      setHidden($('challenge-open-model'),(construct||arrow||!!session.recipe)&&!locked);
-      setText('challenge-lock',construct?'锁定预测并动手构造':'锁定预测并揭晓');
+      setHidden($('challenge-open-model'),!canOpenModel());
+      setText('challenge-lock',first?(construct?'锁定追问并重新构造':'锁定追问并揭晓'):construct?'锁定预测并动手构造':'锁定预测并揭晓');
       setText('challenge-blind',construct?'答案已遮住。锁定后在九格棋盘上点选种子，找到最小证人或摆出演示解后再核对预测。':blindText);
       setText('challenge-transport-note',construct?'':transportNote);
       const reproduce=locked&&cardId==='eca-difference';
       const replay=locked&&session.recipe;
       setText('challenge-open-model',arrow?'在双曲城市复现这条路径 ↗':replay?`替换${CA.models.get(card.modelId).name}并复现第 ${session.revealStep()} 步 ↗`:construct?'带着种子自由实验 ↗':reproduce?`替换 B 并复现第 ${session.variant.at} 步 ↗`:'在实验台打开对应模型 ↗');
-      const cv=session.card.variants,vi=cv.findIndex(v=>v.key===session.variant.key);
-      $('challenge-counter').textContent='换一组：'+cv[(vi+1)%cv.length].label;
+      const cv=session.card.variants,vi=cv.findIndex(v=>v.key===source().variant.key);
+      $('challenge-counter').textContent=(first?'换一组，从第一问开始 · ':'换一组：')+cv[(vi+1)%cv.length].label;
       $('challenge-replay').disabled=!locked||construct;
       updateReplay();
       setHidden($('challenge-predict-form'),locked);
       setHidden($('challenge-blind'),locked);
-      const revealed=locked&&(!construct||witnessResult);
-      setHidden($('challenge-result'),!revealed);
+      setHidden($('challenge-result'),!revealed());
       $('challenge-guess').disabled=locked;
       $('challenge-guess-number').disabled=locked;
       $('challenge-lock').disabled=locked;
 
       const sb=$('challenge-sender-box'),sn=$('challenge-sender-note');
-      if(senderGuess!==null){sb.textContent=`对方猜了 ${senderGuess} ${card.unit}。那是他的判断，请写下你自己的预测。`;setHidden(sb,false);}
-      else setHidden(sb,true);
-      if(senderNote){sn.textContent='对方留言：“'+senderNote+'”';setHidden(sn,false);}
-      else setHidden(sn,true);
+      sb.textContent=!first&&senderGuess!==null?`对方猜了 ${senderGuess} ${card.unit}。那是他的判断，请写下你自己的预测。`:'';
+      sn.textContent=!first&&senderNote?'对方留言：“'+senderNote+'”':'';
+      sb.hidden=!sb.textContent;sn.hidden=!sn.textContent;
 
-      if(revealed){
+      if(revealed()){
         const r=session.score(guess),ev=session.evaluate();
         setText('challenge-verdict',r.verdict);
         setText('challenge-score',r.text);
@@ -159,11 +205,78 @@
         setText('challenge-explain',ev.explain);
         setText('challenge-boundary','边界提醒：'+ev.boundary);
       }else for(const id of ['verdict','score','summary','explain','boundary'])setText('challenge-'+id,'');
+      syncPair();
       syncJSON();
       syncProgress();
     }
 
-    function liveMetricText(){
+    function syncPair(){
+      const ready=revealed(),done=finished(),stored=completed(),local=temporary.has(progressKey());
+      const phase=first?'追问':'第一问';
+      dialog.dataset.round=first?'second':'first';
+      setText('challenge-round',phase+' · '+(first?'2/2':'1/2'));
+      setText('challenge-phase',phase+' · '+(done?'两问已揭晓':ready?'已揭晓':locked?'请构造':'独立预测'));
+      setText('challenge-completion',stored?(local?'本页已完成 · 存储不可用':'本机已完成本组'):
+        local?'仅本页重置 · 存储不可用':invitation?'两问接力':'');
+      $('challenge-reset').hidden=!(stored||first||locked);
+      $('challenge-reset').title='清除本组完成标记，从原来的第一问重新开始';
+      $('challenge-relay-note').hidden=!first;
+      const plan=first||ready?CA.Challenge.followUpPlan(cardId,source().variant.key):null;
+      $('challenge-follow-box').hidden=!plan;
+      setText('challenge-fixed',plan?.fixed||'');
+      setText('challenge-change',plan?.change||'');
+      $('challenge-follow').hidden=$('challenge-follow').disabled=!!first||!ready;
+      setText('challenge-jump',done?'两问对照 ↓':'查看追问 ↓').hidden=!ready;
+      $('challenge-comparison').hidden=!done;
+      $('challenge-pair-controls').hidden=!done||isWitness();
+      $('challenge-pair-clock').disabled=$('challenge-keyframes').disabled=!done||isWitness();
+      setText('challenge-lesson',done?session.evaluate().lesson:'');
+      if(!done){
+        // 返回盲猜时清空前一局的文本、无障碍读数和画布。
+        for(const side of ['first','second']){
+          for(const field of ['label','score','answer','reading'])setText('challenge-'+side+'-'+field,'');
+          const frame=$('challenge-'+side+'-frame');
+          frame.removeAttribute('aria-label');
+          frame.getContext('2d').clearRect(0,0,frame.width,frame.height);
+        }
+        setText('challenge-pair-time','');
+        $('challenge-pair-clock').value=0;
+        paintRange($('challenge-pair-clock'));
+        $('challenge-pair-clock').removeAttribute('aria-valuetext');
+        return;
+      }
+      showComparison(comparisonStep);
+    }
+
+    function showComparison(step){
+      if(!finished())return;
+      comparisonStep=step;
+      const clock=$('challenge-pair-clock'),unit=cardId==='life-split'?'代':'步';
+      const times=[];
+      for(const [side,round] of [['first',first],['second',{session,guess,trial:witnessResult?.trial}]]){
+        const s=round.session,score=s.score(round.guess);
+        const prefix='challenge-'+side+'-',frame=$(prefix+'frame');
+        const t=step??round.trial?.first.t??s.revealStep();
+        const scene={...s,t};
+        const reading=round.trial?'种子 '+round.trial.seed:liveMetricText(scene);
+        times.push(t);
+        setText(prefix+'label',s.variant.label);
+        setText(prefix+'answer',s.evaluate().answerText);
+        setText(prefix+'reading',reading);
+        setText(prefix+'score','预测 '+round.guess+' '+s.card.unit+' · '+score.verdict);
+        frame.setAttribute('aria-label',s.variant.label+' · '+reading);
+        if(round.trial)CA.WitnessBoard.draw(frame,round.trial);
+        else draw(scene,frame);
+      }
+      clock.max=session.horizon;
+      clock.value=step??times[1];paintRange(clock);
+      const label=step==null?(isWitness()?'首差':'关键帧')+' · 第一问第 '+times[0]+' '+unit+'，追问第 '+times[1]+' '+unit:
+        '同步回看 · 第 '+step+' '+unit+'，判分仍取各自的关键帧。';
+      setText('challenge-pair-time',label);
+      clock.setAttribute('aria-valuetext',label);
+    }
+
+    function liveMetricText(session){
       const t=session.t,f=session.frame(t);
       if(session.id==='walk-return')return '第 '+t+' 步 · '+session.variant.measure+' '+f.count+' / 16 条';
       if(session.id==='arrow-turn')return (t===session.horizon?'回到 A · 闭路转角':'第 '+(f.index+1)+' 段 · 当前偏转')+' '+window.MV.transport.angleText(f.angle,true);
@@ -203,7 +316,7 @@
         if(!locked)draw();
         return;
       }
-      const reading=locked?liveMetricText():'';
+      const reading=locked?liveMetricText(session):'';
       setText('challenge-live-metric',reading);
       const distribution=cardId==='fire-sync'?' · '+CA.fireChart.describe(session.frame(t).bins):'';
       canvas.setAttribute('aria-label',(reading||'挑战初态 · '+session.variant.summary)+distribution);
@@ -223,18 +336,20 @@
       if(g===null){
         setText('challenge-status','请输入允许范围内的预测数值，注意步长间隔。');
         $('challenge-guess-number').focus();
+        $('challenge-guess-number').reportValidity?.();
         return;
       }
       guess=g;locked=true;session.seek(0);
       if(isWitness()){
         setText('challenge-status','预测已锁定。请点选种子，或逐级查看提示。');
         board.start(session.task,null,(trial,demo)=>{
-          witnessResult={text:'首次达成记录 · '+(demo?'演示种子':'你的最小证人')+' '+trial.seed+' · 第 '+trial.first.t+' 步分歧'};
+          witnessResult={trial,text:'首次达成记录 · '+(demo?'演示种子':'你的最小证人')+' '+trial.seed+' · 第 '+trial.first.t+' 步分歧'};
           session.seek(trial.first.t);
+          if(first)markComplete(true);
           sync();
           setText('challenge-status','已验证最小证人，预测与实测见判分区。');
         });
-      }
+      }else if(first)markComplete(true);
       sync();
       // 先回到舞台，再由原生焦点滚动保证矮屏仍能看见操作目标。
       if(window.innerWidth<=980)dialog.querySelector('.challenge-body').scrollTop=0;
@@ -336,7 +451,7 @@
         const card=CA.Challenge.cards.find(c=>c.id===data.cardId);
         const variant=card.variants.find(v=>v.key===data.variantKey);
         pendingImport=data;
-        setText('challenge-pending-text',`准备打开「${card.name} · ${variant.label}」${data.senderGuess!==null?`，对方预测 ${data.senderGuess} ${card.unit}`:''}。确认前不会替换当前挑战。`);
+        setText('challenge-pending-text',`准备打开「${card.name} · ${variant.label}」${data.followUp?'两问接力，从第一问开始':''}${data.senderGuess!==null?`，对方预测 ${data.senderGuess} ${card.unit}`:''}。确认前不会替换当前挑战。`);
         setHidden($('challenge-import-preview'),false);
         setText('challenge-status','已解析挑战文件，等待确认。');
         $('challenge-import-preview').scrollIntoView?.({block:'nearest'});
@@ -367,6 +482,21 @@
 
     // 控件接线
     $('lab-challenge').onclick=()=>open();
+    $('challenge-follow').onclick=beginFollowUp;
+    $('challenge-jump').onclick=()=>{
+      if(!revealed())return;
+      const target=finished()?'challenge-comparison':'challenge-follow-box';
+      $(finished()?'challenge-compare-title':'challenge-follow').focus({preventScroll:true});
+      $(target).scrollIntoView({block:'nearest'});
+    };
+    $('challenge-reset').onclick=()=>{
+      const key=source().variant.key;
+      markComplete(false);
+      selectCard(cardId,key);
+      focusPrediction();
+    };
+    $('challenge-pair-clock').oninput=()=>showComparison(Number($('challenge-pair-clock').value));
+    $('challenge-keyframes').onclick=()=>showComparison(null);
     $('challenge-close').onclick=close;
     dialog.oncancel=e=>{
       e.preventDefault();
@@ -392,14 +522,14 @@
     $('challenge-step-btn').onclick=()=>seek(session.t+1);
     $('challenge-replay').onclick=()=>raf!==null?pause():play();
     $('challenge-counter').onclick=()=>{
-      const vs=session.card.variants,i=vs.findIndex(v=>v.key===session.variant.key);
+      const vs=session.card.variants,i=vs.findIndex(v=>v.key===source().variant.key);
       const next=vs[(i+1)%vs.length];
       selectCard(cardId,next.key);
       setText('challenge-status',`已切换到「${next.label}」。请先观察条件变化，再提交新的预测。`);
     };
     $('challenge-open-model').onclick=()=>{
       const modelId=session.card.modelId;
-      if((session.recipe||cardId==='arrow-turn')&&!locked)return;
+      if(!canOpenModel())return;
       close();
       if(cardId==='arrow-turn'){app.openArrow(session.variant.key);return;}
       if(modelId){
@@ -424,8 +554,8 @@
     $('challenge-note').oninput=syncJSONDraft;
     $('challenge-export').onclick=()=>{
       syncJSON();
-      CA.download(`oc-challenge-${cardId}-${session.variant.key}.json`,$('challenge-json').value,'application/json');
-      setText('challenge-status',locked?'已导出挑战（含你的预测），朋友导入后会先盲猜再看答案。':'已导出未附预测的挑战，朋友打开后先独立作答。');
+      CA.download(`oc-challenge-${cardId}-${source().variant.key}.json`,$('challenge-json').value,'application/json');
+      setText('challenge-status',first?'已导出两问接力，只附第一问的预测。':locked?'已导出挑战（含你的预测），朋友导入后会先盲猜再看答案。':'已导出未附预测的挑战，朋友打开后先独立作答。');
     };
     $('challenge-copy').onclick=()=>{
       const text=$('challenge-json').value;
@@ -452,18 +582,20 @@
     $('challenge-import-cancel').onclick=cancelImport;
 
     // 画布绘制：固定 960×600 逻辑坐标，按 DPR 缩放。
-    function setupCtx(){
-      const rect=canvas.getBoundingClientRect(),w=rect.width||960,h=rect.height||600;
-      const dpr=window.devicePixelRatio||1;
+    function setupCtx(target){
+      // 对照图使用固定分辨率，避免前一张九格证人的宽高比影响下一题。
+      const main=target===canvas,rect=main?target.getBoundingClientRect():{};
+      const w=rect.width||960,h=rect.height||600,dpr=main?(window.devicePixelRatio||1):1;
       const pw=Math.max(1,Math.round(w*dpr)),ph=Math.max(1,Math.round(h*dpr));
-      if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
-      const ctx=canvas.getContext('2d');
+      if(target.width!==pw||target.height!==ph){target.width=pw;target.height=ph;}
+      const ctx=target.getContext('2d');
       ctx.setTransform(pw/960,0,0,ph/600,0,0);
+      ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font='16px system-ui,sans-serif';
       ctx.fillStyle='#0b141c';ctx.fillRect(0,0,960,600);
       return ctx;
     }
 
-    function drawLife(ctx){
+    function drawLife(ctx,session){
       const f=session.frame(session.t),n=session.w,cell=n===13?28:36,size=n*cell;
       const boxes=[{x:64,label:'A · '+session.variant.ruleA,data:f.a,pop:f.popA,color:INKS[0]},
         {x:496,label:'B · '+session.variant.ruleB,data:f.b,pop:f.popB,color:INKS[1]}];
@@ -485,7 +617,7 @@
       ctx.fillText(locked?'金色方框标记两侧不同的格子；拖动下方时间游标逐代回看。':'B 侧差异读数已遮住。锁定预测后自动重播至首次分叉或第 12 代。',64,572);
     }
 
-    function drawPendulum(ctx){
+    function drawPendulum(ctx,session){
       const f=session.frame(session.t),scale=112;
       const panels=[{cx:245,pivotY:160,qa:f.qa,trail:f.trailA,color:INKS[0],label:'A · 首摆 120°'},
         {cx:715,pivotY:160,qa:f.qb,trail:f.trailB,color:INKS[1],label:'B · 首摆 '+session.variant.b+'°'}];
@@ -506,7 +638,7 @@
       ctx.fillText(msg,64,572);
     }
 
-    function drawFish(ctx){
+    function drawFish(ctx,session){
       const f=session.frame(session.t);
       const panels=[{x:50,data:f.a,label:'A · 对齐半径 22',color:INKS[0]},{x:500,data:f.b,label:'B · 对齐半径 115',color:INKS[1]}];
       const w=410,h=246,scale=w/500;
@@ -532,7 +664,7 @@
       ctx.fillText('箭头指向游动方向，A 为薄荷色，B 为琥珀色。第 120 步取样，锁定后可拖动回看。',50,572);
     }
 
-    function drawLorenz(ctx){
+    function drawLorenz(ctx,session){
       const f=session.frame(session.t);
       const px=x=>110+(x+25)/50*740,py=z=>510-(z+2)/56*440;
       ctx.strokeStyle='#22394a';ctx.lineWidth=1;ctx.strokeRect(110,70,740,440);
@@ -544,7 +676,7 @@
       ctx.fillText(locked?`B 内两轨间距 ${f.distance.toFixed(4)}（阈值 1）`:'间距曲线读数已遮住。先预测它们何时分开。',110,572);
     }
 
-    function drawEca(ctx){
+    function drawEca(ctx,session){
       const {b,at,pattern}=session.variant,t=session.t;
       const f=session.frame(t),mid=f.a.length>>1,bit=parseInt(pattern,2);
       // 这几条规则都保留 000 → 0，32 步内中央 65 格之外始终为空。
@@ -588,7 +720,7 @@
       }
     }
 
-    function drawSand(ctx){
+    function drawSand(ctx,session){
       const {t,variant}=session,f=session.frame(t),spec=CA.models.get('sand');
       const size=404,z=size/spec.size,left=44,top=98;
       const label=(text,x,y,color='#e7f0f7',font=30)=>{
@@ -615,7 +747,7 @@
       label(locked?'本步流失 '+f.stepLost+' 粒':'共流失多少粒？',501,542);
     }
 
-    function drawArrow(ctx){
+    function drawArrow(ctx,session){
       const M=window.MV,T=M.transport,{options,path}=session,pose=session.frame(session.t);
       M.drawTransport(ctx,600,600,path,pose,options);
       const x=780,y=235,r=103;
@@ -641,7 +773,7 @@
       ctx.restore();
     }
 
-    function drawFire(ctx){
+    function drawFire(ctx,session){
       const {t,variant}=session,row=session.frame(t);
       const text=(str,x,y,px=29,color='#c2d5df')=>{
         ctx.font='600 '+px+'px system-ui,sans-serif';ctx.fillStyle=color;ctx.fillText(str,x,y);
@@ -659,7 +791,7 @@
       ctx.fillStyle=INKS[1];ctx.fillRect(828,503,4,51);
     }
 
-    function drawBrain(ctx){
+    function drawBrain(ctx,session){
       const {t,variant}=session,f=session.frame(t),size=CA.models.get('brain').size;
       const text=(value,x,y,color='#e7f0f7',px=29)=>{
         ctx.fillStyle=color;ctx.font='600 '+px+'px system-ui,sans-serif';ctx.fillText(value,x,y);
@@ -677,7 +809,7 @@
       text(locked?'拖动时间轴逐步看':'锁定预测后揭晓',565,550,'#bed1e3',25);
     }
 
-    function drawWalk(ctx){
+    function drawWalk(ctx,session){
       const {t,variant}=session,{routes,count}=session.frame(t);
       ctx.textAlign='left';
       ctx.font='600 34px system-ui,sans-serif';
@@ -699,7 +831,7 @@
       ctx.fillText(locked?'中线为 0，青框标出符合条件的路径。向上为右移，向下为左移。':'每格一条路径，从中线 0 出发。锁定后逐步展开。',38,579);
     }
 
-    function drawWitness(ctx){
+    function drawWitness(ctx,session){
       const {a,b,limit}=session.variant;
       ctx.textAlign='center';
       ctx.font='600 36px system-ui,sans-serif';
@@ -720,19 +852,19 @@
       ctx.textAlign='left';
     }
 
-    function draw(){
-      const ctx=setupCtx();
-      if(session.id==='life-split')drawLife(ctx);
-      else if(session.id==='pendulum-split')drawPendulum(ctx);
-      else if(session.id==='fish-order')drawFish(ctx);
-      else if(session.id==='eca-difference')drawEca(ctx);
-      else if(session.id==='sand-loss')drawSand(ctx);
-      else if(session.id==='brain-wave')drawBrain(ctx);
-      else if(session.id==='fire-sync')drawFire(ctx);
-      else if(session.id==='arrow-turn')drawArrow(ctx);
-      else if(session.id==='walk-return')drawWalk(ctx);
-      else if(isWitness())drawWitness(ctx);
-      else drawLorenz(ctx);
+    function draw(scene=session,target=canvas){
+      const ctx=setupCtx(target);
+      if(scene.id==='life-split')drawLife(ctx,scene);
+      else if(scene.id==='pendulum-split')drawPendulum(ctx,scene);
+      else if(scene.id==='fish-order')drawFish(ctx,scene);
+      else if(scene.id==='eca-difference')drawEca(ctx,scene);
+      else if(scene.id==='sand-loss')drawSand(ctx,scene);
+      else if(scene.id==='brain-wave')drawBrain(ctx,scene);
+      else if(scene.id==='fire-sync')drawFire(ctx,scene);
+      else if(scene.id==='arrow-turn')drawArrow(ctx,scene);
+      else if(scene.id==='walk-return')drawWalk(ctx,scene);
+      else if(scene.id==='eca-witness')drawWitness(ctx,scene);
+      else drawLorenz(ctx,scene);
     }
 
     const hash=window.location?.hash;

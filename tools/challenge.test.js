@@ -294,3 +294,107 @@ test('第十一张卡按同一组 16 条完整路径判分，奇数步的 0 是�
     for(const n of [1.3,-1,17])assert.throws(()=>s.score(n));
   }
 });
+
+test('11 张卡的 43 组起题都只改一个条件，追问由原模型复算，预告仅含条件',()=>{
+  const expected={
+    'life-split':{default:0,six:0,counter:3},
+    'pendulum-split':{default:214,closer:156,counter:156},
+    'fish-order':{default:34,counter:99,mid:34},
+    'lorenz-threshold':{default:0,west:213,counter:213},
+    'eca-difference':{default:0,earlier:31,edge:31,counter:31},
+    'eca-witness':{default:2,later:3,gap:3,single:3,empty:3},
+    'sand-loss':{default:0,counter:4757,inward:4757,closer:4757},
+    'brain-wave':{default:0,counter:28,glider:28,one:28},
+    'fire-sync':{default:6,counter:15,coupled:0,strong:56},
+    'arrow-turn':{default:34,reverse:-34,counter:-34,square:-34,high:-34,back:-34},
+    'walk-return':{default:6,home:2,ever:6,counter:8}
+  };
+  // 独立比较原始模型参数，排除变体标题、说明、标签和派生的文字。
+  function parameters(id,v){
+    if(id==='arrow-turn')return window.MV.transport.preset(v.key);
+    const fields=['ruleA','ruleB','six','b','seed','start','at','a','limit','closed','event'];
+    return Object.fromEntries(fields.map(k=>[k,v[k]]));
+  }
+  assert.deepEqual(C.cards.map(c=>c.id),Object.keys(expected));
+  let total=0;
+  for(const {id,variants} of C.cards){
+    assert.deepEqual(variants.map(v=>v.key),Object.keys(expected[id]));
+    for(const v of variants){
+      const plan=C.followUpPlan(id,v.key);
+      assert.deepEqual(Object.keys(plan).sort(),['change','fixed','variable']);
+      assert.ok(plan.fixed&&plan.change.startsWith(plan.variable)&&plan.change.includes(' → '));
+      assert.doesNotMatch(JSON.stringify(plan),/实测|答案|命中|首次达到|流失为零|转角变号|已同步/);
+      const s=C.followUp(id,v.key),twin=C.followUp(id,v.key);
+      const a=parameters(id,v),b=parameters(id,s.variant);
+      assert.equal(Object.keys(a).filter(k=>a[k]!==b[k]).length,1,id+'/'+v.key);
+      assert.equal(s.id,id);assert.notEqual(s.variant.key,v.key);
+      assert.equal(s.t,0);
+      const answer=expected[id][v.key];
+      assert.equal(s.evaluate().answer,answer,id+'/'+v.key);
+      s.seek(s.horizon);s.seek(0);
+      assert.equal(twin.evaluate().answer,answer);
+      assert.equal(s.score(answer).verdict,'精确命中');
+      assert.ok(s.evaluate().lesson&&s.evaluate().explain&&s.evaluate().boundary);
+      if(s.recipe){
+        const {study,step}=window.CA.Study.read(s.recipe);
+        assert.equal(study.id,s.card.modelId);assert.equal(step,s.revealStep());
+      }
+      total++;
+    }
+  }
+  assert.equal(total,43);
+  assert.throws(()=>C.followUp('life-split','missing'));
+  assert.throws(()=>C.followUpPlan('missing'));
+});
+
+test('追问保留原统计时刻、阈值、方向符号和零值语义',()=>{
+  const walk=C.followUp('walk-return','home');
+  assert.equal(walk.variant.event,'first');
+  assert.equal(walk.frame(4).count,2);
+  assert.deepEqual(walk.frame(4).routes.map(r=>r.points),C.create('walk-return','home').frame(4).routes.map(r=>r.points));
+  const odd=C.followUp('walk-return','counter');
+  assert.equal(odd.revealStep(),3);
+  assert.match(odd.evaluate().boundary,/4\/8 和 8\/16/);
+  const six=C.followUp('life-split','six');
+  assert.equal(six.w,9);assert.deepEqual(six.frame(0).a,C.create('life-split','six').frame(0).a);
+  const sealed=C.followUp('sand-loss');
+  for(let t=0;t<=8;t++)assert.equal(sealed.frame(t).lost,0);
+  assert.equal(sealed.score(1).error,1);
+  assert.equal(sealed.revealStep(),8);
+  for(const key of ['default','counter','coupled','strong']){
+    const fire=C.followUp('fire-sync',key);
+    const {study}=window.CA.Study.read(fire.recipe);
+    // 相位图的采样值保留六位。判分应对照模型中尚未舍入的集中度。
+    const first=Array.from({length:120},(_,i)=>i+1).find(t=>{
+      study.seek(t);
+      return study.history.current[1].order>=.90;
+    });
+    assert.equal(fire.evaluate().answer,first??0);
+    assert.equal(fire.revealStep(),first??120);
+  }
+  const reversed=C.followUp('arrow-turn');
+  assert.equal(reversed.evaluate().answer,-C.create('arrow-turn').evaluate().answer);
+  assert.equal(reversed.score(-34).verdict,'转角方向相反');
+  const seed=C.followUp('eca-witness');
+  assert.equal(seed.task.best.count,2);
+  assert.equal(seed.task.best.first.t,2);
+});
+
+test('旧六字段接力与可选两问邀请严格往返，不接收答案、进度或自选追问',()=>{
+  const old={format:'oc-challenge',version:1,card:'walk-return',variant:'home',guess:0,note:'再看一次'};
+  const data=C.read(JSON.stringify(old));
+  assert.deepEqual(data,{cardId:'walk-return',variantKey:'home',senderGuess:0,note:'再看一次'});
+  assert.deepEqual(JSON.parse(C.serialize(data)),old);
+  for(const followUp of [true,false]){
+    const relay={...old,followUp};
+    assert.deepEqual(C.read(JSON.stringify(relay)),{...data,followUp});
+    assert.deepEqual(JSON.parse(C.serialize({...data,followUp})),relay);
+    for(const field of ['answer','followGuess','completed','second','step','key'])
+      assert.throws(()=>C.read(JSON.stringify({...relay,[field]:1})));
+  }
+  for(const followUp of ['default',null,0,1,{answer:2},[]]){
+    assert.throws(()=>C.read(JSON.stringify({...old,followUp})));
+    assert.throws(()=>C.serialize({...data,followUp}));
+  }
+  assert.throws(()=>C.read(JSON.stringify({...old,variant:'ever3'})));
+});

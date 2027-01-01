@@ -1,6 +1,6 @@
 {
   "name": "order-chaos-lab",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "private": true,
   "description": "秩序与混沌 Order & Chaos：原生 Canvas 的实验台、数学宇宙与先猜后看挑战卡（运行时零依赖）",
   "scripts": {

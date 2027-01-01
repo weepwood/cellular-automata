@@ -153,6 +153,37 @@ async function accessFlows(page,entry){
     assert.equal(await tile.evaluate(el=>Array.from(el.parentNode.children).indexOf(el)),width>540&&width<=780?8:4);
     await press('Escape');
     console.log('PASS menu and atlas navigation',width,height);
+
+    // 同一批路径，只换统计问题。触屏进入追问，再用键盘提交和回看。
+    await page.goto('about:blank');
+    await page.goto(entry+'#challenges/walk-return');
+    await page.selectOption('#challenge-variant','home');
+    await page.fill('#challenge-guess-number','6');
+    await tap('challenge-lock');
+    await tap('challenge-jump');
+    await waitFocus('challenge-follow');
+    await fits(page,['#challenge-follow-box','#challenge-follow']);
+    await press('Enter');
+    await waitFocus(width<=980?'challenge-heading':'challenge-guess-number');
+    assert.equal(await page.inputValue('#challenge-guess-number'),'');
+    assert.equal(await page.textContent('#challenge-second-answer'),'');
+    await tab('challenge-guess-number');
+    await page.keyboard.type('2');
+    await press('Enter');
+    await waitFocus('challenge-clock');
+    await tap('challenge-jump');
+    await waitFocus('challenge-compare-title');
+    await fits(page,['#challenge-comparison','.challenge-pair','#challenge-pair-controls']);
+    assert.equal(await page.textContent('#challenge-first-answer'),'6 条');
+    assert.equal(await page.textContent('#challenge-second-answer'),'2 条');
+    await tab('challenge-pair-clock');
+    await press('ArrowLeft');
+    assert.match(await page.textContent('#challenge-pair-time'),/同步回看 · 第 3 步/);
+    await tap('challenge-keyframes');
+    await tap('challenge-reset');
+    assert.equal(await page.inputValue('#challenge-variant'),'home');
+    assert.equal(await page.textContent('#challenge-second-answer'),'');
+    console.log('PASS follow-up, independent prediction and paired replay',width,height);
   }
   await page.goto('about:blank');
   await page.emulateMedia({reducedMotion:'no-preference'});
