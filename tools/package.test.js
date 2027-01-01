@@ -198,5 +198,6 @@ test('独立策展手册逐条改写站内链接，保留路线、片段与站�
   assert.equal((result.match(/href="十二馆.html#/g)||[]).length,urls.filter(u=>u.startsWith('../mathverse.html#')).length);
   assert.ok(result.includes('href="#route"'));
   assert.ok(result.includes('href="主实验台.html"'));
+  assert.ok(result.includes('href="主实验台.html#search"'));
   for(const url of urls.filter(u=>u.startsWith('https://')))assert.ok(result.includes('href="'+url+'"'));
 });

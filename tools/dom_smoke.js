@@ -10,6 +10,8 @@ const standalone=!boot[0].src;
 const noop = () => {};
 const gradient=()=>({addColorStop:noop});
 const ctx = {fillRect:noop,strokeRect:noop,clearRect:noop,beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:noop,bezierCurveTo:noop,clip:noop,
+  createPattern:()=>({setTransform:noop}),rect:noop,roundRect:noop,
   createLinearGradient:gradient,createRadialGradient:gradient,rotate:noop,drawImage:noop,ellipse:noop,quadraticCurveTo:noop,
   arc:noop,stroke:noop,fill:noop,save:noop,restore:noop,translate:noop,scale:noop,setLineDash:noop,fillText:noop,setTransform:noop};
 class Element {
@@ -24,6 +26,7 @@ class Element {
   prepend(...items) { this.children.unshift(...items); }
   get lastChild() { return this.children.at(-1); }
   remove() {}
+  click() { if(!this.disabled)this.onclick?.(); }
   add(item) { this.append(item); }
   addEventListener() {}
   get firstElementChild() { return this.children[0]; }
@@ -33,7 +36,7 @@ class Element {
   querySelector(name) { return name==='small' ? this.firstElementChild : null; }
   showModal() { this.open=true; }
   close() { this.open=false; }
-  replaceChildren() { this.children = []; }
+  replaceChildren(...items) { this.children = items; }
   setAttribute(key, value) { this[key] = value; }
   removeAttribute(key) { delete this[key]; }
   getContext() { return ctx; }
@@ -66,6 +69,8 @@ const box = vm.createContext({
   window: {devicePixelRatio:2, matchMedia:()=>({matches:false,addEventListener:noop}),
     addEventListener:(name,fn)=>{handlers[name]=fn;if(name==='pagehide')pageHideHandlers.push(fn);}},
   Option: class { constructor(text, value) { this.text=text; this.value=value; } },
+  Path2D: class { moveTo(){} lineTo(){} arc(){} closePath(){} },
+  DOMMatrix: class { translate(){return this;} scale(){return this;} },
   ResizeObserver: class { observe() {} },
   localStorage: {
     get length(){return localFiles.size;},
@@ -1103,8 +1108,11 @@ async function scanChecks(){
 async function coverChecks(){
   const {CA,MV}=box.window,frames=[],scripts=[],painted=[];
   const dialog=$('explore'),scroll=new Element(),feature=new Element();
+  const sections=['all','lab','museum'].map(section=>{
+    const b=new Element();b.dataset.section=section;return b;
+  });
   dialog.querySelector=name=>name==='.portal-scroll'?scroll:feature;
-  dialog.querySelectorAll=()=>[];
+  dialog.querySelectorAll=()=>sections;
   $('ribbon').parentElement=feature;
   for(const [id,button] of app.lab.selections)elements.set('lab-go-'+id,button);
   box.document.createElementNS=()=>new Element();
@@ -1121,7 +1129,20 @@ async function coverChecks(){
     if(standalone)vm.runInContext(script.textContent,box);
   }};
   MV.cover=(canvas,h)=>painted.push(h.key);
-  CA.mountExplore(app,noop,noop).show();
+  let shortcut;
+  const listen=box.document.addEventListener,opened=[];
+  const source=$('museum-frame').contentWindow={postMessage:m=>{if(m.type==='mv:open')opened.push(m.key);}};
+  const receive=data=>handlers.message({source,data});
+  box.document.addEventListener=(name,fn)=>{if(name==='keydown')shortcut=fn;else listen(name,fn);};
+  box.location=box.window.location={hash:'#search',protocol:'file:'};
+  CA.mountMuseum(app);
+  box.document.addEventListener=listen;
+  assert.ok(dialog.open&&!$('find-panel').hidden&&$('return-scene').hidden);
+  assert.equal(box.document.activeElement,$('find-any'));
+  assert.equal($('find-list').children.length,43);
+  assert.equal($('exhibits').children.length,0,'直达搜索时不创建图册');
+  assert.equal(scripts.length,0);
+  dialog.oncancel({preventDefault:noop});
   assert.equal($('exhibits').children.length,29);
   const halls=$('exhibits').children.map(b=>b.firstElementChild).filter(c=>c.item.h);
   assert.equal(halls.length,12);
@@ -1135,6 +1156,10 @@ async function coverChecks(){
     intersect(canvases.map(target=>({target:Object.assign(target,{isConnected:true}),isIntersecting:true})));
     for(const fn of frames.splice(0))fn();
   }
+  $('find-any').onfocus();
+  expose(halls[0]);
+  assert.equal(scripts.length,0,'在搜索中忽略延迟到达的封面回调');
+  $('find-back').onclick();
   expose(halls[0],halls[1]);
   halls[0].isConnected=false;
   if(!standalone){
@@ -1152,6 +1177,10 @@ async function coverChecks(){
   await new Promise(setImmediate);
   assert.equal(scripts.length,standalone?1:covers.length,'并发或重复进入只加载一次');
   assert.deepEqual(painted,halls.slice(1,3).map(c=>c.item.h.key));
+  require('./finder-smoke')({app,$,box,scroll,sections,shortcut,opened,receive,motion});
+  // 下一组使用真实内嵌消息通道重新装挂，清空本组临时按钮。
+  $('find-scopes').replaceChildren();
+  $('categories').replaceChildren();
 }
 function arrowChecks(){
   const {museum,exercise}=require('./arrow-smoke');
@@ -1164,6 +1193,19 @@ function arrowChecks(){
   const before=app.lab.study.export();
   box.window.CA.mountMuseum(app);receive();
   assert.ok($('museum-window').open&&hall.$('arrow-window').open);
+  assert.equal(hall.slash(),false,'俯瞰图不截获 /');
+  hall.$('arrow-close').onclick();
+  for(const flags of [{isComposing:true},{repeat:true},{ctrlKey:true},{keyCode:229},{target:{matches:()=>true}}])
+    assert.equal(hall.slash(flags),false);
+  assert.equal(messages.length,0);
+  assert.ok(hall.slash());receive();
+  $('museum-window').onclose();
+  assert.ok(!$('museum-window').open&&$('explore').open&&!$('find-panel').hidden);
+  assert.equal(box.document.activeElement,$('find-any'));
+  $('return-scene').onclick();
+  assert.ok($('museum-window').open&&!$('explore').open);
+  assert.equal(hall.heading.textContent,'双曲几何城市');
+  hall.$('arrow-launch').onclick();
   hall.$('arrow-challenge').onclick({preventDefault:noop});receive();
   const {challenges}=app;
   assert.equal(challenges.session.id,'arrow-turn');
@@ -1224,4 +1266,4 @@ function arrowChecks(){
   }
 }
 
-relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundChecks).then(scanChecks).then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip')).catch(error=>{console.error(error);process.exitCode=1;});
+relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundChecks).then(scanChecks).then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip, unified search and return')).catch(error=>{console.error(error);process.exitCode=1;});

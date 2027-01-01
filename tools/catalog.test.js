@@ -100,6 +100,9 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   before('src/mathverse/Transport.js','src/lab/Challenge.js');
   before('src/mathverse/ArrowDiagram.js','src/ui/ChallengeView.js');
   before('src/mathverse/Guide.js','src/ui/Explore.js');
+  before('src/lab/Catalog.js','src/ui/Finder.js');
+  before('src/ui/Finder.js','src/ui/Explore.js');
+  before('src/ui/Explore.js','src/ui/Museum.js');
   assert.equal(boot.at(-1).src,'src/ui/App.js');
 
   require('../src/fields/Studio.js');
@@ -121,4 +124,50 @@ test('搜索覆盖手册中的规则、模型别名、Unicode 连字符和图鉴
   assert.equal(items.filter(e=>catalog.matches(e,'无此实验')).length,0);
   assert.equal(catalog.matches({name:'小世界邮局',id:'m:post'},'邮局'),true);
   assert.ok(catalog.exploreTopics.chaos[1](items.find(e=>e.id==='map')));
+});
+
+function directory(){
+  const vm=require('node:vm'),box=vm.createContext({window:{addEventListener(){}}});
+  for(const {src,code} of require('./startup').inspect(root).boot)vm.runInContext(code,box,{filename:src});
+  const {CA,MV}=box.window;
+  return {...catalog.entries(CA.models,MV,CA.Challenge.cards),CA,MV};
+}
+
+test('直达搜索包含每个实验、展馆、挑战与四个工具，不改变图册顺序或预先求解',()=>{
+  const {gallery,all,CA,MV}=directory();
+  assert.equal(gallery.length,29);
+  assert.deepEqual(gallery.slice(0,catalog.explorePriority.length).map(e=>e.id),catalog.explorePriority);
+  assert.deepEqual(all.slice(0,gallery.length),gallery);
+  assert.equal(all.length,43);
+  assert.equal(new Set(all.map(e=>e.id)).size,all.length);
+  assert.equal(new Set(all.map(e=>e.id.replace(':','-'))).size,all.length);
+  for(const [type,n] of Object.entries({lab:17,museum:12,challenge:10,tool:4}))
+    assert.equal(all.filter(e=>e.type===type).length,n);
+  for(const item of all)assert.equal(catalog.search(all,item.name)[0].id,item.id,item.name);
+  const cards=all.filter(i=>i.type==='challenge');
+  for(const [i,item] of cards.entries()){
+    const card=CA.Challenge.cards[i];
+    assert.equal(item.id,'c:'+card.id);
+    assert.equal(item.text,card.question);
+    assert.deepEqual(Object.keys(item).sort(),['group','id','name','tags','text','type']);
+  }
+  assert.equal(Object.keys(MV.makers).length,0);
+  assert.deepEqual(catalog.search(all,'  '),all);
+});
+
+test('直达搜索跨字段匹配、全半角与标点归一化、准确题名优先、同分顺序稳定',()=>{
+  const {all}=directory(),before=all.slice();
+  const ids=q=>catalog.search(all,q).map(item=>item.id);
+  for(const [query,expected] of [
+    ['  ＧＲＡＹ－ＳＣＯＴＴ  ',['rd']],['gray–Scott 豹纹',['rd']],
+    ['BRIAN’S  Brain',['brain','c:brain-wave']],['规则图鉴',['t:atlas','eca','c:eca-difference']],
+    ['听见同步',['c:fire-sync','fire']],['同步',['fire','c:fire-sync','m:sync']],
+    ['沿路带回一支箭',['c:arrow-turn','m:city','t:arrow']],
+    ['平行移动　双曲',['m:city','c:arrow-turn','t:arrow']],['角亏 挑战',['c:arrow-turn']],
+    ['双曲城市',['m:city','c:arrow-turn','t:arrow']],['双曲 展馆 平行移动',['m:city']],
+    ['九格 工具',['t:witness']],['四维 展馆',['m:cube']],['３Ｄ 漫游',['m:forest','m:maze','m:city','m:loop']],
+    ['图论 网络',['m:post']],['同图异规',['eca','t:atlas']],['\\.*[',[]],
+    ['<img src=x>',[]],['双曲 鱼群',[]]
+  ])assert.deepEqual(ids(query),expected,query);
+  assert.deepEqual(all,before);
 });

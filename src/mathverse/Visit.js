@@ -300,7 +300,10 @@
     $('atlas').textContent='数学宇宙';$('atlas').title='展馆导览 (M)';
     document.querySelector('.brand div').innerHTML='秩序与混沌<small>ORDER &amp; CHAOS</small>';
     document.addEventListener('keydown',e=>{
-      if(e.key==='/'&&!modal.open&&!arrows.active&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('home').click();}
+      if(e.key==='/'&&!modal.open&&!arrows.active&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229&&!e.repeat&&
+          !e.target.isContentEditable&&!e.target.matches('input,select,textarea')){
+        e.preventDefault();M.flush();parent.postMessage('mv:search','*');
+      }
     });
     $('lab').textContent='返回实验台';$('lab').removeAttribute('target');$('lab').href='#';
     $('lab').onclick=e=>{e.preventDefault();parent.postMessage('mv:exit','*');};

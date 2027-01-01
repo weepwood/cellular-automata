@@ -39,6 +39,12 @@ function museum({entry,embedded,Element,send}){
     requestAnimationFrame:fn=>{frame=fn;},ResizeObserver:class{observe(){}},clearTimeout:noop});
   for(const {code,src} of boot)vm.runInContext(code,context,{filename:src||'mathverse.html'});
   return {child,$,receive,heading,location,motion,document,
+    slash(flags={}){
+      let handled=false;
+      const event={key:'/',target:{matches:()=>false},preventDefault(){handled=true;},...flags};
+      for(const fn of documentEvents.keydown)fn(event);
+      return handled;
+    },
     frames(n){for(let i=0;i<n;i++)frame(time+=50);},
     hide(){document.hidden=true;for(const fn of documentEvents.visibilitychange)fn();document.hidden=false;}
   };

@@ -48,8 +48,8 @@
         send();
         if(panel.open)frame.focus();
       }
-      if(e.data==='mv:home'&&panel.open){
-        panel.close();home.show(true);
+      if((e.data==='mv:home'||e.data==='mv:search')&&panel.open){
+        panel.close();home.show(true,e.data==='mv:search');
       }
       if(e.data==='mv:exit'&&panel.open)panel.close();
       if(e.data==='mv:arrow-challenge'&&panel.open){
@@ -64,11 +64,13 @@
     panel.onclose=()=>{
       if(ready)send();
       else loaded=false;
-      if(!panel.open&&!document.getElementById('challenge-window').open)(compact.clientWidth?compact:button).focus();
+      if(!panel.open&&!document.getElementById('challenge-window').open&&!document.getElementById('explore').open)
+        (compact.clientWidth?compact:button).focus();
     };
-    const home=CA.mountExplore(app,enter,()=>app.challenges?.open());
+    const home=CA.mountExplore(app,enter,id=>app.challenges.open(id));
     if(destination)enter(destination[1]);
     else if(location.hash==='#journey')enter('journey');
+    else if(location.hash==='#search')home.show(false,true,true);
     else if(!location.hash||location.hash==='#explore')home.show(false,false,true);
   };
 })(window.CA);
