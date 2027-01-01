@@ -99,8 +99,16 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(main.split(encoded).length,2,'单文件只保存一次封面代码');
   assert.equal(lab.embeddedMuseum.split(lab.embeddedCovers).length,2);
   assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
-  assert.equal(lab.CA.models.size,16);
-  assert.equal(lab.CA.Challenge.cards.length,10);
+  assert.equal(lab.CA.models.size,17);
+  assert.equal(lab.CA.Challenge.cards.length,11);
+  assert.equal(lab.CA.randomWalk.exact(1,4).home,6n);
+  const walk=lab.CA.Challenge.create('walk-return');
+  assert.equal(walk.evaluate().answer,2);
+  const restoredWalk=lab.CA.Study.read(walk.recipe);
+  assert.equal(restoredWalk.step,4);
+  restoredWalk.study.seek(4);
+  assert.equal(restoredWalk.study.config.dimension,1);
+  assert.equal(typeof lab.CA.walkPlot.draw,'function');
   const fire=lab.CA.Challenge.create('fire-sync','counter');
   assert.equal(fire.evaluate().answer,0);
   const restoredFire=lab.CA.Study.read(fire.recipe);

@@ -2,6 +2,7 @@
 (function(CA){
   'use strict';
   const axes={
+    'random-walk':[64,256,1024,4096,16384],
     lorenz:[12,22,24.5,28,36],pendulum:[25,90,120,120.1,175],flow:[0,.08,.18,.25,.42],magnet:[-.25,-.01,0,.01,.25],
     traffic:[12,24,36,60,90],particles:[-.9,-.45,0,.45,.9],
     sand:[-42,-24,0,24,42],brain:[1,2,3,4,5],fire:[0,.18,.45,.85,1.6],
@@ -10,6 +11,7 @@
   };
   function rows(id,seed,t){
     const spec=CA.models.get(id);
+    if(id==='random-walk')return [1,2,3].map(dimension=>({label:dimension+'D',patch:{dimension},t}));
     if(spec.chaos)return spec.starts.map(start=>({label:spec.labels[start],patch:{start},t}));
     if(id==='brain')return ['wave','glider','random'].map(start=>({label:spec.labels[start],patch:{start},t}));
     if(id==='traffic')return ['calm','city','rain'].map(start=>({label:CA.models.get(id).labels[start],patch:{start},t}));

@@ -184,6 +184,16 @@
       el('lab').classList.toggle('fire-lab',id==='fire');
       el('fire-tools').hidden=id!=='fire';
       if(id==='fire')this.sound??=new CA.FireSound(this);
+      el('lab').classList.toggle('walk-lab',id==='random-walk');
+      el('walk-tools').hidden=el('walk-results').hidden=id!=='random-walk';
+      if(id==='random-walk'){
+        this.walk??=new CA.WalkView(this);
+        this.walk.reset();
+      }
+      for(const {key,curve} of this.views){
+        curve.title=id==='random-walk'?(key==='a'?'A 是否已回过家':'B 累计回返频率'):'';
+        curve.setAttribute('aria-label',curve.title||'指标变化');
+      }
       if(!spec.group)for(const {key} of this.views) {
         $('side-'+key).querySelector('small').textContent=key==='a'?'基准':'可调';
         const why=el('herd-why-'+key);
@@ -231,8 +241,7 @@
       for(const [i,b] of Array.from($('presets').children).entries())
         b.setAttribute('aria-pressed',String(spec.presets[i][1]===config.b));
     }
-    update(patch) {
-      const target=this.target??this.study.t;
+    update(patch,target=this.target??this.study.t) {
       const next=this.study.change(patch);
       this.study=next;this.sessions.set(next.id,next);
       this.pick=null;this.note='';this.fields.match=null;this.sync();
@@ -278,6 +287,7 @@
       if(t===s.spec.limit&&!this.interval.active)this.app.pause();
     }
     locate() {
+      if(this.study.id==='random-walk')return this.walk.locate();
       const s=this.study,old=s.t;
       s.seek(s.spec.limit);
       const found=s.id==='eca'?s.diff?.t:s.frames[1][s.t].first;
@@ -304,6 +314,7 @@
       el('btn-step').disabled=t>=spec.limit;
       if(id==='fire')this.sound.draw();
       if(spec.field)return this.fields.draw();
+      if(id==='random-walk')return this.walk.draw();
       if(!spec.group)$('find').textContent=id==='map'?'B 首次分离':'定位首差';
       $('hint').textContent=this.target!=null?'正在重算至第 '+this.target+' 步…':
         this.note||(id==='eca'&&s.diff&&s.diff.t<=t?'第 '+s.diff.t+' 步首次不同，点格子查看上一行。':

@@ -1,6 +1,6 @@
 # 打磨方案与版本验收记录
 
-按版本记录 v0.25.1 的体验修复、v0.25.2 的启动性能、v0.26.0 的沙堆守恒、v0.27.0 的参数地图、v0.28.0 的三态元胞、v0.29.0 的萤火节拍、v0.30.0 的闭路平行移动、[v0.31.0 的搜索与直达](#v0310--搜索与直达)和 [v0.31.1 的小屏与键盘操作](#v0311--小屏与键盘操作)验收。
+按版本记录 v0.25.1 的体验修复、v0.25.2 的启动性能、v0.26.0 的沙堆守恒、v0.27.0 的参数地图、v0.28.0 的三态元胞、v0.29.0 的萤火节拍、v0.30.0 的闭路平行移动、[v0.31.0 的搜索与直达](#v0310--搜索与直达)、[v0.31.1 的小屏与键盘操作](#v0311--小屏与键盘操作)和 [v0.32.0 的随机游走](#v0320--随机游走会回家吗)验收。
 
 v0.25.1 的目标是在现有入口、模型和文件格式下，让一次操作、一个读数、一份存档指向同一场实验。先做三项 P0，再按 P1 顺序实施，每项随修复补回归。该轮不增加展馆、挑战、规则或导出格式，不修改积分、边界、邻域或随机序列。
 
@@ -405,3 +405,24 @@ Node.js 24.22.1 执行 `node tools/startup.js --ui dist/v0.31.0 . dist/v0.31.1 d
 - `COMMIT_REF="$(git rev-parse HEAD)" npm run build -- dist/v0.31.1` 生成 14 个文件，共 994,578 字节。`node tools/standalone.js dist/v0.31.1 dist/order-chaos-v0.31.1.html` 生成 963,465 字节的单文件。构建标识取自基线 `aa64843`，包含本地未提交改动，未推送或部署。
 - `(cd dist/v0.31.1 && zip -Xqr ../order-chaos-v0.31.1-offline.zip .)` 生成 330,926 字节的离线包。`unzip -tq` 通过，解压后用 `diff -qr` 与目录版比对无差异。源码、构建目录、单文件和解压目录分别执行 `node tools/dom_smoke.js` 通过。
 - Chromium、Firefox、WebKit 分别运行 `node tools/browser.js dist/v0.31.1 dist/order-chaos-v0.31.1.html`，均停在 `listen EPERM: operation not permitted 127.0.0.1`。改用 `node tools/access-flows.js . dist/v0.31.1 dist/order-chaos-v0.31.1.html` 直接打开文件，并分别尝试浏览器基线脚本。预装 Chromium 报 `Hatch WebGL domain policy is required for browser startup`，Firefox 和 WebKit 报 `Executable doesn't exist`，下载 Firefox 时网络返回 `EPERM`。三种引擎都未进入页面测试。仍需在具备浏览器的环境中核对无横向溢出、焦点可见性、真实输入法、读屏及触摸拖动与页面滚动。
+
+## v0.32.0 · 随机游走会回家吗
+
+[实验台](../index.html#random-walk)与[第十一张卡](../index.html#challenges/walk-return)分别提供可重放的抽样与四步穷举。手算与公式见[操作说明](../README.md#v0320--随机游走会回家吗)。
+
+| 检查 | 本地结果 |
+|---|---|
+| 一维四步 | 16 条路径互不重复。第 4 步在原点 6 条，首次回家 2 条，至今回过家 10 条。第 3 步首次回家 0 条。 |
+| 精确计数 | `node tools/random-walk.test.js` 独立逐方向枚举一维至 14 步、二维至 8 步、三维至 7 步。三种维度均检查至 256 步的奇偶性、范围和累计递推。 |
+| 固定种子 | 种子 1234，32,768 条路径到第 256 步。一维、二维、三维累计回返数为 31,170、20,513、10,556。逐步检查抽样与精确概率差，回看和分帧续算逐点复现。 |
+| 配方和地图 | 实验配方保留维度、样本数、种子和逻辑步。地图用同一种子比较三种维度和五档样本数，15 格导出后均能复算。 |
+| 第十一张卡 | `node tools/challenge.test.js` 核对 16 条路径在 0–4 步的每一帧。接力保留变体和预测。第 3 步反例按 0 条判分，复现定位第 3 步。 |
+| 交互 | `node tools/dom_smoke.js` 包含输入校验、分帧重算、盲猜遮罩、揭晓和减少动态、接力、回到实验台和切离随机游走。目录测试核对 30 张图册卡、45 项搜索和公开题名。 |
+| 地图读数 | 选第 3 步，首次返回概率为零，累计回返概率大于零。逐格核对 15 张缩略图与地图读数，点开后 B 图仍选中「至今回过家」。 |
+| 计数口径 | 卡片始终数 16 条完整的四步路径。第 3 步时每个三步开头出现两次，实验台的 0/8 与卡片的 0/16 相符。 |
+
+本轮还做了两项独立复核。第一项用最近邻转移逐步累计到达各个格点的路径数，把坐标的排列与符号对称的格点归并。另存一份每次到达原点就移除的路径数，用它核对首次和累计回返。一至三维第 1–256 步的四项整数计数全部一致。第二项在临时环境中用原生 Canvas 执行离线单文件的绘图代码，逐格读取高亮底色。盲猜无高亮，四组揭晓分别高亮 2、6、10、0 格。这两项未增加项目依赖。
+
+- Node.js 24.22.1 运行 `npm test`。自检 43/43，30 个测试文件和 DOM 冒烟通过。单独运行随机游走、挑战、目录、打包测试分别通过 7、14、5、8 项。
+- 本机 Node 启动 Git 子进程时报 `spawnSync git EPERM`。改用 `COMMIT_REF="$(git rev-parse HEAD)" npm run build -- dist/v0.32.0` 和 `node tools/standalone.js dist/v0.32.0 dist/order-chaos-v0.32.0.html` 生成预览。提交号标识当前工作区的基础提交。源码、构建目录与单文件均通过两条直达链接的 DOM 检查、`tools/dom_smoke.js` 和 `tools/startup.js --ui` 启动测量。
+- 浏览器实测待补。`tools/walk-flows.js` 已接入 `node tools/browser.js dist/v0.32.0 dist/order-chaos-v0.32.0.html`，覆盖两条链接、五种视口、键盘提交和触屏揭晓。此环境在打开 HTTP 服务时返回 `listen EPERM: operation not permitted 127.0.0.1`。直接打开文件时，预装 Chromium 提示 `Hatch WebGL domain policy is required for browser startup`，Firefox 和 WebKit 缺少可执行文件。实际布局、键盘焦点和触摸命中仍需在可启动浏览器的环境中验证。

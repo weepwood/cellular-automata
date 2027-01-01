@@ -165,6 +165,7 @@
 
     function liveMetricText(){
       const t=session.t,f=session.frame(t);
+      if(session.id==='walk-return')return '第 '+t+' 步 · '+session.variant.measure+' '+f.count+' / 16 条';
       if(session.id==='arrow-turn')return (t===session.horizon?'回到 A · 闭路转角':'第 '+(f.index+1)+' 段 · 当前偏转')+' '+window.MV.transport.angleText(f.angle,true);
       if(session.id==='fire-sync')return `B 第 ${t} 步 · 集中度 ${f.order.toFixed(3)} · 闪光 ${f.flashes} · ${f.hz} Hz`;
       if(session.id==='brain-wave')return `B 第 ${t} 步 · 开 ${f.on} 格 · 濒死 ${f.dying} 格 · 出生邻数 ${session.variant.b}`;
@@ -413,6 +414,7 @@
           const {study,step}=CA.Study.read(session.recipe);
           app.lab.install(study,step);
           if(cardId==='sand-loss')app.lab.fields.ledger.expand(true);
+          if(cardId==='walk-return')app.lab.walk.showQuestion(session.variant);
           app.lab.layout(app.lab.narrow.matches?'b':'both');
         }
       }
@@ -675,6 +677,28 @@
       text(locked?'拖动时间轴逐步看':'锁定预测后揭晓',565,550,'#bed1e3',25);
     }
 
+    function drawWalk(ctx){
+      const {t,variant}=session,{routes,count}=session.frame(t);
+      ctx.textAlign='left';
+      ctx.font='600 34px system-ui,sans-serif';
+      ctx.fillStyle='#e1edf3';ctx.fillText(locked?'第 '+t+' 步 · '+variant.measure:variant.label,38,50);
+      ctx.fillStyle=INKS[0];ctx.fillText((locked?count:'？')+' / 16 条',740,50);
+      for(const [i,{points,hit}] of routes.entries()){
+        const left=37+i%4*224,mid=130+Math.floor(i/4)*116;
+        const on=locked&&hit,tone=on?INKS[0]:'#94aebd';
+        ctx.fillStyle=on?'#163e38':'#152635';ctx.fillRect(left,mid-53,213,106);
+        if(on){
+          ctx.lineWidth=3;ctx.strokeStyle=tone;ctx.strokeRect(left,mid-53,213,106);
+        }
+        CA.plots.line(ctx,'#607d8f',[[left+13,mid],[left+198,mid]],2);
+        const x=n=>left+26+n*42,y=v=>mid-11*v;
+        if(locked)CA.plots.line(ctx,tone,points.map((v,n)=>[x(n),y(v)]),4);
+        ctx.fillStyle=on?INKS[0]:INKS[1];ctx.beginPath();ctx.arc(x(t),y(points[t]),7,0,2*Math.PI);ctx.fill();
+      }
+      ctx.font='26px system-ui,sans-serif';ctx.fillStyle='#c4d8e8';
+      ctx.fillText(locked?'中线为 0，青框标出符合条件的路径。向上为右移，向下为左移。':'每格一条路径，从中线 0 出发。锁定后逐步展开。',38,579);
+    }
+
     function drawWitness(ctx){
       const {a,b,limit}=session.variant;
       ctx.textAlign='center';
@@ -706,6 +730,7 @@
       else if(session.id==='brain-wave')drawBrain(ctx);
       else if(session.id==='fire-sync')drawFire(ctx);
       else if(session.id==='arrow-turn')drawArrow(ctx);
+      else if(session.id==='walk-return')drawWalk(ctx);
       else if(isWitness())drawWitness(ctx);
       else drawLorenz(ctx);
     }

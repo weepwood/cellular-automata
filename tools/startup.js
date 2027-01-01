@@ -46,12 +46,14 @@ function prepareUI(html){
   return {box,run(start){
     handlers.DOMContentLoaded();
     const gallery=performance.now()-start;
-    if(!dialog.open||$('exhibits').children.length!==29||boardReads())throw Error('图册初始化异常');
+    const {CA,MV}=box.window;
+    const expected=CA.catalog.entries(CA.models,MV,CA.Challenge.cards);
+    if(!dialog.open||$('exhibits').children.length!==expected.gallery.length||boardReads())throw Error('图册初始化异常');
     const input=$('find-any'),list=$('find-list');
     const openStart=performance.now();
     (input.onclick||input.onfocus)();
     const openSearch=performance.now()-openStart;
-    if(list.children.length!==43)throw Error('搜索入口数异常');
+    if(list.children.length!==expected.all.length)throw Error('搜索入口数异常');
     const searchStart=performance.now();
     for(const word of ['双曲','同步','角亏 挑战']){
       input.value=word;input.oninput();

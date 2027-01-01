@@ -59,6 +59,10 @@
         CA.fieldValidate(c,spec);
         this.history=new CA.FieldHistory(this);
         this.frames=this.history.points;
+      } else if(spec.runner){
+        // 批量实验只保留一份工作数组，历史帧保存读数与代表路径。
+        this.runners=this.params.map(n=>spec.runner(c,n));
+        this.frames=this.runners.map(run=>[run(0)]);
       } else this.frames=this.params.map((v,side)=>[spec.init(c,v,side)]);
       this.t=0;
       this.diff=null;
@@ -72,7 +76,7 @@
       while (this.end<target) {
         const t=this.end+1;
         CA.advancePair(this.frames,(series,i)=>{
-          series.push(this.spec.next(series[t-1],this.params[i],this.config,t,i));
+          series.push(this.runners?this.runners[i](t):this.spec.next(series[t-1],this.params[i],this.config,t,i));
         });
         if (this.id==='eca'&&!this.diff) {
           const [a,b]=this.frames.map(f=>f[t].cells);

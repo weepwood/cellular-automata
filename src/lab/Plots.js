@@ -72,6 +72,7 @@
     if (!box) return;
     const {g,w,h}=box, {frames,t,id,spec}=study;
     const f=frames[i],color=inks[i];
+    if(id==='random-walk')return CA.walkPlot.draw(box,study,i,alternate);
     if(id==='map'&&alternate)return cobweb(box,study,i);
     g.fillStyle=color;
     if(id==='eca') {
