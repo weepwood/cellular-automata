@@ -23,7 +23,7 @@
     brain:"Brian's Brain Brian’s Brain Brians Brain 布莱恩 三态元胞 会熄灭的波 波前 不应期 兴奋 濒死 滑翔机",
     map:'混沌 Logistic 逻辑斯蒂 蛛网图',lorenz:'混沌 洛伦兹 Lorenz 蝴蝶',pendulum:'混沌 双摆 混沌摆',
     flow:'混沌 双涡流场',magnet:'混沌 三磁体摆 落点图',dla:'生长 扩散 DLA',snow:'生长 雪花 Reiter',
-    rd:'豹纹 斑马纹 Gray-Scott',sand:'雪崩去了哪里 守恒账本 边界流失',fish:'鱼群 3D 环游度',birds:'鸟群 3D',
+    rd:'豹纹 斑马纹 Gray-Scott 参数地图的结果稳不稳 重复采样 多种子 稳定性 极差 中位数 最稳格',sand:'雪崩去了哪里 守恒账本 边界流失',fish:'鱼群 3D 环游度',birds:'鸟群 3D',
     fire:'萤火虫 同步 听见同步 反相双峰 节拍 相位集中度 闪光 声音',
     'm:city':'双曲城市 沿路带回一支箭 带箭走一圈 和乐 平行移动 角亏 三角形 曲率 欧氏对照',
     'm:forest':'树枝 递归 自相似 分枝','m:garden':'生命游戏 Life 播种',

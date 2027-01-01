@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.36.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.37.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -457,6 +457,19 @@
         <button id="scan-start">开始扫描</button><button id="scan-stop">停止</button>
         <button id="scan-csv">导出 CSV</button><button id="scan-image">导出 PNG</button>
       </div>
+      <div id="scan-repeat" hidden>
+        <form id="scan-seed-form" class="scan-row">
+          <label for="scan-seeds">每格 5 个种子</label>
+          <input id="scan-seeds" type="text" maxlength="120" autocomplete="off" spellcheck="false" aria-describedby="scan-seed-help">
+          <button id="scan-five" type="submit">重复采样 · 75 次</button>
+          <button id="scan-single" type="button" hidden>切回单次</button>
+        </form>
+        <div class="scan-row">
+          <span id="scan-seed-help"></span>
+          <button id="scan-try-stable">先猜最稳格</button>
+          <button id="scan-try-median">先猜中位数最高格</button>
+        </div>
+      </div>
       <div class="scan-row scan-share">
         <button id="scan-json">导出地图 JSON</button>
         <button id="scan-import">导入地图</button>
@@ -468,10 +481,18 @@
         <div class="scan-row">
           <button id="scan-accept">确认载入</button>
           <button id="scan-guess">先猜最高格</button>
+          <button id="scan-guess-stable" hidden>先猜最稳格</button>
+          <button id="scan-guess-median" hidden>先猜中位数最高格</button>
           <button id="scan-cancel">取消</button>
         </div>
       </div>
       <p id="scan-note" role="status"></p>
+      <p id="scan-brief" hidden></p>
+      <div id="scan-legend" hidden>
+        <strong>白标为中位数，彩线为最小值至最大值</strong>
+        <span>极差由小到大</span><b>较稳</b><b>中间</b><b>波动大</b>
+        <span id="scan-scale">仅比较本图满 5 次的格子</span>
+      </div>
       <div class="scan-scroll" tabindex="0" role="region" aria-label="三行五列的参数地图，窄屏可左右滑动">
         <div id="scan-grid"></div>
       </div>
@@ -479,12 +500,16 @@
         <span id="scan-summary"></span><div id="scan-hist"></div>
         <output id="scan-state"></output>
       </div>
+      <p id="scan-leaders" hidden></p>
       <div id="scan-compare" hidden>
+        <p id="scan-cell" hidden></p>
+        <div id="scan-samples" role="group" aria-label="选择单次运行，查看种子、读数和核对结果" hidden></div>
         <div class="scan-row">
           <strong id="scan-result" role="status"></strong>
           <button id="scan-find" hidden>定位差异</button>
           <button id="scan-all">核对全部</button>
           <button id="scan-one">核对这一格</button>
+          <button id="scan-sample-check" hidden>核对这一次</button>
           <button id="scan-open">带回实验台 ↗</button>
           <button id="scan-lock">锁定并核对</button>
           <button id="scan-skip">跳过预测</button>

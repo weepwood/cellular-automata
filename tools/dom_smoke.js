@@ -1278,5 +1278,6 @@ relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundC
   .then(()=>require('./followup-smoke')({app,$,box,ctx,motion,predict,runFrames,inCard}))
   .then(()=>require('./routes-smoke')(entry))
   .then(()=>require('./l-system-smoke')(entry))
+  .then(()=>require('./scan-stability-smoke')(entry))
   .then(()=>require('./readout-smoke')(entry))
   .then(coverChecks).then(arrowChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import, sand ledger, avalanche markers, three-state brush, wave challenge, fire beats, audio cleanup, sync challenge, scan import, verification, prediction, lazy covers, parallel transport, city and challenge round trip, unified search and return')).catch(error=>{console.error(error);process.exitCode=1;});

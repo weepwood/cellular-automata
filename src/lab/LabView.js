@@ -26,6 +26,9 @@
       if(key==='eca/atlas'||key==='eca/witness'){
         this.open('eca');
         this.dialog(key.slice(4));
+      }else if(key==='rd/stability'){
+        this.open('rd',0);
+        this.dialog('map',{multi:true});
       }else if(CA.models.has(key))this.open(key);
     }
     bind() {
@@ -379,7 +382,7 @@
       if(!$('dialog').open)$('dialog').showModal();
       else $('close').focus({preventScroll:true});
       $('dialog').scrollTop=0;
-      if(name==='map')this.scan.open();
+      if(name==='map')this.scan.open(options);
       if(name==='atlas'){this.atlas.open(options);el('atlas-filter').focus({preventScroll:true});}
       if(name==='witness'){this.witness.open(options);el('witness-first').focus({preventScroll:true});}
       if(name==='catalog')CA.studio.catalog(this);
