@@ -3,17 +3,40 @@
   'use strict';
   const seeds=[];
   function field(id,name,category,test) {
-    const cells=[];
-    for (let z=-10;z<=10;z++) for (let y=-10;y<=10;y++) for (let x=-10;x<=10;x++) {
-      if (test(x,y,z)) cells.push([x,y,z]);
-    }
-    seeds.push({id,name,category,cells});
+    // 目录只需名称。首次预览或落子时才生成该种子的坐标，后续共享同一份。
+    let cells;
+    seeds.push({id,name,category,get cells(){
+      if(!cells){
+        cells=[];
+        for(let z=-10;z<=10;z++)for(let y=-10;y<=10;y++)for(let x=-10;x<=10;x++){
+          if(test(x,y,z))cells.push([x,y,z]);
+        }
+        test=null;
+      }
+      return cells;
+    }});
   }
   const {sin,cos,abs,hypot,PI}=Math;
   // 离散采样一条空间曲线，按到曲线的距离取管状外形。
   function tube(path,radius) {
-    const points=Array.from({length:192},(_,i)=>path(2*PI*i/192));
-    return (x,y,z)=>points.some(([a,b,c])=>(x-a)**2+(y-b)**2+(z-c)**2<=radius**2);
+    // 采样点半径球内的格子必在其包围盒中。沿用原距离判定及 z/y/x 输出顺序。
+    let mask;
+    const index=(x,y,z)=>x+10+21*(y+10+21*(z+10));
+    const low=v=>Math.max(-10,Math.ceil(v-radius));
+    const high=v=>Math.min(10,Math.floor(v+radius));
+    return (x,y,z)=>{
+      if(!mask){
+        mask=new Uint8Array(21**3);
+        for(let i=0;i<192;i++){
+          const [a,b,c]=path(2*PI*i/192);
+          const x1=high(a),y1=high(b),z1=high(c);
+          for(let k=low(c);k<=z1;k++)for(let j=low(b);j<=y1;j++)for(let u=low(a);u<=x1;u++){
+            if((u-a)**2+(j-b)**2+(k-c)**2<=radius**2)mask[index(u,j,k)]=1;
+          }
+        }
+      }
+      return mask[index(x,y,z)];
+    };
   }
   field('trefoil','三叶结','曲线',tube(t=>[3*(sin(t)+2*sin(2*t)),3*(cos(t)-2*cos(2*t)),-4*sin(3*t)],1.35));
   field('helix','双螺旋','曲线',(x,y,z)=>

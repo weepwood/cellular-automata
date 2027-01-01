@@ -7,7 +7,8 @@
   --text: #e7f0f2;
   --soft: #a2b4bd;
   --mint: #6feabd;
-  --blue: #89bcff;
+  --side-a: #78ead0;
+  --side-b: #ffc17e;
   --gold: #ffce70;
   --bar: 50px;
   font: 14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
@@ -110,8 +111,8 @@ h2 { font-size:15px; font-weight:600; display:flex; align-items:center; justify-
 .lesson select { width:auto; flex:none }
 .sides { display:none }
 .boards { display:flex; gap:18px }
-.board { gap:9px; --color:var(--mint) }
-#board-b { --color:var(--blue) }
+.board { gap:9px; --color:var(--side-a) }
+#board-b { --color:var(--side-b) }
 .board label { gap:12px }
 .board strong,.board b,.board>span { color:var(--color) }
 .board label span { margin-left:auto; white-space:nowrap }
@@ -178,7 +179,8 @@ h2 { font-size:15px; font-weight:600; display:flex; align-items:center; justify-
   #question { order:3; width:100% }
   .sides { display:flex }
   .sides button { padding:0 17px }
-  #see-b[aria-pressed=true] { color:var(--blue); background:#1e2c45 }
+  #see-a[aria-pressed=true] { color:var(--side-a) }
+  #see-b[aria-pressed=true] { color:var(--side-b); background:#473329 }
   #compare:not(.side-b) #board-b,#compare.side-b #board-a { display:none }
   .analysis { justify-content:space-between; gap:7px; flex-wrap:wrap; padding-top:6px }
   .analysis>div { display:flex; width:100%; justify-content:space-between; align-items:center }

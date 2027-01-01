@@ -50,10 +50,18 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
     assert.ok(fs.existsSync(path.join(root,m[1])));
   }
 
-  const order=Object.fromEntries(scripts.map((s,i)=>[s,i]));
+  const {boot,covers}=require('./startup').inspect(root);
+  assert.equal(boot.length+covers.length,scripts.length);
+  const order=Object.fromEntries(boot.map(({src},i)=>[src,i]));
   const before=(a,b)=>assert.ok(order[a]<order[b],`${a} 必须在 ${b} 之前加载`);
   before('src/core/Grid.js','src/core/Automaton.js');
   before('src/rules/registry.js','src/rules/LifeGameRule.js');
+  for(const view of ['ui/Files','ui/Gallery','ui/PlaneView','lab/Recipes','ui/ChallengeView']){
+    before('src/ui/FileIO.js','src/'+view+'.js');
+  }
+  for(const view of ['lab/RuleAtlasPanel','ui/WitnessBoard','ui/ChallengeView']){
+    before('src/lab/Plots.js','src/'+view+'.js');
+  }
   before('src/lab/Experiments.js','src/fields/History.js');
   before('src/lab/Experiments.js','src/lab/Catalog.js');
   before('src/experiments/Comparison.js','src/lab/RuleAtlas.js');
@@ -72,7 +80,9 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   before('src/chaos/Systems.js','src/lab/Challenge.js');
   before('src/lab/Challenge.js','src/ui/ChallengeView.js');
   before('src/ui/ChallengeView.js','src/ui/App.js');
-  assert.equal(scripts.at(-1),'src/ui/App.js');
+  before('src/mathverse/Core.js','src/mathverse/Guide.js');
+  before('src/mathverse/Guide.js','src/ui/Explore.js');
+  assert.equal(boot.at(-1).src,'src/ui/App.js');
 
   require('../src/fields/Studio.js');
   assert.equal(window.CA.studio.order,window.CA.catalog.labOrder,'Studio 直接复用目录配置数组');

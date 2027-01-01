@@ -294,14 +294,12 @@ body>.studio #museum-open:hover {background:#1e4942;border-color:var(--sea)}
   body:has(>.studio) #lab #lab-controls{background:var(--surface);border-top:1px solid var(--stroke)}
   body:has(>.studio) #lab #lab-context button{background:var(--chrome);border-color:#304458;color:#cbdceb}
   body:has(>.studio) #lab #lab-context button:not(:disabled):hover{border-color:var(--jade);color:var(--jade)}
-  #lab-presets button[aria-pressed=true]{background:#423124;color:var(--sun);box-shadow:inset 0 0 0 1px #ffc08e3d}
-  #lab-label,#lab-number,#field-F{color:var(--sun);font-weight:600}
-  #lab-value,#field-feed{--accent:var(--sun)}
+  #lab-presets button[aria-pressed=true]{background:#423124;color:var(--side-b);box-shadow:inset 0 0 0 1px #ffc08e3d}
+  #lab-label,#lab-number,#field-F{color:var(--side-b);font-weight:600}
   #header .tabs,#lab .tabs,#panel .tabs{background:var(--night);border-color:var(--stroke)}
   #header .tabs button[aria-pressed=true],#lab .tabs button[aria-pressed=true],#panel .tabs button[aria-pressed=true]{
     background:var(--tide);color:var(--jade);box-shadow:inset 0 0 0 1px #7ce8ce2e
   }
-  #lab #lab-views button[aria-pressed=true]:last-child{background:#423124;color:var(--sun)}
   body:has(>.studio) .transport{background:var(--chrome);border-top:1px solid var(--stroke)}
   .transport #btn-play{border-radius:7px;padding-inline:17px}
   #lab-dialog[data-page=settings],#lab-dialog[data-page=storage]{width:min(550px,94vw);padding-inline:22px}

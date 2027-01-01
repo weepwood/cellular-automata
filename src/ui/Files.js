@@ -3,19 +3,10 @@
   const $ = id => document.getElementById(id);
   const PREFIX = 'ca_lab_v1:';
 
-  function download(name, content, type) {
-    const uri = URL.createObjectURL(new Blob([content], {type}));
-    const link = document.createElement('a');
-    link.href = uri;
-    link.download = name;
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(uri),30000);
-  }
-
   class Files {
     constructor(app) {
       this.app = app;
-      this.sequence = 0;
+      this.reader = CA.fileIO.reader(CA.Experiment.MAX_BYTES,'请选择 12 MiB 以内的实验或图案。');
       this.list = $('saved-experiments');
       this.list.onchange = () => this.cancel();
       $('save-experiment').onclick = () => this.tryAction(()=>this.save());
@@ -24,17 +15,17 @@
         this.preview(CA.Experiment.unpack(this.savedText()));
       });
       $('delete-experiment').onclick = () => this.tryAction(()=>{
-        if (this.list.value && window.confirm('删除所选本地实验？已导出的文件不会受影响。')) {
+        if (this.list.value?.startsWith(PREFIX) && window.confirm('删除所选本地实验？已导出的文件不会受影响。')) {
           localStorage.removeItem(this.list.value);
           this.cancel();
           this.refresh();
         }
       });
       $('export-json').onclick = () => this.tryAction(()=>{
-        download('experiment-' + app.session.auto.generation + '.json',this.json(),'application/json');
+        CA.download('experiment-' + app.session.auto.generation + '.json',this.json(),'application/json');
       });
       $('export-rle').onclick = () => this.tryAction(()=>{
-        download('pattern.rle',CA.RLE.encode(app.session.auto),'text/plain');
+        CA.download('pattern.rle',CA.RLE.encode(app.session.auto),'text/plain');
       });
       $('import-file').onchange = e => this.import(e.target);
       $('cancel-open').onclick = () => this.cancel();
@@ -79,12 +70,8 @@
     refresh(selected) {
       this.list.replaceChildren();
       $('read-experiment').disabled = $('delete-experiment').disabled = true;
-      const keys = [];
-      for (let i=0; i<localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key?.startsWith(PREFIX)) keys.push(key);
-      }
-      for (const key of keys.sort().reverse()) {
+      const keys = CA.fileIO.keys(PREFIX);
+      for (const key of keys) {
         let label;
         try {
           const data = JSON.parse(localStorage.getItem(key));
@@ -101,30 +88,25 @@
       this.cancel();
       const name = PREFIX + Date.now() + '-' + Math.random().toString(36).slice(2,8);
       const text = this.json();
-      localStorage.setItem(name,text);
-      if (localStorage.getItem(name) !== text) throw Error('保存核对失败，请导出 JSON。');
+      CA.fileIO.write(name,text,'保存核对失败，请导出 JSON。');
       this.refresh(name);
       this.message('已另存起点和当前进度。');
     }
 
     cancel() {
-      this.sequence++;
+      this.reader.cancel();
       this.pending = null;
       $('preview').hidden = true;
       this.message('');
     }
 
-    async import(input) {
-      const file = input.files[0];
-      input.value = '';
+    import(input) {
+      const file = CA.fileIO.takeFile(input);
       if (!file) return;
       this.cancel();
       this.app.pause();
-      const token = this.sequence;
-      try {
-        if (file.size > CA.Experiment.MAX_BYTES) throw Error('请选择 12 MiB 以内的实验或图案。');
-        const text = (await file.text()).trim();
-        if (token !== this.sequence) return;
+      return this.reader.read(file,raw=>{
+        const text = raw.trim();
         if (text.startsWith('{')) {
           const parsed = JSON.parse(text);
           if (parsed?.format==='oc-experiment') {
@@ -136,10 +118,8 @@
             this.preview({patterns:CA.TemplateManager.validateBackup(parsed.templates)});
           } else this.preview(CA.Experiment.unpack(text));
         } else this.preview(CA.RLE.open(text,this.app.automaton));
-      } catch (error) {
-        if (token === this.sequence) this.message(error instanceof SyntaxError ?
-          'JSON 文件格式错误，已保留当前实验。' : error.message, true);
-      }
+      },error=>this.message(error instanceof SyntaxError ?
+        'JSON 文件格式错误，已保留当前实验。' : error.message, true));
     }
 
     preview(data) {
@@ -192,6 +172,5 @@
       $('export-rle').disabled = !(this.app.session.auto.rule instanceof CA.LifeGameRule);
     }
   }
-  CA.download=download;
   CA.Files = Files;
 })(window.CA = window.CA || {});

@@ -25,8 +25,8 @@
 }
 :is(#lab-witness,#challenge-window) .witness-board .witness-seed button:hover { border-color:var(--mint) }
 .witness-labels { justify-content:space-between; color:var(--soft); font-size:13px; padding-inline:6px }
-#witness-pair label:first-child,.witness-labels strong:first-child { color:#79e8c5 }
-#witness-pair label:nth-child(2),.witness-labels strong:last-child { color:#ffb26b }
+#witness-pair label:first-child,.witness-labels strong:first-child { color:var(--side-a) }
+#witness-pair label:nth-child(2),.witness-labels strong:last-child { color:var(--side-b) }
 .witness-scene { display:block; width:100%; height:auto; border-radius:10px; background:#08131f }
 .witness-feedback {
   border-left:3px solid #577a96; background:#13283b; color:var(--text); font-size:14px;

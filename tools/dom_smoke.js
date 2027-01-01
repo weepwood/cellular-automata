@@ -1,12 +1,12 @@
 // 轻量 DOM 桩只负责检查脚本依赖、事件接线和调度。真实布局另由 browser.js 验证。
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const root = path.join(__dirname, '..');
-const standalone=process.argv[2];
-const html = fs.readFileSync(standalone||path.join(root, 'index.html'), 'utf8');
+const {inspect}=require('./startup');
+const entry=process.argv[2]||path.join(__dirname,'..');
+const {html,boot,covers}=inspect(entry);
+const standalone=!boot[0].src;
 const noop = () => {};
 const ctx = {fillRect:noop,strokeRect:noop,clearRect:noop,beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
   arc:noop,stroke:noop,fill:noop,save:noop,restore:noop,translate:noop,scale:noop,setLineDash:noop,fillText:noop,setTransform:noop};
@@ -16,9 +16,12 @@ class Element {
     this.value = '';
     this.dataset = {};
     this.style = {setProperty:noop};
-    this.classList = {toggle:noop};
+    this.classList = {toggle:noop,add:noop};
   }
   append(...items) { this.children.push(...items); }
+  prepend(...items) { this.children.unshift(...items); }
+  get lastChild() { return this.children.at(-1); }
+  remove() {}
   add(item) { this.append(item); }
   addEventListener() {}
   get firstElementChild() { return this.children[0]; }
@@ -62,14 +65,16 @@ const box = vm.createContext({
   localStorage: {
     get length(){return localFiles.size;},
     key:i=>[...localFiles.keys()][i],
+    setItem:(key,value)=>localFiles.set(key,value),
+    removeItem:key=>localFiles.delete(key),
     getItem:key=>{if(key.startsWith('ca_lab_v1:'))boardReads++;return localFiles.get(key)??null;}
   },
   requestAnimationFrame: cb => {const id=++rafSeq;rafs.set(id,cb);return id;},
   cancelAnimationFrame: id=>rafs.delete(id),
 });
-for(const [,src,body] of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)){
+for(const {src,code} of boot){
   if(standalone)assert.equal(src,undefined,'单文件不得向源码目录取脚本');
-  vm.runInContext(src?fs.readFileSync(path.join(root,src),'utf8'):body,box,{filename:src||standalone});
+  vm.runInContext(code,box,{filename:src||entry});
 }
 if(standalone)assert.match(box.window.embeddedMuseum,/id="stage"/);
 handlers.DOMContentLoaded();
@@ -170,6 +175,7 @@ for(const k of ['a','b']){
   $('lab-side-'+k).append(new Element());
   Object.assign($('lab-canvas-'+k),{clientWidth:480,clientHeight:300});
 }
+$('lab-name').parentElement=new Element();
 box.window.location={hash:'#eca/atlas'};
 app.lab.start();
 assert.equal(app.lab.modal,'atlas');
@@ -286,11 +292,15 @@ $('challenge-lock').onclick();
 assert.equal($('challenge-clock').value,120);
 assert.match($('challenge-zero-label').textContent,/四舍五入/);
 assert.match($('challenge-score').textContent,/34%.*P ≈ 0.335/);
-const fishLines=[],fishLabels=[];
+const fishLines=[],fishLabels=[],fishInks=[];
 ctx.lineTo=(x,y)=>fishLines.push([x,y]);
-ctx.fillText=label=>fishLabels.push(label);
+ctx.fillText=label=>{
+  fishLabels.push(label);
+  if(/^[AB] ·/.test(label))fishInks.push(ctx.fillStyle);
+};
 $('challenge-clock').oninput();
 ctx.lineTo=ctx.fillText=noop;
+assert.deepEqual(fishInks,[...box.window.CA.plots.inks]);
 assert.equal(fishLines.length,2*76*3,'两侧每条鱼各有一条轴线与两条箭头边');
 const fishData=app.challenges.session.frame(120).a.data;
 const heading=fishData[2*76];
@@ -480,4 +490,102 @@ async function relayChecks(){
   assert.equal(challenges.session.id,'pendulum-split');
   challenges.close();
 }
-relayChecks().then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction and async import')).catch(error=>{console.error(error);process.exitCode=1;});
+async function archiveChecks(){
+  const {CA}=box.window;
+  const upload=(id,data)=>$(id).onchange({target:{files:[typeof data==='string'?
+    {size:Buffer.byteLength(data),text:async()=>data}:data]}});
+  const board=app.session.export('旧棋盘'),recipe=new CA.Study('eca',{b:110}).export();
+  const {lab,files}=app;
+  lab.open('eca');
+  lab.dialog('storage');
+  $('lab-save').onclick();
+  assert.equal($('lab-saved').children.length,1);
+  assert.ok($('lab-saved').children[0].value.startsWith('oc_lab_v1:'));
+  const original=lab.study;
+  await upload('lab-upload',board);
+  assert.equal(lab.recipes.pending.name,'旧棋盘');
+  assert.equal(lab.study,original,'预览棋盘不替换配方');
+  await upload('lab-upload','{broken');
+  assert.equal(lab.recipes.pending,null);
+  assert.match($('lab-note').textContent,/JSON/);
+  await upload('lab-upload',recipe);
+  assert.equal(lab.recipes.pending.study.config.b,110);
+  let resolve;
+  const late=upload('lab-upload',{size:1,text:()=>new Promise(done=>{resolve=done;})});
+  lab.close();resolve(board);await late;
+  assert.equal(lab.recipes.pending,null,'关闭后不恢复旧预览');
+  lab.leave();
+  $('files-toggle').onclick();
+  $('save-experiment').onclick();
+  assert.equal($('saved-experiments').children.length,1,'只列出棋盘存档');
+  assert.ok($('saved-experiments').value.startsWith('ca_lab_v1:'));
+  $('read-experiment').onclick();
+  assert.equal(files.pending.current.generation,app.session.auto.generation);
+  await upload('import-file',{size:CA.Experiment.MAX_BYTES+1});
+  assert.equal(files.pending,null);
+  assert.match($('file-note').textContent,/12 MiB/);
+  const read=upload('import-file',{size:1,text:()=>new Promise(done=>{resolve=done;})});
+  await upload('import-file',board);
+  resolve(recipe);await read;
+  assert.equal(files.pending.name,'旧棋盘');
+  assert.equal(lab.active,false);
+  await upload('import-file',recipe);
+  assert.equal(files.pending,null);
+  assert.equal(lab.modal,'storage');
+  assert.equal(lab.recipes.pending.study.config.b,110);
+  $('lab-accept').onclick();
+  assert.equal(lab.study.config.b,110);
+  await upload('plane-upload',{size:6*1024*1024+1});
+  assert.match($('plane-note').textContent,/6 MiB/);
+}
+// 模拟视区和脚本加载事件。执行真实封面代码，绘图数值另由 polish.test.js 验证。
+async function coverChecks(){
+  const {CA,MV}=box.window,frames=[],scripts=[],painted=[];
+  const dialog=$('explore'),scroll=new Element(),feature=new Element();
+  dialog.querySelector=name=>name==='.portal-scroll'?scroll:feature;
+  dialog.querySelectorAll=()=>[];
+  $('ribbon').parentElement=feature;
+  for(const [id,button] of app.lab.selections)elements.set('lab-go-'+id,button);
+  box.document.createElementNS=()=>new Element();
+  box.matchMedia=()=>({matches:true,addEventListener:noop});
+  let intersect;
+  box.IntersectionObserver=class {
+    constructor(cb,options){if(options?.root===scroll)intersect=cb;}
+    observe(){} unobserve(){} disconnect(){}
+  };
+  box.requestAnimationFrame=fn=>frames.push(fn);
+  if(!standalone)$('museum-covers').content={querySelectorAll:()=>covers.map(({src})=>({getAttribute:()=>src}))};
+  box.document.head={append(script){
+    scripts.push(script);
+    if(standalone)vm.runInContext(script.textContent,box);
+  }};
+  MV.cover=(canvas,h)=>painted.push(h.key);
+  CA.mountExplore(app,noop,noop).show();
+  assert.equal($('exhibits').children.length,28);
+  const halls=$('exhibits').children.map(b=>b.firstElementChild).filter(c=>c.item.h);
+  assert.equal(halls.length,12);
+  assert.equal(Object.keys(MV.makers).length,0);
+  assert.equal(scripts.length,0);
+  function expose(...canvases){
+    intersect(canvases.map(target=>({target:Object.assign(target,{isConnected:true}),isIntersecting:true})));
+    for(const fn of frames.splice(0))fn();
+  }
+  expose(halls[0],halls[1]);
+  halls[0].isConnected=false;
+  if(!standalone){
+    assert.deepEqual(scripts.map(s=>s.src),covers.map(c=>c.src));
+    for(const [i,script] of scripts.entries()){
+      assert.equal(script.async,false);
+      vm.runInContext(covers[i].code,box,{filename:script.src});
+      script.onload();
+    }
+  }
+  await new Promise(setImmediate);
+  assert.ok(MV.halls.every(h=>typeof MV.makers[h.key]==='function'));
+  assert.deepEqual(painted,[halls[1].item.h.key],'不再绘制移出目录的卡片');
+  expose(halls[2]);
+  await new Promise(setImmediate);
+  assert.equal(scripts.length,standalone?1:covers.length,'并发或重复进入只加载一次');
+  assert.deepEqual(painted,halls.slice(1,3).map(c=>c.item.h.key));
+}
+relayChecks().then(archiveChecks).then(coverChecks).then(()=>console.log('PASS DOM: index scripts, drawing, playback, zoom, rule switch, atlas, challenge relay, reduced motion, witness editor, prediction, archives, async import and lazy covers')).catch(error=>{console.error(error);process.exitCode=1;});

@@ -4,9 +4,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
+const os=require('node:os');
+const build=require('./build');
 
-const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
-function page(search=''){
+function page(read,search=''){
   const nodes=new Map();
   let download;
   class Element {
@@ -57,8 +58,15 @@ function page(search=''){
   return {$,box,load,download:()=>download.text()};
 }
 
-test('工作台预设、重排、空状态与单站导出，经真实展馆入口重读路线',async()=>{
-  const {$,box,load,download}=page();
+for(const built of [false,true])test((built?'构建目录':'源码')+' · 工作台预设、重排、空状态与单站导出，经真实展馆入口重读路线',async t=>{
+  let root=path.join(__dirname,'..');
+  if(built){
+    root=fs.mkdtempSync(path.join(os.tmpdir(),'oc-route-'));
+    t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+    build(root,'a'.repeat(40));
+  }
+  const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+  const {$,box,load,download}=page(read);
   $('nav a:last-child').href='mathverse.html';
   $('#feedback').textContent='改动保留在当前页面';
   for(const [,file] of read('mathverse-plan.html').matchAll(/<script src="([^"]+)"/g)){
@@ -90,7 +98,7 @@ test('工作台预设、重排、空状态与单站导出，经真实展馆入�
   assert.doesNotMatch($('#feedback').textContent,/已生成/);
 
   for(const [keys,name,only] of [[route(),'分形森林',true],['sync,waves,post','共振剧场',false]]){
-    const visit=page('?route='+keys);
+    const visit=page(read,'?route='+keys);
     for(const [,file] of read('mathverse.html').matchAll(/<script src="([^"]+)"/g))visit.load(file);
     assert.equal(visit.$('h1').textContent,name);
     assert.equal(visit.$('#next').disabled,only);

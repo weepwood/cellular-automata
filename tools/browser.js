@@ -4,10 +4,27 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const http = require('node:http');
+const {once} = require('node:events');
 const { pathToFileURL } = require('node:url');
 const engine = process.env.BROWSER || 'chromium';
 const browser = require('playwright-core')[engine];
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+
+async function checkExplore(page) {
+  await page.waitForSelector('#explore[open]');
+  await page.waitForFunction(()=>{
+    const canvas=document.querySelector('[data-entry="m:forest"] canvas');
+    return canvas&&!canvas.hidden&&canvas.getContext('2d')
+      .getImageData(canvas.width/2,canvas.height/2,16,16).data.some(value=>value!==0);
+  });
+  const result=await page.evaluate(()=>{
+    const style=getComputedStyle(document.documentElement);
+    const colors=['a','b'].map(key=>style.getPropertyValue('--side-'+key).trim());
+    return {colors,inks:CA.plots.inks,loaded:MV.halls.every(h=>typeof MV.makers[h.key]==='function')};
+  });
+  assert.deepEqual(result.colors,result.inks);
+  assert.ok(result.loaded);
+}
 
 async function test(page, url) {
   if(process.env.MUSEUM_ONLY==='1')return require('./museum-flows')(page,url);
@@ -15,6 +32,7 @@ async function test(page, url) {
     const single=pathToFileURL(path.resolve(process.argv[3]));
     single.hash='mathverse/cube';
     await page.goto(single.href);
+    assert.equal(await page.evaluate(()=>Object.keys(MV.makers).length),0);
     const museum=page.frameLocator('#museum-frame');
     await museum.locator('h1').filter({hasText:'高维空间投影'}).waitFor();
     assert.equal(await museum.locator('#planner').count(),0);
@@ -24,12 +42,36 @@ async function test(page, url) {
     await page.click('#lab-challenge');
     assert.equal(await page.locator('#challenge-tabs button').count(),6);
     await page.click('#challenge-close');
+    await page.click('#show-home');
+    await checkExplore(page);
     console.log('PASS offline single file, embedded museum and challenges');
   }
-  await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
-  await page.waitForFunction(() => !!window.app);
+  const source=pathToFileURL(path.join(__dirname,'..','index.html'));
+  await page.goto(source.href+'#grid');
+  await page.waitForFunction(()=>!!window.app);
+  assert.equal(await page.evaluate(()=>Object.keys(MV.makers).length),0);
+  await page.click('#show-home');
+  await checkExplore(page);
+  if(root!==path.join(__dirname,'..')){
+    await page.goto(pathToFileURL(path.join(root,'index.html')).href);
+    await checkExplore(page);
+  }
   await page.goto(url);
-  await page.waitForSelector('#explore[open]');
+  await checkExplore(page);
+  // 首次 HTTP 导航的快照只作诊断。不同引擎支持的性能条目不同。
+  console.log('HTTP startup (ms)',await page.evaluate(()=>{
+    const navigation=performance.getEntriesByType('navigation')[0];
+    const fcp=performance.getEntriesByName('first-contentful-paint')[0];
+    let longTasks=null;
+    if(window.PerformanceObserver?.supportedEntryTypes?.includes('longtask')){
+      const observer=new PerformanceObserver(()=>{});
+      observer.observe({type:'longtask',buffered:true});
+      longTasks=observer.takeRecords().map(task=>Math.round(task.duration));
+      observer.disconnect();
+    }
+    return {domReady:navigation?.domContentLoadedEventEnd,firstContentfulPaint:fcp?.startTime,
+      coverCheckedAt:performance.now(),longTasks};
+  }));
   assert.equal(await page.locator('[data-entry]').count(),await page.evaluate(()=>CA.catalog.labOrder.length+1+MV.halls.length));
   await page.fill('#find-any','元胞棋盘');
   await page.click('[data-entry="grid"]');
@@ -84,7 +126,8 @@ async function main() {
   });
   let context, instance;
   try {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    server.listen(0, '127.0.0.1');
+    await once(server,'listening');
     process.env.TMPDIR = profile;
     instance = await browser.launch({ headless: true, executablePath: process.env.BROWSER_PATH });
     context = await instance.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true });

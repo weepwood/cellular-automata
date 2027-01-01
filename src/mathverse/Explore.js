@@ -2,7 +2,7 @@
 (function(M){
   'use strict';
   const {sin,cos,atan2,atanh,tanh,hypot,PI,min,max}=Math;
-  const worlds=['forest','maze','city','loop'];
+  const {worlds}=M;
   const clamp=(x,r)=>min(r,max(-r,x));
   const wrap=a=>atan2(sin(a),cos(a));
   const bearing=([x,y])=>atan2(x,-y);
@@ -176,5 +176,5 @@
     s.roam=r;s.walk=true;r.face();
     if(!s.infinite)trail(s,()=>forest?p.map(x=>x/17):p);
   }
-  Object.assign(M,{worlds,explore,dist,bearing,diskStep,turn,vector2:vector});
+  Object.assign(M,{explore,dist,bearing,diskStep,turn,vector2:vector});
 })(window.MV);

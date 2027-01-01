@@ -2,7 +2,7 @@
 (function(CA){
   'use strict';
   const $=id=>document.getElementById(id);
-  const INKS=['#79e8c5','#ffb26b'];
+  const INKS=CA.plots.inks;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const motionPreference=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
@@ -10,7 +10,8 @@
     const dialog=$('challenge-window'),canvas=$('challenge-canvas');
     const tabs=[],tabBox=$('challenge-tabs');
     let cardId=CA.Challenge.cards[0].id,session=null,locked=false,guess=null;
-    let senderGuess=null,senderNote='',raf=null,token=0,pendingImport=null,fileTicket=0;
+    let senderGuess=null,senderNote='',raf=null,token=0,pendingImport=null;
+    const reader=CA.fileIO.reader(65536,'挑战文件超过 64 KiB，已拒绝读取。');
     const board=new CA.WitnessBoard($('challenge-witness'));
     const isWitness=()=>cardId==='eca-witness';
     const blindText=$('challenge-blind').textContent,transportNote=$('challenge-transport-note').textContent;
@@ -249,7 +250,7 @@
     }
 
     function resetImport(){
-      fileTicket++;
+      reader.cancel();
       pendingImport=null;
       setHidden($('challenge-import-preview'),true);
       setText('challenge-pending-text','');
@@ -336,18 +337,12 @@
       else {$('challenge-json').select?.();setText('challenge-status','当前环境未开放剪贴板，已选中 JSON 文本供手动复制。');}
     };
     $('challenge-import-btn').onclick=()=>$('challenge-upload').click?.();
-    $('challenge-upload').onchange=async e=>{
-      const input=e?.target||$('challenge-upload'),file=input.files?.[0];
-      input.value='';
+    $('challenge-upload').onchange=e=>{
+      const file=CA.fileIO.takeFile(e?.target||$('challenge-upload'));
       if(!file)return;
       resetImport();
-      const ticket=fileTicket;
       setText('challenge-status','正在读取挑战文件…');
-      try{
-        if(file.size>65536)throw Error('挑战文件超过 64 KiB，已拒绝读取。');
-        const text=await file.text();
-        if(ticket===fileTicket)previewImportText(text);
-      }catch(err){if(ticket===fileTicket)setText('challenge-status',err.message||'读取文件失败。');}
+      return reader.read(file,previewImportText,err=>setText('challenge-status',err.message||'读取文件失败。'));
     };
     $('challenge-paste').oninput=()=>{
       setText('challenge-status','文本已更改，请重新解析。');
@@ -489,7 +484,7 @@
       for(let n=0;n<=session.horizon;n++){
         const x=46+n*26.5,h=n<=t?session.frame(n).diff*2.4:0;
         ctx.fillStyle=n===at?'#60502c':'#192e3c';ctx.fillRect(x,380,20,156);
-        if(n<=t){ctx.fillStyle=n===t?'#ffd166':'#79e8c5';ctx.fillRect(x,536-Math.max(2,h),20,Math.max(2,h));}
+        if(n<=t){ctx.fillStyle=n===t?'#ffd166':INKS[0];ctx.fillRect(x,536-Math.max(2,h),20,Math.max(2,h));}
         if(n%8===0){ctx.fillStyle='#b8cbd6';ctx.fillText(n+'',x,572);}
       }
     }

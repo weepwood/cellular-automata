@@ -80,3 +80,19 @@ test('轨迹按时间从旧到新，回退不泄露未来帧，越过窗口后�
   t.restart();
   assert.deepEqual(historyLayers(t,12).map(f=>f.generation),[0]);
 });
+
+test('管状三维种子与原 192 点全域距离判定逐格、逐序一致，重复读取复用结果',()=>{
+  const {sin,cos,PI}=Math;
+  for(const [id,path,r] of [
+    ['trefoil',t=>[3*(sin(t)+2*sin(2*t)),3*(cos(t)-2*cos(2*t)),-4*sin(3*t)],1.35],
+    ['spiral',t=>[7*cos(t),7*sin(t),4*sin(4*t)],1.25]
+  ]){
+    const seed=VolumeSeeds.find(s=>s.id===id);
+    const points=Array.from({length:192},(_,i)=>path(2*PI*i/192)),expected=[];
+    for(let z=-10;z<=10;z++)for(let y=-10;y<=10;y++)for(let x=-10;x<=10;x++){
+      if(points.some(([a,b,c])=>(x-a)**2+(y-b)**2+(z-c)**2<=r**2))expected.push([x,y,z]);
+    }
+    assert.deepEqual(seed.cells,expected);
+    assert.equal(seed.cells,seed.cells);
+  }
+});

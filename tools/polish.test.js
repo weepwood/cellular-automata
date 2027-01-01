@@ -1,13 +1,13 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
 const path=require('node:path');
 
 // 与双击入口共用实际脚本顺序，新增目录项也会进入复算矩阵。
 global.window={addEventListener(){},matchMedia:()=>({matches:true})};
-const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-for(const [,file] of html.matchAll(/<script src="([^"]+)"/g))require('../'+file);
+const {inspect}=require('./startup');
+const {boot,covers}=inspect(path.join(__dirname,'..'));
+for(const {src} of [...boot,...covers])require('../'+src);
 const {CA,MV}=window;
 
 for(const id of CA.catalog.labOrder){
@@ -99,6 +99,28 @@ test('十二馆封面、主视图、无限版和一次推进均能给出有效�
         assert.ok(typeof reading==='string'&&reading.length,hall.key);
         assert.doesNotMatch(reading,/NaN|Infinity|undefined/);
       }
+    }
+  }
+});
+
+test('对照色与 CSS 变量一致，深底文字和浅色徽标上的深字对比度均达 4.5:1',()=>{
+  const css=require('node:fs').readFileSync(path.join(__dirname,'../styles/main.css'),'utf8');
+  const colors=['a','b'].map(key=>css.match(new RegExp('--side-'+key+':\\s*(#[0-9a-f]{6});'))[1]);
+  assert.deepEqual(colors,CA.plots.inks);
+  assert.deepEqual(colors,['#78ead0','#ffc17e']);
+  function luminance(color){
+    const [r,g,b]=color.slice(1).match(/../g).map(hex=>{
+      const x=parseInt(hex,16)/255;
+      return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
+    });
+    return .2126*r+.7152*g+.0722*b;
+  }
+  for(const [i,ink] of colors.entries()){
+    const backgrounds=['#070f1a','#101e2d','#08131f','#0b141c','#0c141b','#132636',
+      ...(i?['#453229','#473329','#473124','#3b2d20']:['#183832','#1e3935','#204039'])];
+    for(const bg of backgrounds){
+      const ratio=(luminance(ink)+.05)/(luminance(bg)+.05);
+      assert.ok(ratio>=4.5,ink+' / '+bg+' '+ratio);
     }
   }
 });

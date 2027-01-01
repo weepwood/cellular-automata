@@ -3,7 +3,7 @@
   'use strict';
   const $=id=>document.getElementById('atlas-'+id);
   const atlas=CA.ruleAtlas,pageSize=16;
-  const mint='#79e8c5',amber='#ffb26b',shared='#b6cce2';
+  const [mint,amber]=CA.plots.inks,shared='#b6cce2';
 
   function paint(canvas,rows,overlay=false){
     const ctx=canvas.getContext('2d');

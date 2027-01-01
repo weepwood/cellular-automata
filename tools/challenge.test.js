@@ -71,6 +71,9 @@ test('挑战 JSON 严格拒绝坏版本、未知变体、越界预测、多余�
     ' '.repeat(20000)
   ];
   for(const text of bad)assert.throws(()=>C.read(text),undefined,'应当拒绝: '+String(text).slice(0,60));
+  const limit=JSON.stringify(base).padEnd(16384);
+  assert.equal(C.read(limit).senderGuess,3);
+  assert.throws(()=>C.read(limit+' '),/16384 个字符/);
   assert.throws(()=>C.serialize({cardId:'life-split',senderGuess:99}),/预测值/);
   assert.throws(()=>C.serialize({cardId:'life-split',note:'长'.repeat(121)}),/120/);
 });

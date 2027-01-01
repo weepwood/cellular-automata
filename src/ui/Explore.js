@@ -17,9 +17,37 @@
       tags:M.themes[h.theme]+' '+(walks.includes(h.key)?'3D 漫游 ':'')+(['maze','city'].includes(h.key)?'双曲 无限':'')}));
     return lab.concat(halls).sort((a,b)=>(priority.indexOf(a.id)+1||100)-(priority.indexOf(b.id)+1||100));
   }
+  // 封面只在展馆卡片进入视区时需要。并发卡片共用一次加载，按原依赖顺序执行。
+  let coverLoad;
+  function loadCovers(){
+    if(coverLoad)return coverLoad;
+    if(window.embeddedCovers){
+      const script=document.createElement('script');
+      script.textContent=window.embeddedCovers;
+      document.head.append(script);
+      script.remove();
+      return coverLoad=Promise.resolve();
+    }
+    const sources=$('museum-covers').content.querySelectorAll('script');
+    coverLoad=Promise.all(Array.from(sources,source=>new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.async=false;
+      script.onload=resolve;
+      script.onerror=()=>reject(Error('无法读取展馆封面'));
+      script.src=source.getAttribute('src');
+      document.head.append(script);
+    })));
+    return coverLoad;
+  }
   function thumbnail(canvas,item,live){
     const {h,id}=item;
-    if(h)return M.cover(canvas,h);
+    if(h){
+      loadCovers().then(()=>{if(live())M.cover(canvas,h);}).catch(()=>{
+        // 文件不完整时仍允许通过展馆入口直接参观。
+        if(live())canvas.hidden=true;
+      });
+      return;
+    }
     if(id==='grid'){
       const c=canvas.getContext('2d');
       for(let i=0;i<30;i++)for(let j=0;j<16;j++){

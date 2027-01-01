@@ -2,8 +2,10 @@
 (function(CA,M){
   'use strict';
   const {sin,cos,PI}=Math;
-  const rand=M.random(537);
-  const dust=M.range(950,()=>[rand(),rand(),rand()]);
+  function stars(){
+    const rand=M.random(537);
+    return M.range(950,()=>[rand(),rand(),rand()]);
+  }
   function orbit(){
     let x=1,y=1,z=1;
     const pts=[];
@@ -16,7 +18,8 @@
   }
   CA.feature=canvas=>{
     let visible=false,slide=0,t=0,last=0,frame=0,dx=0;
-    const c=canvas.getContext('2d'),skyline=CA.skyline(),lorenz=orbit(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let skyline,lorenz,dust;
+    const c=canvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
     function draw(){
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(!w||!h)return;
@@ -25,7 +28,9 @@
         canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
       }
       c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
-      if(!slide){skyline(c,w,h,t);return;}
+      if(!slide){skyline??=CA.skyline();skyline(c,w,h,t);return;}
+      dust??=stars();
+      if(slide===1)lorenz??=orbit();
       const X=w*.71,Y=h*.51,S=Math.min(w*.229,h*.9);
       for(const [a,b,k] of dust){
         const x=w*a,y=h*b,r=.35+1.2*k*k;

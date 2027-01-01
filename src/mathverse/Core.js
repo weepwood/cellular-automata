@@ -51,6 +51,7 @@
     c.restore();
   }
   const makers={};
+  M.worlds=['forest','maze','city','loop'];
   function create(spec){
     const scene=makers[spec.key](spec.tune[4]);
     scene.v=spec.tune[4];scene.t=0;

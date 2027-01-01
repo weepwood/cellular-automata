@@ -26,14 +26,14 @@
   border:1px solid var(--stroke); color:var(--soft); line-height:1.3;
 }
 #lab-atlas #atlas-grid button[aria-pressed=true] {
-  background:#473124; color:var(--gold); border-color:var(--gold);
+  background:#473124; color:var(--side-b); border-color:var(--side-b);
 }
 #lab-atlas canvas { display:block; width:100%; height:auto; image-rendering:pixelated; border-radius:3px }
-#atlas-title { margin:0 auto 0 0; color:var(--gold); font-size:17px }
+#atlas-title { margin:0 auto 0 0; color:var(--side-b); font-size:17px }
 #atlas-preview { border:1px solid #2b4053 }
 #atlas-legend { justify-content:center; gap:20px; color:#b6cce2; font-size:13px }
-#atlas-legend span:first-child { color:#79e8c5 }
-#atlas-legend span:last-child { color:#ffb26b }
+#atlas-legend span:first-child { color:var(--side-a) }
+#atlas-legend span:last-child { color:var(--side-b) }
 #atlas-bits { grid-template-columns:repeat(8,minmax(0,1fr)); gap:4px }
 #lab-atlas #atlas-bits button {
   font:13px/1.5 ui-monospace,monospace; padding:4px 0; white-space:pre;

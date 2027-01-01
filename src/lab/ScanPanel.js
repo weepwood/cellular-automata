@@ -96,7 +96,7 @@
         g.textAlign=x===55?'left':'center';g.font='500 '+size+'px sans-serif';g.fillStyle=color;g.fillText(v,x,y);
       };
       text('秩序与混沌    /    '+run.spec.name+'    /    参数地图',55,72,38);
-      text($('info').textContent,55,129,28,'#84edce');
+      text($('info').textContent,55,129,28,CA.plots.inks[1]);
       const pos=i=>398+328*i;
       run.axis.forEach((x,i)=>text(CA.formatParameter(x,run.spec),pos(i),190));
       run.rows.forEach((r,i)=>text(r.label,125,330+256*i,21));
@@ -107,7 +107,7 @@
           const w=canvas.width*ratio,h=canvas.height*ratio;
           g.drawImage(canvas,x-w/2,y+(184-h)/2,w,h);
         }
-        text(line.textContent,x,y+220,26,'#ffbc8a');
+        text(line.textContent,x,y+220,26,CA.plots.inks[1]);
       });
       text($('summary').textContent+'      /      '+$('state').textContent,55,1032,25);
       const a=node('a');a.download=run.id+'-scan.png';a.href=out.toDataURL();a.click();

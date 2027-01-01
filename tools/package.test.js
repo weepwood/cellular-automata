@@ -8,6 +8,7 @@ const vm=require('node:vm');
 const build=require('./build');
 const standalone=require('./standalone');
 const inline=require('./inline');
+const {inspect}=require('./startup');
 
 const commit='a'.repeat(40);
 function fixture(t){
@@ -40,6 +41,34 @@ test('三页及所有相对依赖均随站点打包，提交号一致，手册�
   assert.deepEqual(actual.map(f=>f.split(path.sep).join('/')).sort(),[...files].sort());
 });
 
+test('主入口只引用一份样式和一份 defer 脚本，三页依赖与源码顺序相同，封面独立共享',t=>{
+  const {site}=fixture(t);
+  for(const page of ['index.html','mathverse.html','mathverse-plan.html']){
+    const source=inspect(path.join(__dirname,'..',page));
+    const built=inspect(path.join(site,page));
+    const content=(items,join)=>items.map(item=>item.code).join(join);
+    const js=items=>content(items,'\n;\n');
+    assert.ok(js(source.boot)===js(built.boot),page+' 脚本不符');
+    assert.ok(content(source.css,'\n')===content(built.css,'\n'),page+' 样式不符');
+    assert.equal(built.css.length,1);
+    if(page==='index.html'){
+      assert.equal(source.stats.beforeExplore,0);
+      assert.equal(built.stats.beforeExplore,0);
+      assert.equal(built.stats.initialRequests,3);
+      assert.equal(built.boot.length,1);
+      assert.ok(built.boot[0].defer);
+      assert.equal(built.covers.length,1);
+      assert.equal(built.covers[0].src,'src/covers.js');
+      assert.ok(js(source.covers)===js(built.covers));
+      assert.ok(source.covers.length>0);
+      assert.ok(built.stats.initialBytes<source.stats.initialBytes);
+    }else{
+      assert.deepEqual(built.boot.slice(0,2).map(s=>s.src),['src/foundation.js','src/covers.js']);
+      assert.equal(built.boot.at(-1).src,source.boot.at(-1).src);
+    }
+  }
+});
+
 test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可用，重复输出拒绝覆盖',t=>{
   const {site,out,read}=fixture(t);
   assert.equal(standalone(site,out),commit);
@@ -49,8 +78,10 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
     assert.doesNotMatch(html,/<script\b[^>]*\bsrc\s*=|<link\b[^>]*stylesheet/i);
     const box=vm.createContext({window:{addEventListener(){}},document:{getElementById(){},querySelector(){}}});
     const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-    const count=[...read(source).matchAll(/<script src=/g)].length;
-    assert.equal(scripts.length,count+Number(source==='index.html'));
+    const {boot}=inspect(path.join(site,source));
+    assert.equal(scripts.length,boot.length+Number(source==='index.html'));
+    const inlined=scripts.slice(-boot.length);
+    assert.ok(boot.every(({code},i)=>inlined[i][1]==='\n'+code+'\n'));
     for(const [,code] of scripts){
       const script=new vm.Script(code);
       // 展馆最后的 Visit 在浏览器中绑定页面，纯模型在这里直接运行。
@@ -60,12 +91,21 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
     return box.window;
   }
   const lab=load(main,'index.html');
+  const {stats}=inspect(out);
+  assert.equal(stats.beforeExplore,0);
+  assert.equal(stats.initialRequests,1);
+  assert.ok(lab.embeddedCovers===read('src/covers.js'));
+  const encoded=JSON.stringify(lab.embeddedCovers).replace(/</g,'\\u003c');
+  assert.equal(main.split(encoded).length,2,'单文件只保存一次封面代码');
+  assert.equal(lab.embeddedMuseum.split(lab.embeddedCovers).length,2);
+  assert.deepEqual(Object.keys(lab.MV.makers),[],'封面尚未执行');
   assert.equal(lab.CA.models.size,15);
   assert.equal(lab.CA.Challenge.cards.length,6);
   assert.equal(lab.CA.Challenge.create('eca-witness','later').evaluate().answer,2);
   assert.doesNotMatch(lab.embeddedMuseum,/mathverse-plan\.html/);
   const museum=load(lab.embeddedMuseum,'mathverse.html');
   assert.equal(museum.MV.halls.length,12);
+  assert.ok(museum.MV.halls.every(h=>typeof museum.MV.makers[h.key]==='function'));
   assert.equal(typeof museum.MV.Artwork.read,'function');
   assert.equal(typeof museum.MV.bindJourney,'function');
 });
@@ -75,6 +115,10 @@ test('错误资源、内联结束标记和不同提交的嵌入页不能生成�
   assert.throws(()=>inline('<script defer src="extra.js"></script>'),/未打包/);
   assert.throws(()=>inline('<link href="extra.css" rel="stylesheet">'),/未打包/);
   assert.throws(()=>inline('<script src="src/code.js"></script>',()=>'</ScRiPt>'),/结束标记/);
+  const index=read('index.html');
+  fs.writeFileSync(path.join(site,'index.html'),index.replace(/<template[\s\S]*?<\/template>/,''));
+  assert.throws(()=>standalone(site,out),/封面与入口脚本不完整/);
+  fs.writeFileSync(path.join(site,'index.html'),index);
   const page='mathverse.html';
   fs.writeFileSync(path.join(site,page),read(page).replace(commit,'b'.repeat(40)));
   assert.throws(()=>standalone(site,out),/构建标识/);

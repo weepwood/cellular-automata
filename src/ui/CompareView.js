@@ -1,7 +1,6 @@
 (function (CA) {
   'use strict';
   const $ = id=>document.getElementById(id);
-  const colors = ['#6feabd','#89bcff'];
   const questions = {
     six:'走一步，观察中心格为何只在一侧出生。',
     blinker:'走两步，闪烁器能否回到原来的方向？',
@@ -86,7 +85,7 @@
         $('reason-'+side).textContent = (info.predict?'下一代':'上一代')+' · '+info.neighbors+
           ' 个活邻居 · '+info.condition+(info.result?' 命中，':' 未命中，')+info.outcome;
         if (view.width<=1) return;
-        view.draw(t.auto.grid,[null,colors[i]]);
+        view.draw(t.auto.grid,[null,CA.plots.inks[i]]);
         const {ctx,cellSize:s,x,y} = view;
         if (m.diff) {
           ctx.strokeStyle = '#ffce70';
@@ -118,7 +117,7 @@
       canvas.height = Math.round(height*dpr);
       ctx.setTransform(dpr,0,0,dpr,0,0);
       series.forEach((frames,i)=>{
-        ctx.strokeStyle = ctx.fillStyle = colors[i];
+        ctx.strokeStyle = ctx.fillStyle = CA.plots.inks[i];
         ctx.lineWidth = 2;
         ctx.setLineDash(i?[4,4]:[]);
         ctx.beginPath();

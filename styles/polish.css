@@ -504,7 +504,7 @@ footer {
 }
 .lab-param label, .lab-param output {
   font-weight: 600;
-  color: var(--sun);
+  color: var(--side-b);
 }
 .lab-param output {
   font-family: var(--digits);
@@ -528,7 +528,7 @@ footer {
 }
 #lab-presets button[aria-pressed="true"] {
   background: #3b2d20 !important;
-  color: var(--sun) !important;
+  color: var(--side-b) !important;
   box-shadow: inset 0 0 0 1px #ffd09840;
 }
 #lab-bits button {
@@ -568,10 +568,6 @@ body > .studio #lab-nav[popover] button {
   #lab #herd-tools button[aria-pressed="true"] {
     background: var(--tide);
     color: var(--jade);
-  }
-  #lab #lab-views button[aria-pressed="true"]:last-child {
-    background: #3b2d20;
-    color: var(--sun);
   }
 }
 
