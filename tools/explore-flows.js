@@ -1,13 +1,15 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
 module.exports=async function exploreFlows(page,url){
+  const clickControl=require('./controls')(page,'click');
   const f=page.frameLocator('#museum-frame'),b=id=>f.locator('#'+id),click=id=>b(id).click();
   const tune=(id,v)=>b(id).evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input'));},v);
   const wait=(id,text)=>b(id).filter({hasText:text}).waitFor();
   const restore=async(quick=false)=>{
     await page.reload();
-    if(quick)await page.click('#last-art');
-    else{await page.click('#open-art');await click('resume-work');}
+    if(await page.isVisible('#find-panel'))await page.click('#find-back');
+    if(quick)await clickControl('last-art');
+    else{await clickControl('open-art');await click('resume-work');}
   };
   await page.goto('about:blank');
   await page.goto(url+'/index.html#search');
@@ -15,6 +17,8 @@ module.exports=async function exploreFlows(page,url){
   const hits=()=>page.locator('[data-hit]').evaluateAll(rows=>rows.map(el=>el.dataset.hit));
   const selected=()=>page.locator('[data-hit][aria-selected=true]').getAttribute('data-hit');
   const select=async(key,count)=>{
+    if(key==='walk')await page.click('#topic-toggle');
+    if(key==='museum')await page.click('#explore-more');
     await page.click(key==='walk'?'[data-topic="walk"]':'[data-section="'+key+'"]');
     assert.equal(await page.locator('[data-entry]').count(),count);
   };
@@ -73,12 +77,18 @@ module.exports=async function exploreFlows(page,url){
   assert.equal(await page.evaluate(()=>document.activeElement.id),'find-any');
   assert.equal(await page.locator('[data-entry]').first().evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.click('#open-art');
+  await clickControl('open-art');
   await b('source-cube').waitFor();
   assert.equal(await f.locator('.process figcaption').count(),3);
   assert.equal(await f.locator('.traces button').count(),7);
   await click('close');await click('home');
-  await select('walk',totals.walk);await select('lab',totals.lab);await select('museum',totals.museum);
+  await select('walk',totals.walk);
+  const firstCover=await page.locator('[data-entry] canvas').first().elementHandle();
+  await clickControl('open-routes');
+  await page.click('#close-routes');
+  assert.equal(await page.locator('[data-entry]').count(),totals.walk);
+  assert.ok(await firstCover.evaluate(canvas=>canvas.isConnected),'浏览路线不能替换筛选后的封面');
+  await select('lab',totals.lab);await select('museum',totals.museum);
   await page.fill('#find-any','双曲');assert.deepEqual(await hits(),['m:city','m:maze']);
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('#explore[open] #explore-browse').isVisible());

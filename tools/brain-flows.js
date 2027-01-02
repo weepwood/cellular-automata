@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 module.exports=async function brainFlows(page,url){
+  const tapControl=require('./controls')(page,'tap');
   const ready=()=>page.waitForFunction(()=>window.app?.lab.study?.id==='brain'&&app.lab.target==null);
   const read=()=>page.evaluate(()=>app.lab.study.export());
   const tapCell=async(x,y)=>{
@@ -32,11 +33,11 @@ module.exports=async function brainFlows(page,url){
   assert.deepEqual(JSON.parse(saved).config.events.map(e=>e.state),[1,1,2,2]);
   const png=await download('field-picture');
   assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1920,1080]);
-  await page.tap('#lab-files');
+  await tapControl('lab-files');
   const bytes=await download('lab-export');
   assert.equal(bytes.toString(),saved);
   await page.tap('#lab-close');await page.tap('#field-random');await ready();
-  await page.tap('#lab-files');
+  await tapControl('lab-files');
   await page.setInputFiles('#lab-upload',{name:'brain.json',mimeType:'application/json',buffer:bytes});
   await page.tap('#lab-accept');await ready();
   assert.equal(await read(),saved);

@@ -21,7 +21,7 @@ function controls($,prefix){
   const cells=()=>get('rows').children.map(b=>b.children.map(c=>String(c.textContent)));
   const toggle=()=>{
     const was=body.hidden;
-    button.click();
+    if(prefix==='lab'&&was)$('lab-readout-open').click();else button.click();
     assert.equal(body.hidden,!was);
     assert.equal(button.getAttribute('aria-expanded'),String(was));
   };
@@ -38,7 +38,7 @@ function check(entry){
   handlers.DOMContentLoaded();
   const app=box.window.app,lab=app.lab,panel=controls($,'lab');
   const {root,body,button,get,row,cells,toggle,text}=panel;
-  assert.ok(!root.hidden&&body.hidden);
+  assert.ok(root.hidden&&body.hidden&&!$('lab-readout-open').hidden);
   const saved=lab.study.export();
   app.togglePlay();toggle();
   assert.ok(!app.running);
@@ -97,7 +97,7 @@ function check(entry){
   assert.ok(get('detail').hidden&&!get('empty').hidden);
   assert.equal(text('detail'),'');
   assert.ok(key(root,'Escape'));
-  assert.ok(body.hidden&&box.document.activeElement===button);
+  assert.ok(root.hidden&&body.hidden&&box.document.activeElement===$('lab-more'));
   s.frames=original;
   // 故意损坏一份独立副本的早期流水。默认定位到首处失衡，不能把差额显示成等式。
   lab.seek(16);

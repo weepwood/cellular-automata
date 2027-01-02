@@ -5,7 +5,6 @@
     const panel=document.getElementById('museum-window');
     const frame=document.getElementById('museum-frame');
     const cancel=document.getElementById('museum-cancel');
-    const compact=document.getElementById('museum-compact');
     let ready=false,loaded=false,atlas=false,pending='',searching=false;
     let taskTrace;
     function send(){
@@ -73,7 +72,7 @@
         panel.close();app.challenges.open('arrow-turn');
       }
     });
-    compact.onclick=button.onclick=enter;
+    button.onclick=enter;
     document.getElementById('lab-museum').onclick=()=>{
       app.lab.close();atlas=true;enter();
     };

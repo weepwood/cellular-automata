@@ -21,8 +21,6 @@
   #lab-name svg {width:26px}
   .studio #lab-nav {gap:1px}
   .studio #lab-home,.studio #lab-nav button {padding-inline:clamp(7px,.85vw,18px);font-size:13px;font-weight:500}
-  .studio .lab-tools button {min-height:30px;font-size:12px}
-  .studio .lab-tools #lab-list {padding-inline:9px}
   #header,.lab-line {background:#111e29}
   body:has(>.studio) #header {height:40px}
   #header button,#header .actions button {min-height:28px;font-size:13px}
@@ -72,7 +70,6 @@
   body>.lab-top {padding-inline:9px}
   body>.lab-top #lab-name {margin-right:6px}
   .studio #lab-home,.studio #lab-nav button {padding-inline:6px;font-size:12px}
-  .studio #lab-scan span,.studio #lab-files span {display:none}
   #header .actions button,#header .tabs button {padding-inline:7px}
   #lab .lab-control-row,#lab #lab-context {gap:6px}
   #lab .lab-view .lab-cap small {display:none}
@@ -152,7 +149,6 @@
   body>.studio #lab-nav :is(#lab-go-snow,#lab-go-fish,#lab-go-traffic)::before {
     content:"";position:absolute;left:-6px;top:34%;bottom:34%;border-left:1px solid #394951
   }
-  .studio .lab-tools {gap:3px}
   .studio #lab-list {margin:0}
   body>.studio #lab-nav button[aria-pressed=true] {color:#8ff5da;background:linear-gradient(transparent,#5ddab11c)}
   #lab .lab-view .lab-cap,#lab .lab-view .lab-data {font-variant-numeric:tabular-nums}
@@ -186,7 +182,6 @@
   body>.studio #lab-nav button,body>.studio #lab-home {font-size:12px;padding-inline:clamp(3px,.4vw,5px)}
   body>.studio #lab-nav :is(#lab-go-snow,#lab-go-fish,#lab-go-traffic) {margin-left:7px}
   body>.studio #lab-nav :is(#lab-go-snow,#lab-go-fish,#lab-go-traffic)::before {left:-4px}
-  .studio .lab-tools button {padding-inline:7px}
   body>.studio #lab-name {font-size:14px;gap:4px}
   #lab #field-tools .tabs button {padding-inline:7px}
   #lab #field-tools {gap:4px}
@@ -226,40 +221,27 @@
   body>.studio #lab-nav button,body>.studio #lab-home {padding-inline:clamp(4px,calc(1.4vw - 9px),10px)}
 }
 @media(min-width:980px) and (max-width:1160px) and (min-height:560px){
-  body>.studio #lab-name strong,.studio #lab-scan span {display:none}
+  body>.studio #lab-name strong {display:none}
 }
 /* 保留原棋盘和实验现场，展馆首次打开时才加载。 */
 #museum-window {width:100vw;height:100dvh;max-height:none;max-width:none;padding:0;border:0;margin:0;background:#081019;overflow:hidden}
 #museum-window::backdrop {background:#081019}
 #museum-frame {display:block;width:100%;height:100%;border:none}
 #museum-cancel {position:absolute;top:16px;right:16px}
-#museum-open,#header #museum-compact {display:none}
-body>.studio #museum-open {display:flex;flex:none;align-items:center;gap:6px;min-height:30px;padding:4px 9px;margin-right:5px;
-  font-size:13px;font-weight:550;border-radius:6px;border:1px solid #305954;background:#13322f;color:#85ecd1}
-body>.studio #museum-open:hover {background:#1e4942;border-color:var(--sea)}
-#museum-open svg {width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
 @media(min-width:980px) and (max-width:1580px){
   body>.studio #lab-nav button,body>.studio #lab-home {padding-inline:clamp(3px,calc(1.6vw - 18px),7px)}
-  .studio .lab-tools button {padding-inline:5px}
 }
 @media(min-width:980px) and (max-width:1510px){
   body>.studio #lab-nav button span:not(.brief) {display:none}
   body>.studio #lab-nav .brief {display:inline}
 }
 @media(min-width:980px) and (max-width:1340px){
-  .studio #lab-files span,.studio #lab-scan span {display:none}
   body>.studio #lab-name {margin-right:4px}
 }
 @media(min-width:980px) and (max-width:1100px){
-  body>.studio #museum-open {padding:4px 6px;font-size:12px}
-  #museum-open svg {display:none}
   .studio #lab-list svg {display:none}
 }
 
-@media(min-width:980px) and (max-height:559px){
-  #header #museum-compact,.lab-top #museum-open {display:inline-flex;color:var(--sea);white-space:nowrap}
-  #museum-open svg {display:none}
-}
 #lab-museum{display:none}
 @media(min-width:980px){
   #lab-dialog[data-page=catalog] #lab-museum{display:inline-flex;align-items:center;margin-left:auto;margin-right:12px;color:#86ecd0;background:#15352f;border:1px solid #315b54;padding:6px 12px;font-size:13px;border-radius:6px}
@@ -269,13 +251,11 @@ body>.studio #museum-open:hover {background:#1e4942;border-color:var(--sea)}
   body>.studio #lab-nav button[aria-pressed=true]::after{display:none}
   body>.studio #lab-nav button:focus-visible{outline:2px solid var(--warm,#ffca8e);outline-offset:-2px}
   body>.studio #lab-nav button:hover{background:#1b3c42}
-  body>.studio .lab-tools #lab-list{color:#bce6df;border:1px solid #314651;background:#152632}
   body>.studio #lab-name svg{color:#86ecd0}
 }
 
 /* 顶栏与控制区保持现有高度，颜色对应 A、B 组参数。 */
 @media(min-width:980px) and (min-height:560px){
-  body>.studio .lab-tools button{color:var(--secondary);font-size:13px}
   body:has(>.studio) #header,body:has(>.studio) #lab .lab-line{background:var(--surface);border-bottom:1px solid var(--stroke)}
   body:has(>.studio) #lab-question{font-weight:560;color:var(--paper-white)}
   #lab #lab-boards{background:var(--keyline)}

@@ -173,6 +173,7 @@
     }
     show(on) {
       document.body.classList.toggle('in-lab',on);
+      el('study-tools').hidden=!on;
       $('home').setAttribute('aria-pressed',String(!on));
       el('stage').hidden=on||this.app.mode==='compare';
       el('compare').hidden=on||this.app.mode!=='compare';
@@ -191,7 +192,7 @@
       this.setSpeed(this.boardSpeed);
       this.active=false;
       this.show(false);
-      el('pick-study').firstElementChild.textContent='实验台 · 元胞棋盘';
+      el('pick-study').firstElementChild.textContent='实验 · 元胞棋盘';
       this.selections.forEach(b=>b.setAttribute('aria-pressed','false'));
       el("btn-step").disabled=false;
       this.app.resize();
@@ -207,7 +208,7 @@
       if(s.id!=='fire')this.sound?.player.close();
       this.target=null;
       this.study=s;
-      el('pick-study').firstElementChild.textContent='实验台 · '+s.spec.name;
+      el('pick-study').firstElementChild.textContent='实验 · '+s.spec.name;
       this.interval.clear();
       this.sessions.set(s.id,s);
       this.pick=null;

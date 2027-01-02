@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 
 module.exports=async function atlasFlows(page,url){
+  const tapControl=require('./controls')(page,'tap');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(url+'/index.html#eca/atlas');
   await page.waitForSelector('#lab-dialog[open] #lab-atlas');
@@ -40,7 +41,7 @@ module.exports=async function atlasFlows(page,url){
 
   for(const [width,height] of [[320,568],[844,390],[390,844]]){
     await page.setViewportSize({width,height});
-    await page.tap('#lab-atlas-open');
+    await tapControl('lab-atlas-open');
     await page.waitForSelector('#lab-atlas');
     const fits=await page.evaluate(()=>{
       const d=document.getElementById('lab-dialog');
@@ -53,7 +54,7 @@ module.exports=async function atlasFlows(page,url){
     assert.ok(fits,'图鉴控件应可达且无横向溢出 '+width+'×'+height);
     await page.tap('#lab-close');
   }
-  await page.tap('#lab-atlas-open');
+  await tapControl('lab-atlas-open');
   await jump(122);
   await page.tap('#atlas-apply');
   await page.waitForFunction(()=>app.lab.target===null);
@@ -61,7 +62,7 @@ module.exports=async function atlasFlows(page,url){
   assert.equal(JSON.parse(await state()).step,JSON.parse(before).step);
   await page.tap('#lab-find');
   assert.match(await page.textContent('#lab-data-b'),/101 → 1/);
-  await page.tap('#lab-atlas-open');
+  await tapControl('lab-atlas-open');
   await page.tap('#atlas-challenge');
   await page.waitForSelector('#challenge-window[open]');
   assert.ok(await page.isHidden('#challenge-result'));

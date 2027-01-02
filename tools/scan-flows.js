@@ -3,6 +3,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 
 module.exports=async function scanFlows(page,url){
+  const clickControl=require('./controls')(page,'click');
+  const tapControl=require('./controls')(page,'tap');
   const done=()=>page.waitForFunction(()=>!app.lab.scan.run.running,null,{timeout:45000});
   const recipe=()=>page.evaluate(()=>app.lab.study.export());
   const upload=async data=>{
@@ -13,7 +15,7 @@ module.exports=async function scanFlows(page,url){
   await page.goto('about:blank');
   await page.goto(url+'/index.html#eca');
   await page.waitForFunction(()=>window.app?.lab.study?.id==='eca'&&app.lab.target==null);
-  await page.click('#lab-scan');await done();
+  await clickControl('lab-scan');await done();
   const [download]=await Promise.all([page.waitForEvent('download'),page.click('#scan-json')]);
   assert.match(download.suggestedFilename(),/eca-b30-to-184-t120\.json$/);
   const file=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
@@ -24,7 +26,7 @@ module.exports=async function scanFlows(page,url){
   await page.goto(url+'/index.html#sand');
   await page.waitForFunction(()=>window.app?.lab.study?.id==='sand'&&app.lab.target==null);
   const original=await recipe();
-  await page.tap('#lab-files');await page.tap('#lab-map-files');
+  await tapControl('lab-files');await page.tap('#lab-map-files');
   await upload(file);
   assert.equal(await recipe(),original);
   await page.tap('#scan-guess');

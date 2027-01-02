@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 
 module.exports=async function museumFlows(page,url){
+  const clickControl=require('./controls')(page,'click');
   await page.setViewportSize({width:1440,height:900});
   // A fresh document also resets parameters left by the chaos regression.
   await page.goto(url+'/index.html#pendulum');
@@ -24,7 +25,7 @@ module.exports=async function museumFlows(page,url){
   const experiment=()=>page.evaluate(()=>app.lab.study.export());
   await page.click('#lab-b');
   const old=await experiment();
-  await page.click('#museum-open');await waitText('lab',/返回实验台/);
+  await clickControl('museum-open');await waitText('lab',/返回实验台/);
   assert.equal(await page.evaluate(()=>app.running),false);
   await click('run');
   await click('walk');await waitText('measure',/0.00 圈/);
@@ -37,7 +38,7 @@ module.exports=async function museumFlows(page,url){
   await click('face');await click('focus');await b('exit').waitFor();await click('exit');
   await click('lab');await page.locator('#museum-window').waitFor({state:'hidden'});
   assert.equal(await experiment(),old);
-  await page.click('#museum-open');await waitText('measure',/双侧曲面/);
+  await clickControl('museum-open');await waitText('measure',/双侧曲面/);
   assert.equal(await f.getByText(/双人同行|交换角色/).count(),0);
   console.log('PASS museum launch, controls, orientation, focus, return and retained laboratory state');
 

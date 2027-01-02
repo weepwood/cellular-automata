@@ -1354,6 +1354,7 @@ function arrowChecks(){
 relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundChecks).then(scanChecks)
   .then(()=>require('./walk-smoke')({app,$,box,ctx,motion,predict,runFrames}))
   .then(()=>require('./followup-smoke')({app,$,box,ctx,motion,predict,runFrames,inCard}))
+  .then(()=>require('./navigation-smoke')(entry))
   .then(()=>require('./routes-smoke')(entry))
   .then(()=>require('./curation-smoke')(entry))
   .then(()=>require('./l-system-smoke')(entry))
