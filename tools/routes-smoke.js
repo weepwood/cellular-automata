@@ -90,7 +90,9 @@ function check(entry){
   storage.setItem('oc_lab_v1:route',labFile);
   storage.setItem('oc-follow-up:v1:sand-loss/default','1');
   const original=storage.length;
-  assert.ok(first.$('explore').open&&!first.$('first-routes').hidden&&first.route('detail').hidden);
+  assert.ok(first.$('explore').open&&first.$('first-routes').hidden);
+  first.click('open-routes');
+  assert.ok(!first.$('first-routes').hidden&&first.route('detail').hidden);
   assert.equal(first.$('exhibits').children.length,34);
   first.click('route-growth');
   assert.deepEqual(first.rows(),['current','later','later']);
@@ -266,7 +268,7 @@ function check(entry){
   assert.equal(narrow.$('sand-rows').children[1].hidden,false);
   narrow.click('sand-toggle');narrow.done();
   // 从临时搜索退到目录重置本路线，再回到实验时不能留着旧的「查看总结」。
-  narrow.click('lab-quick-search');narrow.click('find-back');
+  narrow.click('lab-quick-search');narrow.click('find-back');narrow.click('open-routes');
   narrow.click('route-change');narrow.click('route-reset');narrow.click('return-scene');
   assert.equal(narrow.route('guide').hidden,true);
   assert.equal(narrow.press('n'),false);

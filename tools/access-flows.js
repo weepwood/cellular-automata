@@ -20,7 +20,7 @@ async function fits(root,selectors){
 async function accessFlows(page,entry){
   const press=key=>page.keyboard.press(key);
   const focus=()=>page.evaluate(()=>document.activeElement.id);
-  const tap=id=>page.tap('#'+id);
+  const tap=require('./controls')(page,'tap');
   const hall=page.frameLocator('#museum-frame');
   const before=()=>page.evaluate(()=>app.lab.study.export());
   const waitFocus=id=>page.waitForFunction(id=>document.activeElement.id===id,id);
@@ -62,6 +62,27 @@ async function accessFlows(page,entry){
   for(const [width,height] of sizes){
     await page.setViewportSize({width,height});
     const initial=await scene();
+    await tab('lab-more');await press('Enter');
+    await waitFocus('lab-guide');
+    await fits(page,['#lab-menu','#lab-guide','#lab-scan','#lab-files','#lab-atlas-open']);
+    assert.ok(await page.isHidden('#lab-readout-open'));
+    await press('ArrowDown');await waitFocus('lab-scan');
+    await press('End');await waitFocus('lab-tasks');
+    await press('Home');await waitFocus('lab-guide');
+    await press('Escape');await waitFocus('lab-more');
+    assert.ok(await page.isHidden('#lab-menu'));
+    await tap('lab-files');await fits(page,['#lab-dialog']);
+    await press('Escape');await waitFocus('lab-more');
+    await tap('show-home');
+    await fits(page,['.portal-bar','#explore-more','#launch']);
+    assert.ok(await page.isHidden('#first-routes'));
+    await tap('explore-more');await waitFocus('explore-museum');
+    await fits(page,['#explore-menu','#open-routes','#open-tasks']);
+    await press('ArrowDown');await press('Enter');await waitFocus('route-growth');
+    await press('Escape');await waitFocus('explore-more');
+    await tap('return-scene');
+    assert.equal(await before(),initial);
+    console.log('PASS navigation, disclosure and return',width,height);
     await press('/');
     await waitFocus('find-any');
     await search();
@@ -88,7 +109,12 @@ async function accessFlows(page,entry){
     assert.equal(await page.inputValue('#challenge-clock'),'1');
     await tab('challenge-search',true);await press('Enter');await waitFocus('find-any');
     await press('Escape');
-    await fits(page,['.portal-bar','.portal-scroll','#explore-browse','.library-top','#categories','#exhibits']);
+    await fits(page,['.portal-bar','.portal-scroll','#explore-browse','.library-top','#topic-toggle','#exhibits']);
+    assert.ok(await page.isHidden('#categories'));
+    await tap('topic-toggle');
+    await fits(page,['#categories']);
+    await press('Escape');
+    await waitFocus('topic-toggle');
     await press('Escape');
     await waitFocus('challenge-search');
     assert.equal(await page.inputValue('#challenge-clock'),'1');
@@ -254,7 +280,12 @@ async function accessFlows(page,entry){
         await page.press('#walk-steps','Enter');
         await page.waitForFunction(()=>app.lab.target==null&&app.lab.study.t===256);
       }
-      await button.press('Enter');
+      if(arrow)await button.press('Enter');
+      else {
+        await tap('lab-more');
+        await tab('lab-readout-open');await press('Enter');
+        await waitFocus('lab-readout-toggle');
+      }
       await fits(root,[panel,panel+'-body','.readout-summary','.readout-table','.readout-detail']);
       const separated=await root.locator(panel).evaluate((el,selector)=>{
         const canvas=document.querySelector(selector).getBoundingClientRect(),style=getComputedStyle(el);
@@ -274,7 +305,8 @@ async function accessFlows(page,entry){
       if(arrow)await hall.locator('#arrow-time').press('Tab');
       await press('Escape');
       assert.equal(await button.getAttribute('aria-expanded'),'false');
-      assert.ok(await button.evaluate(el=>document.activeElement===el));
+      if(arrow)assert.ok(await button.evaluate(el=>document.activeElement===el));
+      else await waitFocus('lab-more');
       if(arrow)assert.ok(await hall.locator('#arrow-window').isVisible());
     }
     console.log('PASS inline readouts, row keys, touch, Escape and canvas separation',width,height);

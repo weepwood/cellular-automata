@@ -293,3 +293,24 @@ test('独立策展手册逐条改写站内链接，保留路线、片段与站�
   assert.ok(result.includes('href="主实验台.html#mobius"'));
   for(const url of urls.filter(u=>u.startsWith('https://')))assert.ok(result.includes('href="'+url+'"'));
 });
+
+test('第三阶段的入口总账覆盖统一目录，并为每个实验、棋盘和展馆保留单独的打磨项',()=>{
+  const root=path.join(__dirname,'..');
+  const plan=fs.readFileSync(path.join(root,'docs/roadmap.md'),'utf8').split('## 第三阶段\n')[1];
+  const polishing=plan.split('### B 逐项打磨')[1].split('### C 新主题候选')[0];
+  const context=vm.createContext({window:{addEventListener(){}},document:{getElementById(){},querySelector(){}}});
+  for(const script of inspect(root).boot)vm.runInContext(script.code,context);
+  const {CA,MV}=context.window;
+  const {all,gallery}=CA.catalog.entries(CA.models,MV,CA.Challenge.cards);
+  const tools={'t:atlas':'eca/atlas','t:witness':'eca/witness','t:arrow':'mathverse/arrow','t:journey':'journey','q:editor':'tasks'};
+  for(const {id,name} of all){
+    const hash=tools[id]||id.replace(/^c:/,'challenges/').replace(/^m:/,'mathverse/').replace(/^q:/,'tasks/');
+    const link='['+name+'](../index.html#'+hash+')';
+    assert.ok(plan.includes(link),link);
+    if(gallery.some(item=>item.id===id)){
+      const rows=polishing.split('\n').filter(line=>line.startsWith('| '+link));
+      assert.equal(rows.length,1,link);
+      assert.ok(rows[0].split('|').slice(2,-1).every(value=>value.trim()),link);
+    }
+  }
+});

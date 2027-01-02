@@ -70,7 +70,7 @@
       lab.app.pause();
       // 与打开实验面板一致，定位在已显示的逻辑步，取消尚未完成的重算请求。
       if(lab.target!=null){lab.target=null;lab.draw();}
-    });
+    },{launcher:document.getElementById('lab-readout-open'),returnTo:document.getElementById('lab-more')});
     return s=>{
       const model=models[s.id];
       if(!model){panel.update(null);return;}

@@ -11,7 +11,7 @@ body>.lab-top #lab-name svg {color:var(--sea)}
 .studio :is(#lab-home,#lab-nav button)[aria-pressed=true] {color:var(--sea);background:linear-gradient(transparent 5%,#77ffd312)}
 .studio :is(#lab-home,#lab-nav button)[aria-pressed=true]::after {content:"";height:2px;background:currentColor;position:absolute;left:10px;right:10px;bottom:0}
 .studio #lab-list {color:var(--sea);padding-inline:12px;margin-right:4px}
-body:not(.in-lab) .studio .lab-tools button:not(#lab-list),.focus-mode>.lab-top,body:has(>.studio) #header h1 {display:none}
+.focus-mode>.lab-top,#header h1 {display:none}
 body:has(>.studio) #header {height:43px}
 body:has(>.studio) #open-lab {order:1;background:none;border:0}
 body:has(>.studio) #focus {order:2}
@@ -43,7 +43,6 @@ body:has(>.studio) .lab-param {max-width:none}
 #lab .lab-view:has(canvas:focus-visible){border-color:var(--sea)}
 @media(max-width:1160px){
   .studio #lab-home,.studio #lab-nav button {padding-inline:8px;font-size:13px}
-  .studio #lab-files span {display:none}
   #field-tools .tabs button {padding:0 7px}
   #lab-context #field-actions button {padding:4px 7px}
   .in-field #lab-hint {font-size:12px}
@@ -70,7 +69,6 @@ body:has(>.studio) .lab-param {max-width:none}
   #lab.chemistry #lab-presets button {font-size:12px;padding:4px 6px}
   #lab.chemistry .lab-param,#field-reaction {gap:5px}
 }
-.lab-top:not(.studio) #lab-scan {display:none}
 #lab-dialog[data-page=map] {width:min(1000px,96vw);background:#101b25}
 #lab-map {font-size:13px;font-variant-numeric:tabular-nums;color:#c2d4de}
 .scan-row {display:flex;align-items:center;gap:9px;margin-block:10px}
@@ -87,7 +85,6 @@ body:has(>.studio) .lab-param {max-width:none}
 #scan-state {width:auto}
 #lab-dialog #scan-tip {font-size:12px;color:#aec2cc;margin-top:14px}
 @media(max-width:1160px){
-  .studio #lab-scan span {display:none}
   body>.lab-top {padding-inline:10px}
   body>.lab-top #lab-name {margin-right:4px}
 }

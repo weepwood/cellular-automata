@@ -6,8 +6,6 @@
     const bar=$('lab-name').parentElement;
     const desktop=window.matchMedia('(min-width: 980px) and (min-height: 560px)');
     function place(){
-      if(desktop.matches)document.body.prepend(bar);
-      else $('lab').prepend(bar);
       bar.classList.toggle('studio',desktop.matches);
     }
     const wide=window.matchMedia('(min-width: 1320px) and (min-height: 560px)');

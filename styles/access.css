@@ -22,12 +22,12 @@ body button.accent:focus-visible, #challenge-window button.accent:focus-visible 
 #lab-dialog #atlas-bits button { min-height: 44px }
 #lab-witness button, #challenge-window .witness-board button { white-space: normal }
 .witness-clue, .witness-detail, .witness-goal { min-width: 0; overflow-wrap: anywhere }
-#lab-quick-search, #challenge-picker { display: none }
+#challenge-picker { display: none }
 
 /* 同一菜单用于切换实验和进入实验库。列数也供上下键读取。 */
 #lab-nav { --menu-cols: 4 }
 body > .studio #lab-nav[popover]:popover-open,
-#lab #lab-nav[popover]:popover-open {
+.lab-top #lab-nav[popover]:popover-open {
   grid-template-columns: repeat(var(--menu-cols),minmax(0,1fr));
   inset: var(--menu-top,52px) auto auto clamp(8px,var(--menu-left,8px),100vw - 556px);
   margin: 0; width: min(548px,100vw - 16px);
@@ -36,36 +36,36 @@ body > .studio #lab-nav[popover]:popover-open,
 }
 #lab-nav[popover] button { min-width: 0; white-space: normal; overflow-wrap: anywhere }
 @media (max-width:979px), (max-height:559px) {
-  #lab .lab-top { gap: 4px; padding: 4px 8px }
-  #lab .lab-top #lab-name, #lab #lab-nav[popover] { display: none }
-  #lab .lab-top #pick-study, #lab #lab-quick-search {
-    display: inline-flex; min-height: 40px; padding: 4px 9px; gap: 4px;
-    background: var(--raised); color: var(--paper-white); font-size: 13px;
+  body > .lab-top { height: auto; gap: 4px; padding: 3px 8px }
+  body > .lab-top #lab-name, .lab-top #lab-nav[popover] { display: none }
+  body > .lab-top > button {
+    display: inline-flex; min-height: 40px; min-width: 40px; flex: none;
+    padding: 4px 8px; gap: 4px; font-size: 13px;
   }
-  #lab .lab-top #pick-study { flex: 1; justify-content: space-between; min-width: 0; max-width: 310px }
+  body > .lab-top #pick-study {
+    flex: 1; justify-content: space-between; min-width: 0; max-width: 310px;
+    color: var(--paper-white); background: var(--raised);
+  }
   #pick-study span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-  #lab .lab-top #lab-quick-search { color: var(--jade); flex: none }
-  #lab .lab-tools { flex: none; margin-left: auto; gap: 3px }
-  #lab .lab-tools button { min-width: 40px; min-height: 40px; padding: 2px 6px }
-  #lab #lab-nav[popover]:popover-open {
+  .lab-top #lab-nav[popover]:popover-open {
     position: fixed; display: grid; gap: 5px; padding: 8px;
     border: 1px solid var(--keyline); background: var(--chrome); border-radius: 12px; box-shadow: var(--lift);
   }
-  #lab #lab-nav[popover] button {
+  .lab-top #lab-nav[popover] button {
     display: flex; height: auto; min-height: 44px; margin: 0; padding: 4px;
     font-size: 13px; line-height: 1.3; border-radius: 7px; border: 1px solid var(--stroke);
   }
-  #lab #lab-nav[popover] button .mark, #lab #lab-nav[popover] button .brief,
-  #lab #lab-nav[popover] #lab-home svg { display: none }
-  #lab #lab-nav[popover] button span:not(.brief) { display: inline }
-  #lab #lab-nav[popover] #lab-list { grid-column: 1/-1; color: var(--jade) }
-  #lab #lab-nav[popover] button[aria-pressed=true] { background: var(--tide); color: var(--jade) }
+  .lab-top #lab-nav[popover] button .mark, .lab-top #lab-nav[popover] button .brief,
+  .lab-top #lab-nav[popover] #lab-home svg { display: none }
+  .lab-top #lab-nav[popover] button span:not(.brief) { display: inline }
+  .lab-top #lab-nav[popover] #lab-list { grid-column: 1/-1; color: var(--jade) }
+  .lab-top #lab-nav[popover] button[aria-pressed=true] { background: var(--tide); color: var(--jade) }
 }
 @media (max-width:540px) {
   #lab-nav { --menu-cols: 3 }
-  #lab .lab-top #pick-study { padding: 4px 6px }
-  #lab .lab-top #pick-study svg { width: 15px; flex: none }
-  #lab #lab-nav[popover] button { font-size: 12px }
+  body > .lab-top > button { padding-inline: 5px }
+  body > .lab-top #pick-study svg { width: 15px; flex: none }
+  .lab-top #lab-nav[popover] button { font-size: 12px }
   #lab-dialog[data-page=catalog] .sheet-title { flex-wrap: wrap; padding-block: 8px }
   #lab-dialog[data-page=catalog] { padding-inline: 12px; scroll-padding-top: 112px }
   #lab-dialog[data-page=catalog] #lab-museum { display: inline-flex; min-height: 40px; color: var(--jade) }
@@ -95,8 +95,10 @@ body > .studio #lab-nav[popover]:popover-open,
 }
 @media (max-width:860px) {
   #explore .portal-bar { padding: 8px 10px 0; gap: 5px 8px }
-  #explore .portal-bar nav { margin: 0; padding: 0; justify-content: space-between }
-  #explore .portal-bar nav button { padding: 0 5px; min-height: 40px }
+  #explore .portal-bar nav { margin: 0; padding: 0; flex: 1 0 calc(100% - 84px) }
+  #explore #explore-more { order: 4; min-width: 68px }
+  #explore .finder { max-width: none }
+  #explore .portal-bar nav button { flex: 1; padding: 0 5px; min-height: 40px }
   #explore #categories button { min-height: 40px; padding: 4px 8px }
   #explore .finder input { font-size: 16px }
 }
@@ -106,9 +108,6 @@ body > .studio #lab-nav[popover]:popover-open,
 @media (max-width:540px) {
   #explore .identity { display: none }
   #explore .finder { max-width: none; margin: 0 }
-  #explore .portal-bar nav { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)) }
-  #explore .portal-bar nav button { grid-column: span 2; padding: 0 }
-  #explore .portal-bar nav button:nth-last-child(-n+2) { grid-column: span 3 }
   #explore #categories { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px }
   #explore #categories button { white-space: normal; font-size: 12px; padding: 3px }
   #explore #exhibits strong, #explore #exhibits span { white-space: normal; overflow-wrap: anywhere }
@@ -134,7 +133,7 @@ body > .studio #lab-nav[popover]:popover-open,
 #lab .lab-control-row :is(#lab-value,#field-feed), .in-lab #lab-clock { min-height: 40px; margin: 0 }
 #lab #lab-presets, #lab.in-field #lab-presets { overflow: visible }
 .in-lab .transport .run button, .in-lab #lab-restore,
-#lab #lab-atlas-open, #lab #lab-bits button, #lab #lab-reset, #lab #lab-views button,
+#lab #lab-bits button, #lab #lab-reset, #lab #lab-views button,
 #lab #lab-context > button, #lab #lab-presets button { min-height: 40px; min-width: 40px }
 .in-lab .transport .run { min-width: 0 }
 .in-lab .transport .speed { min-width: 0 }
@@ -238,4 +237,47 @@ body > .studio #lab-nav[popover]:popover-open,
   }
   #challenge-window .challenge-transport { display: flex; margin-top: 4px }
   #challenge-window #challenge-clock { width: auto }
+}
+
+/* 主导航与二级工具。在窄横屏内菜单独立滚动，不改变工作区高度。 */
+#lab-quick-search { margin-left:auto; color:var(--jade) }
+.lab-top > button, #explore .more-toggle { min-height:40px; font-size:14px }
+.more-toggle::after {
+  content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0;
+  transform:translateY(-2px) rotate(45deg); margin-inline:3px;
+}
+.more-toggle[aria-expanded=true]::after { transform:translateY(2px) rotate(225deg) }
+body .more-toggle[aria-expanded=true], #explore .more-toggle[aria-expanded=true] {
+  color:var(--jade); background:var(--tide);
+}
+.more-menu {
+  position:fixed; z-index:20; top:var(--more-top); right:var(--more-right);
+  width:min(244px,100vw - 16px); max-height:calc(100dvh - var(--more-top) - 8px);
+  overflow:auto; overscroll-behavior:contain; padding:8px; border-radius:12px;
+  border:1px solid var(--keyline); box-shadow:var(--lift); background:var(--chrome);
+}
+.more-menu strong {
+  display:block; color:var(--muted); padding:6px 12px; font-size:12px; font-weight:500;
+}
+.more-menu button + strong, #study-tools:not([hidden]) + strong {
+  margin-top:6px; padding-top:12px; border-top:1px solid var(--stroke);
+}
+.lab-top .more-menu button, #explore .more-menu button {
+  display:flex; width:100%; min-height:44px; justify-content:flex-start; padding:8px 12px;
+  color:var(--paper-white); font-size:14px; background:transparent; white-space:normal; text-align:left;
+}
+.lab-top .more-menu button:hover, #explore .more-menu button:hover { background:var(--raised) }
+#explore .more-menu button[aria-pressed=true] { background:var(--tide); color:var(--jade) }
+#explore:has(#find-panel:not([hidden])) #explore-more { display:none }
+#explore #topic-toggle { margin-left:auto; color:var(--jade); border:1px solid var(--stroke) }
+#explore .library-top #results { margin-left:0 }
+#explore #categories { margin:0 0 14px; gap:6px; border:0; padding:0 }
+#explore #categories button { min-height:40px }
+#explore #close-routes { margin-left:auto; color:var(--jade); min-height:40px }
+@media(max-width:540px) {
+  #explore #topic-toggle { font-size:13px; padding-inline:8px }
+  #explore .library-top { gap:8px }
+  #explore .library-top h2 { font-size:17px }
+  #explore .intro > div:last-child { gap:8px }
+  #explore #launch, #explore #alternate { padding-inline:12px }
 }

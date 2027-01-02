@@ -176,10 +176,6 @@ header {
     border-bottom: 1px solid var(--stroke);
     gap: 8px;
   }
-  body > .studio .lab-tools {
-    margin-left: auto;
-    gap: 6px;
-  }
   /* 当前实验/棋盘下拉：明确的胶囊入口，替代悬空下划线 */
   body > .studio #pick-study {
     gap: 8px;
@@ -203,7 +199,7 @@ header {
   body > .studio #pick-study::after {
     display: none;
   }
-  body > .studio #show-home, body > .studio #museum-open, body > .studio #compose {
+  body > .studio #show-home {
     height: 34px;
     min-height: 34px;
     padding: 0 13px;
@@ -211,7 +207,7 @@ header {
     color: var(--secondary);
     font-size: 13px;
   }
-  body > .studio #show-home:hover, body > .studio #museum-open:hover, body > .studio #compose:hover {
+  body > .studio #show-home:hover {
     background: #16293b;
     color: var(--paper-white);
   }
@@ -488,7 +484,7 @@ footer {
   background: var(--chrome);
   border-bottom-color: var(--stroke);
 }
-.lab-tools button, .lab-top button {
+.lab-top button {
   border-radius: 7px;
 }
 #lab-question {
@@ -1391,15 +1387,6 @@ body > .studio #lab-nav[popover] button {
   }
   #lab-nav button[aria-pressed="true"]::after {
     display: none;
-  }
-  .lab-tools {
-    gap: 2px;
-  }
-  .lab-tools button {
-    min-height: 32px;
-    height: 32px;
-    border-radius: 7px;
-    padding: 0 6px;
   }
   .lab-line {
     background: var(--surface);
