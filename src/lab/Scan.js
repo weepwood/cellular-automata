@@ -182,19 +182,20 @@
       return true;
     }
     get activeIndex(){return this.queue?.[this.cursor];}
-    step(budget=9,preview=()=>{}){
+    step(budget=9,preview,{onlyB=!preview}={}){
       if(!this.running)return;
       const i=this.activeIndex,record=this.batch[i],task=this.verifying?this.checks[i]:record;
       try{
         this.study??=CA.Study.read(record.recipe).study;
         const s=this.study;
         task.status='running';
-        const done=s.seek(record.target,budget);
+        // 反应扩散的 A、B 场独立。保留完整配方，实际打开样本时仍按双侧重建。
+        const done=onlyB&&s.id==='rd'?s.history.seek(record.target,budget,true):s.seek(record.target,budget);
         task.step=s.t;
         if(!done)return;
         const value=s.frames[1][s.t][this.key];
         CA.checkLab(validMetric(value));
-        preview(s,i);
+        preview?.(s,i);
         task.value=value;
         task.status=this.verifying?(equalMetric(this.id,record.value,value)?'match':'mismatch'):'done';
       }catch(e){

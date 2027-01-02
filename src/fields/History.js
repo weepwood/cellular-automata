@@ -37,8 +37,12 @@
         this.record();
       }
     }
-    seek(target,budget){
+    seek(target,budget,onlyB=false){
       const s=this.study,until=budget===Infinity?Infinity:performance.now()+budget;
+      // 地图只向前取 B 侧读数和缩略图。若随后要求完整双侧，须从完整检查点重算。
+      if(!onlyB&&this.current[0]===null){
+        this.current=this.marks.get(0);this.index=0;
+      }
       // 只回到游标以前的检查点。已有后续数据在修改配方时随旧实例一起释放。
       let best=this.index<=target?this.index:0;
       for(const t of this.marks.keys())if(t<=target&&t>best)best=t;
@@ -47,10 +51,18 @@
         const t=this.index+1;
         const at=s.spec.editAtCursor?t:t-1;
         const events=s.config.events.filter(e=>e.at===at);
-        this.current=this.current.map((f,i)=>s.spec.next(f,s.params[i],s.config,t,i,events));
+        if(onlyB){
+          const frame=s.spec.next(this.current[1],s.params[1],s.config,t,1,events);
+          this.current=[null,frame];
+          this.points[1][t]=s.spec.measure(frame);
+        }else{
+          this.current=this.current.map((f,i)=>s.spec.next(f,s.params[i],s.config,t,i,events));
+        }
         this.index=t;
-        if(t%16===0)this.marks.set(t,this.current);
-        this.record();
+        if(!onlyB){
+          if(t%16===0)this.marks.set(t,this.current);
+          this.record();
+        }
         if(budget!==Infinity&&performance.now()>=until)break;
       }
       s.t=this.index;

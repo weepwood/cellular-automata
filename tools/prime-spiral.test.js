@@ -219,3 +219,42 @@ test('第十三张卡六组条件逐圈独立验算，按实际圈数复现，�
   }
   assert.match(Challenge.followUp('prime-count','euler').evaluate().explain,/1681 = 41 × 41/);
 });
+
+test('延迟填表的随机点与完整 Fisher–Yates 初始排列一致，整圈双侧逐行核对绘图指令',()=>{
+  function reference(n,seed){
+    const order=Array.from({length:n},(_,i)=>i+1),mask=new Uint8Array(n+1);
+    let remaining=S.count(n);
+    for(let left=n;remaining>0;left--,remaining--){
+      let a;
+      do{
+        a=seed=(seed+0x9e3779b9)>>>0;
+        a=Math.imul(a^(a>>>16),0x21f0aaad);
+        a=Math.imul(a^(a>>>15),0x735a2d97);
+        a=(a^(a>>>15))>>>0;
+      }while(a>=Math.floor(4294967296/left)*left);
+      const j=a%left;
+      mask[order[j]]=1;
+      order[j]=order[left-1];
+    }
+    return mask;
+  }
+  for(const n of [1,9,51,10000,66048,66049])for(const seed of [0,42,4294967295])
+    assert.deepEqual(S.sample(n,seed),reference(n,seed));
+  const n=66049,c=study({upper:n}).config,mask=reference(n,c.seed);
+  for(const view of [{x:0,y:0,zoom:1},{x:-40.5,y:20.25,zoom:3.25}])for(const side of [0,1]){
+    const w=640,h=448,rects=[];
+    const g={save(){},restore(){},strokeRect(){},fillRect(...args){
+      if(this.fillStyle===plots.inks[side])rects.push(args);
+    }};
+    const {cell:d,x0,y0,r}=plot.paint({g,w,h},n,c,side,view);
+    const size=Math.max(.85,d*(d<3?.86:.73));
+    const minX=Math.max(-r,Math.floor(-x0/d)),maxX=Math.min(r,Math.ceil((w-x0)/d));
+    const minY=Math.max(-r,Math.floor((y0-h)/d)),maxY=Math.min(r,Math.ceil(y0/d));
+    let i=0;
+    for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+      const k=S.number(x,y);
+      if(side?mask[k]:trial(k))assert.deepEqual(rects[i++],[x0+x*d-size/2,y0-y*d-size/2,size,size]);
+    }
+    assert.equal(rects.length,i);
+  }
+});

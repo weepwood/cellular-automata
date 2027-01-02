@@ -238,7 +238,7 @@ test('源码版本、发布说明、手册与本地文档链接同步',()=>{
   const lock=JSON.parse(source('package-lock.json'));
   assert.equal(lock.version,version);
   assert.equal(lock.packages[''].version,version);
-  for(const page of ['index.html','mathverse.html'])
+  for(const page of ['index.html','mathverse.html','mathverse-plan.html'])
     assert.ok(source(page).includes('v'+version+'</title>'),page);
   for(const file of ['README.md','docs/Mathverse.md','docs/CHANGELOG.md','docs/roadmap.md','docs/polish-plan.md']){
     const doc=source(file);
@@ -248,6 +248,22 @@ test('源码版本、发布说明、手册与本地文档链接同步',()=>{
       if(!target||target.includes('://'))continue;
       assert.ok(fs.existsSync(path.resolve(__dirname,'..',path.dirname(file),target)),file+' → '+url);
     }
+  }
+});
+
+test('第二阶段 13 项路线各有一个版本、验收状态和对应的变更记录',()=>{
+  const read=name=>fs.readFileSync(path.join(__dirname,'../docs',name+'.md'),'utf8');
+  const roadmap=read('roadmap'),changes=read('CHANGELOG');
+  const section=roadmap.split('### 交付与版本对照')[1].split('### 广度')[0];
+  const rows=section.split('\n').filter(line=>line.startsWith('| v')).map(line=>
+    line.split('|').slice(1,-1).map(cell=>cell.trim()));
+  const ids=['交 1','交 2','广 1','深 1','交 3','深 2','广 2','深 3','广 3','广 4','广 5','深 4','交 4'];
+  assert.deepEqual(rows.map(row=>row[1]),ids);
+  const versions=Array.from(changes.matchAll(/^## (v[\d.]+) ·/gm),m=>m[1]);
+  assert.deepEqual(rows.map(row=>row[0]),versions.slice(versions.indexOf('v0.42.0'),versions.indexOf('v0.31.0')+1).reverse());
+  for(const [version,id,entry,status] of rows){
+    assert.ok(entry&&status,id);
+    assert.ok(roadmap.split('\n').some(line=>line.startsWith('| '+id+' · ')&&line.includes(version)),id+' '+version);
   }
 });
 

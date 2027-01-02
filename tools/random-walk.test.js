@@ -174,3 +174,33 @@ test('画布终点、切换指标、地图缩略图与回看只使用当前步�
     }
   }
 });
+
+test('压入一个整数的三轴坐标与原分轴算法逐步一致，包括首返、零种子和回看',()=>{
+  function mix(x){
+    x=Math.imul(x^(x>>>16),0x21f0aaad);
+    x=Math.imul(x^(x>>>15),0x735a2d97);
+    return (x^(x>>>15))>>>0;
+  }
+  assert.ok(walk.limit<=256,'提高时限前须重新核对坐标位宽');
+  for(const d of [1,2,3])for(const seed of [0,1234,4294967295]){
+    const samples=137,s=new Study(id,{dimension:d,b:samples,seed});
+    const paths=Array.from({length:samples},(_,i)=>({state:mix(seed^mix(i)),xyz:[0,0,0],first:null}));
+    const choices=2*d,top=2**32-2**32%choices;
+    s.seek(256);s.seek(37);s.seek(256);
+    let returned=0;
+    for(let t=1;t<=256;t++){
+      let home=0,fresh=0;
+      for(const p of paths){
+        let word;
+        do{p.state=(p.state+0x9e3779b9)>>>0;word=mix(p.state);}while(word>=top);
+        const dir=word%choices;
+        p.xyz[Math.floor(dir/2)]+=dir%2?1:-1;
+        if(p.xyz.some(n=>n!==0))continue;
+        home++;
+        if(p.first===null){fresh++;p.first=t;returned++;}
+      }
+      const [x,y,z]=paths[0].xyz;
+      assert.deepEqual(s.frames[1][t],{x,y,z,first:paths[0].first,home,fresh,returned,value:returned/samples});
+    }
+  }
+});

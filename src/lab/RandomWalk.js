@@ -42,27 +42,33 @@
     x=imul(x^(x>>>15),0x735a2d97);
     return (x^(x>>>15))>>>0;
   }
+  // 每轴 10 位，坐标加 256 后始终在 [0,512]，相加不会跨轴进位。
+  // origin 同时表示三轴回零，只有作图的第 1 条路径需要拆出坐标。
+  const stride=1<<10,offset=256,origin=offset*(1+stride+stride*stride);
+  const moves=new Int32Array([-1,1,-stride,stride,-stride*stride,stride*stride]);
   function runner({dimension,seed},samples){
-    const axes=Array.from({length:3},()=>new Int16Array(samples));
-    const states=Uint32Array.from({length:samples},(_,i)=>mix(seed^mix(i)));
-    const seen=new Uint8Array(samples),choices=2*dimension;
+    const positions=new Int32Array(samples).fill(origin),states=new Uint32Array(samples);
+    for(let i=0;i<samples;i++)states[i]=mix(seed^mix(i));
+    const seen=new Uint8Array(samples),mask=2*dimension-1;
     // 2^32 不能被 6 整除，丢弃末尾四个值后再取余。
-    const bound=2**32-(2**32%choices);
+    const bound=dimension===3?4294967292:4294967296;
     let first=null,returned=0;
     return t=>{
       let home=t?0:samples,fresh=0;
       if(t)for(let i=0;i<samples;i++){
         let word;
-        do{states[i]+=0x9e3779b9;word=mix(states[i]);}while(word>=bound);
-        const dir=word%choices;
-        axes[dir>>1][i]+=dir&1?1:-1;
-        if(axes[0][i]||axes[1][i]||axes[2][i])continue;
+        do{states[i]=(states[i]+0x9e3779b9)|0;word=mix(states[i]);}while(word>=bound);
+        const dir=dimension===3?word%6:word&mask;
+        positions[i]+=moves[dir];
+        if(positions[i]!==origin)continue;
         home++;
         if(seen[i])continue;
         seen[i]=1;fresh++;returned++;
         if(i===0)first=t;
       }
-      return {x:axes[0][0],y:axes[1][0],z:axes[2][0],first,home,fresh,returned,value:returned/samples};
+      const p=positions[0];
+      return {x:(p&1023)-offset,y:((p>>>10)&1023)-offset,z:(p>>>20)-offset,
+        first,home,fresh,returned,value:returned/samples};
     };
   }
 

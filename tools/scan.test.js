@@ -243,3 +243,38 @@ test('完整干预记录能分享，失败文本按纯文本处理，导入 CSV 
   assert.equal(restored.batch[0].error,'=1+1');
   assert.match(restored.csv(),/"'=1\+1"/);
 });
+
+test('反应扩散地图只算 B 时，边界笔刷、跨检查点分片、预览与完整双场逐值一致',()=>{
+  const source=new Study('rd',{seed:0,brush:2,bias:.18,events:[{at:0,x:0,y:127},{at:16,x:127,y:0,r:5}]});
+  const scan=new Scan(source,18);
+  scan.start();
+  const recipe=scan.batch[0].recipe,{study:both}=Study.read(recipe);
+  for(let t=1;t<18;t++){
+    scan.step(0);
+    both.seek(t);
+    assert.equal(scan.study.t,t);
+    assert.equal(scan.study.history.current[0],null);
+    assert.deepEqual(scan.study.history.current[1],both.history.current[1]);
+    assert.deepEqual(scan.study.frames[1],both.frames[1]);
+  }
+  let seen=false;
+  scan.step(0,s=>{
+    both.seek(18);
+    assert.deepEqual(s.history.current[1],both.history.current[1]);
+    assert.deepEqual(s.frames[1],both.frames[1]);
+    seen=true;
+  },{onlyB:true});
+  assert.ok(seen,scan.batch[0].error);
+  assert.equal(scan.batch[0].recipe,recipe);
+  assert.equal(scan.batch[0].value,both.frames[1][18].value);
+  assert.equal(source.t,0);
+  scan.step(0);scan.stop();
+  assert.equal(scan.study,null);
+  assert.equal(scan.batch[1].step,1);
+  assert.equal(scan.batch[1].status,'cancelled');
+  const copy=Scan.read(scan.export());
+  copy.verify(0);copy.step(0);
+  copy.step(Infinity,s=>assert.deepEqual(s.history.current,both.history.current));
+  assert.equal(copy.checks[0].status,'match',copy.checks[0].error);
+  assert.equal(copy.export(),scan.export());
+});

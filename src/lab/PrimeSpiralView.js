@@ -23,6 +23,29 @@
     if(c.line==='off'||c.focus>n)return [];
     return S.diagonal(n,c.focus,c.line).values;
   }
+  // 完整一圈且格子小到不画字时，A 和等量随机图只画亮点。
+  // 按原画布行序存编号，正号标记质数。表与种子、当前圈数和视口无关。
+  const radius=S.layer(S.max),stride=radius*2+1;
+  let cells;
+  function dots(g,proj,size,mask,minX,maxX,minY,maxY){
+    if(!cells){
+      cells=new Int32Array(stride*stride);
+      let at=0;
+      for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++){
+        const k=S.number(x,y);
+        cells[at++]=S.isPrime(k)?k:-k;
+      }
+    }
+    const {cell:d,x0,y0}=proj;
+    for(let y=minY;y<=maxY;y++){
+      let at=(y+radius)*stride+minX+radius;
+      const v=y0-y*d-size/2;
+      for(let x=minX;x<=maxX;x++){
+        const k=cells[at++];
+        if(mask?mask[Math.abs(k)]:k>0)g.fillRect(x0+x*d-size/2,v,size,size);
+      }
+    }
+  }
   function paint({g,w,h},n,c,side,view=fresh(),mask,marked=marks(n,c)){
     const proj=projection(w,h,n,view),{cell:d,x0,y0,r}=proj;
     const random=side&&c.mode==='random';
@@ -37,13 +60,16 @@
     const font=Math.min(18,Math.floor(d/(.85+String(n).length*.57)));
     g.font='600 '+Math.max(font,9)+'px ui-monospace,monospace';
     g.textAlign='center';g.textBaseline='middle';
-    for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+    if(d<8&&(!side||random)&&n===(2*r+1)**2){
+      g.fillStyle=color;
+      dots(g,proj,size,side?mask:null,minX,maxX,minY,maxY);
+    }else for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
       const k=S.number(x,y),u=x0+x*d,v=y0-y*d;
       if(k>n){
         g.fillStyle='#08141e';g.fillRect(u-half,v-half,d+.15,d+.15);
         continue;
       }
-      const prime=S.isPrime(k),on=!side?prime:random?mask[k]:k%c.b===c.residue;
+      const prime=!random&&S.isPrime(k),on=!side?prime:random?mask[k]:k%c.b===c.residue;
       if(on||d>=8){
         g.fillStyle=on?color:'#192f3c';
         g.fillRect(u-size/2,v-size/2,size,size);

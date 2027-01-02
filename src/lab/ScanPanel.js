@@ -232,7 +232,7 @@
           if(run.seeds)return;
           const card=this.cards[index];
           preview(card.canvas,s);card.painted=true;
-        });
+        },{onlyB:true});
         if(i!==run.activeIndex)this.draw();
         else if(performance.now()>=nextProgress){
           nextProgress=performance.now()+100;
