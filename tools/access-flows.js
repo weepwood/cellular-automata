@@ -267,7 +267,7 @@ async function accessFlows(page,entry){
     }
     console.log('PASS three first routes, exit, resume and reset',width,height);
 
-    for(const id of ['sand','fire','random-walk','mathverse/arrow']){
+    for(const id of ['sand','fire','random-walk','lorenz','pendulum','mathverse/arrow']){
       await page.goto('about:blank');
       await page.goto(entry+'#'+id);
       const arrow=id==='mathverse/arrow',root=arrow?hall:page;
@@ -294,6 +294,22 @@ async function accessFlows(page,entry){
       },arrow?'#arrow-map':'#lab-boards');
       assert.ok(separated,id+' 核算层不能盖在画布上');
       const rows=root.locator('.readout-row');
+      if(id==='lorenz'||id==='pendulum'){
+        const saved=await before();
+        await fits(page,['.readout-graph','.readout-actions','.readout-pager']);
+        const hit=id==='lorenz'?213:156;
+        await page.locator('.readout-before').tap();
+        assert.match(await page.textContent('.readout-detail'),new RegExp('第 '+(hit-1)+' 步'));
+        await press('ArrowDown');
+        assert.match(await page.textContent('.readout-detail'),new RegExp('第 '+hit+' 步.*首次越阈'));
+        if(id==='lorenz'){
+          await page.locator('.readout-control').tap();
+          assert.match(await page.textContent('.readout-status'),/同初值.*尚未越阈/);
+          await press('Enter');
+          assert.match(await page.textContent('.readout-status'),/213 步/);
+        }
+        assert.equal(await before(),saved);
+      }
       await rows.first().tap();
       await press('Home');
       if(id==='random-walk'){

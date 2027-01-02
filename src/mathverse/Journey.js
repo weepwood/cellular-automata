@@ -20,7 +20,7 @@
     a.download='一条线的旅行.'+name;a.href=URL.createObjectURL(blob);a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),20000);
   }
-  M.bindJourney=({state,go,visit,stored,setPlaying})=>{
+  M.bindJourney=({state,go,visit,stored,setPlaying,handoff})=>{
     let art,phase,returnTo,park,previewOptions;
     const shelf=M.shelf();
     let timer;
@@ -171,33 +171,81 @@
         shelf.begin();art=restored;grow();
       }catch(e){error.textContent=e.message;}
     };
+    M.receiveTrace=trace=>{
+      M.labTrace=trace;
+      // iframe 可在外层关闭后继续保有打开的对话框，重返时不能沿用旧预览。
+      if(!dialog.open)return;
+      const sample=dialog.querySelector('#trace-sample');
+      if(sample?.dataset.source==='lab')trace?capture(trace):review();
+      else if(sample)capture();
+      else if(dialog.querySelector('#start-work'))review();
+    };
     function capture(lab=null){
       const {scene,index:i}=state();
       showArt('01   截取轨迹');
       const canvas=preview('薄荷色为实测轨迹，金色虚线为闭合线');
       const track=add('div','','path');
       add('span','截取时长','',track);
-      const options=[1,2,4,8],status=add('p',''),hint=add('p','金色虚线将用直线补齐首尾。原始轨迹单独保存。','hint');
+      const options=[1,2,4,8],status=add('p','','trace-status');
+      const slider=add('input','','trace-sample'),reading=add('p','','trace-reading');
+      Object.assign(slider,{type:'range',id:'trace-sample',min:0,step:1});
+      slider.dataset.source=lab?'lab':'exhibit';
+      slider.setAttribute('aria-label','逐点核对摆迹，每点 0.01 秒，不改变截取终点');
+      const details=add('details','','trace-settings');
+      add('summary','核对参数与采样时刻','',details);
+      const display=stored.get(index('pendulum'))?.settings;
+      const angles=display?display.a+'° / '+Number(display.b.toFixed(2))+'°':'122° / 122.5°（默认）';
+      const experiment=M.labTrace;
+      add('p','展品首摆 '+angles+'，次摆 −10°，无推摆。取线只取薄荷色摆球。','',details);
+      add('p',experiment?'实验台 '+(experiment.side?'B':'A')+' 侧首摆 '+experiment.angle+'°。'+
+        (experiment.step===undefined?'旧摆迹只记录到 '+experiment.end.toFixed(2)+' 秒。':
+          '次摆 '+experiment.second+'°，已推摆 '+experiment.pushes.length+' 次。只取该侧到第 '+experiment.step+' 步。'):
+        '实验台默认首摆 120° / 120.1°，次摆 −10°，可推摆。先在双摆播放，再从「一条线的旅行」取线。','',details);
+      add('p','两边都用等长 1 m、等质量 1 kg 的无阻尼双摆。每步 0.04 秒，RK4 积分 16 次，每 4 次记一点。原点在悬点，向右、向下为正。','',details);
+      if(!lab&&experiment)button('改取实验台 '+(experiment.side?'B':'A')+' 侧','capture-lab',()=>capture(experiment),details);
+      if(!lab&&display&&handoff){
+        if(display.step<=1200&&Math.abs(display.b)<=180){
+          button('替换双摆并复现第 '+display.step+' 步','trace-replay',()=>{
+            save();dialog.close();handoff(display);
+          },details);
+        }else add('p','实验台上限为 1200 步，初角限于 ±180°。可在展品调整后重新释放。','',details);
+      }
+      const hint=add('p','金色虚线只补齐首尾。逐点查看不改变截取终点。','hint');
       const actions=add('div','','buttons');
-      let source;
+      let source,usable;
       const accept=button('闭合并送入画室','to-drawing',()=>{
         start(source,i);
       },actions,true);
       const blend=art&&button('与当前作品交织','mix-source',()=>mix(source,i),actions);
       button('继续观察','cancel-capture',()=>dialog.close(),actions);
+      function inspect(){
+        const j=Number(slider.value),{points}=source,c=canvas.getContext('2d');
+        const {time,step,quarter,point:[x,y]}=M.traceSample(source,j);
+        M.skyForArt(c,720,318,0);
+        if(usable){
+          const path=M.sketch(c,points,720,318,M.mint,true);
+          M.circle(c,...path[j],8,null,'#fff',3);
+        }
+        const clock='第 '+step+' 步'+(quarter?' + '+quarter+'/4':'');
+        reading.textContent=clock+' · '+time.toFixed(2)+' 秒 · x '+x.toFixed(6)+'，y '+y.toFixed(6)+' m';
+        slider.setAttribute('aria-valuetext',reading.textContent);
+      }
+      slider.oninput=inspect;
       function select(sec){
         source=lab?{...lab,points:lab.points.slice(-1-sec*100)}:scene.capture(sec);
-        const {points}=source,c=canvas.getContext('2d');
-        M.skyForArt(c,720,318,0);
-        const ok=points.length>=5&&M.resample(points,192);
-        accept.disabled=!ok;if(blend)blend.disabled=!ok;
-        if(ok)M.sketch(c,points,720,318,M.mint,true);
-        status.textContent=ok?(lab?'实验台 '+(lab.side?'B':'A'):'薄荷色摆球')+'  ·  实取 '+((points.length-1)/100).toFixed(2)+' 秒  ·  '+points.length+' 点':
-          '轨迹还不够长。请先播放双摆，等摆球移动后再截取。';
+        const {points,end}=source;
+        usable=points.length>=5&&M.resample(points,192);
+        accept.disabled=!usable;if(blend)blend.disabled=!usable;
+        slider.max=points.length-1;slider.value=slider.max;
+        slider.disabled=points.length<2;
+        inspect();
+        status.textContent=(lab?'实验台 '+(lab.side?'B':'A'):'薄荷色摆球')+'  ·  实取 '+((points.length-1)/100).toFixed(2)+' 秒  ·  '+points.length+' 点'+
+          '  ·  '+M.traceSample(source,0).time.toFixed(2)+'–'+end.toFixed(2)+' 秒'+
+          (usable?'':'。轨迹太短或末端静止，请先让摆球移动。');
         if(art)hint.textContent='取线会新建作品。金色虚线为补齐首尾的线段。';
-        [...track.querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',options[i]===sec));
+        choices.forEach((b,i)=>b.setAttribute('aria-pressed',options[i]===sec));
       }
-      for(const sec of options)button(sec+' 秒','seconds-'+sec,()=>select(sec),track);
+      const choices=options.map(sec=>button(sec+' 秒','seconds-'+sec,()=>select(sec),track));
       select(4);
     }
     function draw(){

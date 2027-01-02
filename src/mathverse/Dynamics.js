@@ -71,11 +71,11 @@
 
   function pendulum(delta){
     const engine=CA.models.get('pendulum'),cfg={start:'fold'};
-    let start=122,frames,paths,elapsed,rest;
+    let start=122,frames,paths,steps,rest;
     function release(d){
       frames=[start,start+d].map(a=>engine.init(cfg,a));
       paths=frames.map(f=>f.path.slice());
-      elapsed=rest=0;
+      steps=rest=0;
     }
     function evolve(){
       frames=frames.map((f,i)=>{
@@ -85,16 +85,17 @@
         if(paths[i].length>1400)paths[i].splice(0,4);
         return g;
       });
-      elapsed+=.04;
+      steps++;
     }
     release(delta);
     // Start with a visible trail. "同时释放" returns both arms to t = 0.
     for(let i=0;i<205;i++)evolve();
     return {
       step:.04,light:'#192747',
+      get settings(){return {a:start,b:start+this.v,step:steps};},
       capture(seconds=4){
         const points=paths[0].slice(-1-round(seconds*100)).map(([,,x,y])=>[x,y]);
-        return {points,angle:start,end:round(elapsed*100)/100};
+        return {points,angle:start,end:steps*4/100};
       },
       adjust(){release(this.v);},action(){release(this.v);},
       pointer(kind,p){
@@ -122,7 +123,7 @@
         });
         circle(c,x,y,8,'#102c43','#edfbff',2);
         const d=hypot(tips[1][0]-tips[0][0],tips[1][1]-tips[0][1]);
-        return elapsed.toFixed(2)+' s  ·  末端间距 '+d.toFixed(3)+' m';
+        return (steps*.04).toFixed(2)+' s  ·  末端间距 '+d.toFixed(3)+' m';
       }
     };
   }

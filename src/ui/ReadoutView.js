@@ -20,7 +20,12 @@
       button.onclick=()=>{pause();side=i;render(selected);};
       return button;
     });
-    const status=node(summary,'strong','status'),formula=node(summary,'p','formula'),note=node(summary,'p','note');
+    const status=node(summary,'strong','status'),formula=node(summary,'p','formula');
+    const plot=node(summary,'div','plot'),canvas=node(plot,'canvas','graph'),legend=node(plot,'p','legend');
+    canvas.width=900;canvas.height=180;
+    canvas.setAttribute('aria-hidden','true');
+    const actions=node(plot,'div','actions'),before=node(actions,'button','before'),hit=node(actions,'button','hit');
+    const control=node(actions,'button','control'),note=node(summary,'p','note');
     const table=node(body,'div','table'),header=node(table,'div','columns'),list=node(table,'div','rows');
     const empty=node(table,'p','empty'),pager=node(table,'div','pager');
     const prev=node(pager,'button','prev','上一组'),position=node(pager,'select','position');
@@ -28,16 +33,25 @@
     position.setAttribute('aria-label','跳到明细范围，不改变主时间轴');
     const detail=node(body,'div','detail');
     detail.id=prefix+'-readout-detail';
+    const exact=node(body,'details','exact');
+    node(exact,'summary','caption','复算本帧 · 原始数值');
+    const values=node(exact,'pre','values');
     list.setAttribute('role','group');
     list.setAttribute('aria-label','选择一项展开核算，上下键切换，Home 和 End 跳到首末项');
-    let kind,read,report,selected=0,side=1;
-    function close(){
+    let kind,read,report,selected=0,side=1,compare=false,origin;
+    before.onclick=()=>choose(report.hit-1);
+    hit.onclick=()=>choose(report.hit);
+    control.onclick=()=>{pause();compare=!compare;render();};
+    function close(nextSide=side){
+      side=nextSide;
       toggle.setAttribute('aria-expanded','false');
       if(launcher)root.hidden=true;
       body.hidden=true;
-      report=null;list.replaceChildren();detail.textContent='';
+      if(report?.graph)canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+      report=null;compare=false;plot.hidden=true;list.replaceChildren();detail.textContent='';
+      exact.open=false;exact.hidden=true;values.textContent='';
       position.replaceChildren();
-      for(const el of [formula,note,status])el.textContent='';
+      for(const el of [formula,note,status,legend,before,hit,control])el.textContent='';
     }
     function choose(index){
       pause();
@@ -46,19 +60,22 @@
     }
     function showRows(activate=false){
       const {length,columns,item}=report;
+      if(report.graph)report.graph(canvas,selected);
       const focused=list.contains?.(document.activeElement);
       const start=Math.floor(selected/pageSize)*pageSize,end=Math.min(length,start+pageSize);
       const buttons=[];
       for(let i=start;i<end;i++){
-        const {cells,explain}=item(i);
+        const {cells,explain,mark,raw}=item(i);
         const button=document.createElement('button');
         button.type='button';button.className='readout-row';
         button.setAttribute('aria-pressed',String(i===selected));
-        button.setAttribute('aria-label',cells.map((v,k)=>columns[k]+' '+v).join('，'));
+        button.setAttribute('aria-label',(mark?mark+'，':'')+cells.map((v,k)=>columns[k]+' '+v).join('，'));
+        if(mark)button.dataset.mark=mark;
         button.tabIndex=i===selected?0:-1;
         for(const value of cells)node(button,'span','cell',value);
         if(i===selected){
           detail.textContent=explain;
+          exact.hidden=!raw;values.textContent=raw||'';
           button.setAttribute('aria-describedby',detail.id);
         }
         button.onclick=()=>choose(i);
@@ -73,7 +90,7 @@
       if(activate||focused)(length?list.children[selected%pageSize]:toggle).focus({preventScroll:!activate});
     }
     function render(keepRow){
-      report=read(side);
+      report=read(side,compare);
       const {columns,length}=report;
       const last=Math.max(0,length-1);
       selected=Math.min(keepRow??report.selected??last,last);
@@ -81,6 +98,21 @@
       status.textContent=report.status;
       status.dataset.state=report.ok?'ok':'check';
       formula.textContent=report.formula;note.textContent=report.note;
+      plot.hidden=!report.graph;
+      if(report.graph){
+        legend.textContent=report.legend;
+        const found=report.hit!=null;
+        hit.hidden=!found;
+        before.hidden=!found||report.hit===0;
+        if(found){
+          const t=report.firstStep+report.hit;
+          before.textContent=before.hidden?'':'前一帧 · '+(t-1);
+          hit.textContent=(report.hit===0?'起点 · ':'首次 · ')+t;
+        }else before.textContent=hit.textContent='';
+        control.hidden=!report.control;
+        control.textContent=report.control||'';
+        control.setAttribute('aria-pressed',String(compare));
+      }
       header.hidden=!length;
       header.replaceChildren();
       for(const name of columns)node(header,'span','cell',name);
@@ -88,17 +120,19 @@
       empty.hidden=!!length;empty.textContent=report.empty||'';
       // 以实际步数或格号命名。回看时及时移除缓存尾部的选项。
       const stride=report.stride||1,groups=length>pageSize?Math.ceil(length/pageSize):0;
-      if(position.children.length!==groups){
+      const offset=report.firstStep??stride;
+      if(position.children.length!==groups||origin!==offset){
+        origin=offset;
         position.replaceChildren();
         for(let i=0;i<groups;i++){
           const start=i*pageSize;
           const option=node(position,'option','group');
           option.value=String(start);
-          option.textContent=(start+1)*stride+'–'+(start+pageSize)*stride;
+          option.textContent=(offset+start*stride)+'–'+(offset+(start+pageSize-1)*stride);
         }
       }
       if(groups){
-        const first=((groups-1)*pageSize+1)*stride,last=length*stride;
+        const first=offset+(groups-1)*pageSize*stride,last=offset+(length-1)*stride;
         position.lastChild.textContent=first===last?String(last):first+'–'+last;
       }
       showRows();
@@ -152,6 +186,6 @@
       }
       previous={cursor,visible};
     }
-    return {update,close,escape};
+    return {update,close,escape,get side(){return body.hidden?null:side;}};
   };
 })(window.CA);

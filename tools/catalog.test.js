@@ -132,7 +132,10 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   before('src/lab/Curation.js','src/ui/TaskView.js');
   before('src/ui/TaskView.js','src/ui/Explore.js');
   before('src/fields/FireBeats.js','src/lab/Readouts.js');
-  before('src/lab/Readouts.js','src/lab/ReadoutPanel.js');
+  before('src/chaos/Systems.js','src/lab/ChaosReadouts.js');
+  before('src/lab/Readouts.js','src/lab/ChaosReadouts.js');
+  before('src/lab/ChaosReadouts.js','src/lab/ChaosPanel.js');
+  before('src/lab/ChaosPanel.js','src/lab/ReadoutPanel.js');
   before('src/ui/ReadoutView.js','src/lab/ReadoutPanel.js');
   before('src/lab/ReadoutPanel.js','src/lab/LabView.js');
   before('src/ui/Explore.js','src/ui/Museum.js');

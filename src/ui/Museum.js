@@ -14,14 +14,8 @@
       if(!panel.open)return;
       // Only the completed part of the visible simulation. Never read a future checkpoint.
       const s=taskTrace?.study??(app.lab.active&&app.lab.study);
-      let trace=null;
-      if(s?.id==='pendulum'&&s.t>0){
-        const side=taskTrace?.side??(app.lab.visible==='b'?1:0),points=[];
-        for(let f=s.history.current[side];f&&points.length<801;f=f.prev){
-          for(let j=f.path.length-1;j>=0&&points.length<801;j--)points.push(f.path[j].slice(2));
-        }
-        trace={points:points.reverse(),angle:s.params[side],end:s.t*.04,side};
-      }
+      const side=taskTrace?.side??app.lab.readout?.side??(app.lab.visible==='b'?1:0);
+      const trace=CA.chaos.pendulumTrace(s,side);
       post({type:'mv:lab',trace});
       if(pending){post(pending);pending='';}
       if(atlas){post('mv:atlas');atlas=false;}
@@ -59,6 +53,17 @@
         panel.close();home.show(true,e.data==='mv:search');
       }
       if(e.data==='mv:exit'&&panel.open)panel.close();
+      if(e.data?.type==='mv:pendulum'&&panel.open){
+        const {a,b,step}=e.data,spec=CA.models.get('pendulum');
+        if(!CA.labRange(a,spec)||!CA.labRange(b,spec)||!CA.labInteger(step,0,spec.limit))return;
+        const study=new CA.Study('pendulum',{a,b,start:'fold',events:[]});
+        panel.close();
+        if(!app.lab.active)app.lab.open('pendulum',0);
+        app.lab.install(study,step);
+        app.lab.layout(app.lab.narrow.matches?'a':'both');
+        app.lab.readout.close(0);
+        app.focusWorkspace();
+      }
       if(e.data?.type==='mv:mobius'&&panel.open&&CA.labInteger(e.data.n,0,4)){
         panel.close();app.lab.openPaper(e.data.n);app.focusWorkspace();
       }

@@ -45,7 +45,15 @@ module.exports=async function museumFlows(page,url){
   await choose(1);await click('step');await waitText('measure',/第 2 代/);
   const originalGarden=await value();
   await click('journey');await click('from-lab');await waitText('content',/实验台 B/);
-  await click('seconds-8');await click('to-drawing');await input('range',36);
+  await click('seconds-8');
+  const cursor=b('trace-sample');
+  assert.equal(await cursor.inputValue(),'800');
+  assert.match(await cursor.getAttribute('aria-valuetext'),/第 320 步.*12\.80 秒/);
+  await cursor.press('Home');
+  assert.match(await cursor.getAttribute('aria-valuetext'),/第 120 步.*4\.80 秒/);
+  await cursor.press('ArrowRight');
+  assert.match(await cursor.getAttribute('aria-valuetext'),/第 120 步 \+ 1\/4.*4\.81 秒/);
+  await click('to-drawing');await input('range',36);
   await click('next');await input('margin',16);await click('to-garden');
   await waitText('measure',/第 0 代/);
   for(let i=0;i<6;i++)await click('step');
@@ -57,6 +65,8 @@ module.exports=async function museumFlows(page,url){
   const json=await getFile('art-json'),doc=JSON.parse(json);
   assert.equal(doc.source.points.length,801);
   assert.equal(doc.source.angle,120.1);
+  assert.deepEqual([doc.source.side,doc.source.step,doc.source.end,doc.source.second],[1,320,12.8,-10]);
+  assert.deepEqual(doc.source.points.at(-1),await page.evaluate(()=>app.lab.study.history.current[1].path.at(-1).slice(2)));
   assert.equal(doc.terms,36);assert.equal(doc.generation,6);assert.equal(doc.margin,16);
   await click('art-leave');await waitText('measure',/第 2 代/);
   assert.equal(await value(),originalGarden);

@@ -139,7 +139,7 @@ test('单文件实际内联脚本可依次加载，挑战与嵌入博物馆可�
   assert.equal(typeof lab.CA.mountReadout,'function');
   assert.equal(typeof lab.CA.mountLabReadout,'function');
   assert.equal(typeof lab.MV.transport.contributions,'function');
-  assert.deepEqual(Object.keys(lab.CA.readouts).sort(),['fire','sand','walk']);
+  assert.deepEqual(Object.keys(lab.CA.readouts).sort(),['fire','lorenz','pendulum','sand','walk']);
   assert.ok(main.includes('id="lab-readout-toggle"'));
   assert.equal(typeof lab.CA.mountRoutes,'function');
   for(const {id} of lab.CA.firstRoutes.list){
