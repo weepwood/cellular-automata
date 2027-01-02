@@ -16,7 +16,9 @@
     const source=()=>first?.session||session;
     const revealed=()=>locked&&(!isWitness()||!!witnessResult);
     const finished=()=>!!first&&revealed();
-    const canOpenModel=()=>revealed()||(!first&&!isWitness()&&cardId!=='arrow-turn'&&!session.recipe);
+    // 两张混沌卡沿用盲猜时的普通模型入口，只有揭晓后才把答案所在步交给实验台。
+    const chaosCard=()=>cardId==='pendulum-split'||cardId==='lorenz-threshold';
+    const canOpenModel=()=>revealed()||(!first&&!isWitness()&&cardId!=='arrow-turn'&&(!session.recipe||chaosCard()));
     const temporary=new Map();
     const progressKey=()=>'oc-follow-up:v1:'+cardId+'/'+source().variant.key;
     function completed(){
@@ -294,7 +296,7 @@
       if(session.id==='fire-sync')return `B 第 ${t} 步 · 集中度 ${f.order.toFixed(3)} · 闪光 ${f.flashes} · ${f.hz} Hz`;
       if(session.id==='brain-wave')return `B 第 ${t} 步 · 开 ${f.on} 格 · 濒死 ${f.dying} 格 · 出生邻数 ${session.variant.b}`;
       if(session.id==='life-split')return `第 ${t} 代：A 活格 ${f.popA}，B 活格 ${f.popB}，不同格数 ${f.diff}`;
-      if(session.id==='pendulum-split')return `${t} 步（${(t*.04).toFixed(2)} 秒）：当前末端间距 ${f.distance.toFixed(3)} m`;
+      if(session.id==='pendulum-split')return `${t} 步（${(t*.04).toFixed(2)} 秒）· 末端间距 ${f.distance.toFixed(4)} m · B 能量漂移 ${f.drift.toExponential(2)} J`;
       if(session.id==='fish-order')return `${t} 步：A 侧 P=${f.a.P.toFixed(3)}、M=${f.a.M.toFixed(3)}；B 侧 P=${f.b.P.toFixed(3)}、M=${f.b.M.toFixed(3)}`;
       if(session.id==='sand-loss')return `B 第 ${t} 步 · 倾倒 ${f.value} 次，本步流失 ${f.stepLost} 粒。初始 ${f.initial} + 投入 ${f.added} = 存量 ${f.total} + 流失 ${f.lost}。`;
       if(session.id==='eca-difference')return `第 ${t} 步：规则 90 与 ${session.variant.b} 有 ${f.diff} 格不同（只计当前行）`;
@@ -559,12 +561,13 @@
         }else if(locked&&cardId==='eca-difference'){
           app.lab.install(new CA.Study('eca',{b:session.variant.b}),session.variant.at);
           app.lab.layout('both');
-        }else if(session.recipe){
+        }else if(locked&&session.recipe){
           const {study,step}=CA.Study.read(session.recipe);
           app.lab.install(study,step);
           if(cardId==='sand-loss')app.lab.fields.ledger.expand(true);
           if(cardId==='walk-return')app.lab.walk.showQuestion(session.variant);
           app.lab.layout(app.lab.narrow.matches?(cardId==='prime-count'?'a':'b'):'both');
+          if(chaosCard())app.lab.readout.close(1);
         }
       }
       else {if(app.lab.active)app.lab.leave();if(app.mode!=='compare')app.changeMode('compare');}

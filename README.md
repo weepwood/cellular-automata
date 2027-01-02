@@ -2,7 +2,7 @@
 
 用原生 JavaScript 和 Canvas 探索元胞自动机、晶体生长、群体运动、混沌动力学与十二座数学宇宙展馆。**运行时零依赖、免构建**：双击 `index.html`、离线解压包、单文件 HTML 或静态服务器都能运行。
 
-[开始探索](index.html#explore) · [搜索与直达](index.html#search) · [v0.43.0 导航说明](#v0430--精简主导航) · [第三阶段路线图](docs/roadmap.md#第三阶段) · [变更记录](docs/CHANGELOG.md)
+[开始探索](index.html#explore) · [搜索与直达](index.html#search) · [v0.44.0 轨迹何时分开](#v0440--轨迹何时分开) · [导航说明](#v0430--精简主导航) · [第三阶段路线图](docs/roadmap.md#第三阶段) · [变更记录](docs/CHANGELOG.md)
 
 <details>
 <summary>历版专题与已发布的 v0.22.0 链接</summary>
@@ -11,13 +11,13 @@
 
 </details>
 
-> 本版源码为 **v0.43.0 精简主导航**。首次打开可从[洛伦兹吸引子](index.html#lorenz)或[挑战](index.html#challenges)开始。图册保留 34 项，搜索仍有 57 个入口。
+> 本版源码为 **v0.44.0 轨迹何时分开**。首次打开可从[洛伦兹吸引子](index.html#lorenz)或[挑战](index.html#challenges)开始。图册保留 34 项，搜索仍有 57 个入口。
 
 ## 使用与下载
 
 按 `/` 或点探索页的搜索框，可直接打开实验、展馆、挑战、工具和任务。在首页或工作区点「挑战」进入先猜后看。支持桌面键盘、鼠标和触屏；开启系统「减少动态效果」时揭晓动画直接跳到关键帧。
 
-下表列出 v0.22.0 的发布文件。体验 v0.43.0 请双击本仓库的 `index.html`，或按下一节从源码生成离线单文件。
+下表列出 v0.22.0 的发布文件。体验 v0.44.0 请双击本仓库的 `index.html`，或按下一节从源码生成离线单文件。
 
 | 文件 | 如何使用 |
 |---|---|
@@ -42,14 +42,26 @@ npm run serve
 
 不安装任何包时，也可以直接双击 `index.html`，或运行 `python3 -m http.server 8080 --bind 127.0.0.1`。固定使用同一个 URL 打开，可避免浏览器按来源隔离本地存储。
 
-需要 v0.43.0 离线目录或单文件时，在干净的提交上执行（输出目录须不存在或为空）：
+需要 v0.44.0 离线目录或单文件时，在干净的提交上执行（输出目录须不存在或为空）：
 
 ```sh
 node tools/build.js dist
-node tools/standalone.js dist order-chaos-v0.43.0.html
+node tools/standalone.js dist order-chaos-v0.44.0.html
 ```
 
 挑战卡的单元测试覆盖真值、判分、JSON 校验与往返；目录测试校验实验注册与脚本加载顺序。修改目录或新增脚本后，这两个测试和 `node tools/dom_smoke.js` 会先拦住漏挂脚本、错序依赖和重复 DOM id。
+
+## v0.44.0 · 轨迹何时分开
+
+在[洛伦兹](index.html#lorenz)或[双摆](index.html#pendulum)打开「更多 → 读数溯源」。展开即暂停。点「前一帧」「首次」或用 ↑ ↓ 逐行比较，Home / End 到首末行，Esc 收起。明细只读到主时间轴的当前步。展开「复算本帧」可取未按显示位数舍入的坐标和状态。
+
+| 想验证什么 | 动手试一次 | 对照与边界 |
+|---|---|---|
+| 洛伦兹的首次越阈 | 选 B，ρ = 28、近原点。第 212、213 步的同侧三维间距约为 0.486100 和 1.019603。白点跟随明细，橙虚线来自相同物理时刻的半步长轨道 | ρ 改为 32，首越从第 270 步变成第 277 步。切到「同初值对照」时两条轨道重合，即使有限时间 λ 为正 |
+| 双摆的分离和能量 | 默认两侧首摆初角差 0.1°，末端间距在第 156 步首超 0.5 m。点「推摆」后比较前后的能量基准 | 静止下垂时能量为 −29.43 J。推摆做功后重新计漂移。把主时间轴退到推摆前，可找回原基准与原路径 |
+| [混沌摆装置](index.html#mathverse/pendulum)和实验是否同刻 | 在双摆选一侧，回看后打开「更多 → 一条线的旅行 → 截取实验台摆迹」。拖动预览滑杆或用左右键，每点 0.01 秒，每四点间隔为一个逻辑步 | 金色闭合线不计入原始轨迹。在展品「截取轨迹 → 核对参数与采样时刻」查看两边初角。嵌入模式可明确选择替换双摆并复现展品 |
+
+[蝴蝶何时分家](index.html#challenges/lorenz-threshold)和[混沌摆分离](index.html#challenges/pendulum-split)揭晓后可按题目参数复现命中步，未越阈的反例回到观察窗末尾。双摆初角可调至 0.01°。接力文件仍用原卡名、变体键和 v1 格式。详见[数值定义与验收](docs/polish-plan.md#v0440--轨迹何时分开)和[摆迹取线](docs/Mathverse.md#pendulum-trace)。
 
 ## v0.43.0 · 精简主导航
 
@@ -61,7 +73,7 @@ node tools/standalone.js dist order-chaos-v0.43.0.html
 | 跟着走三站或自己编排 | 「更多 → [新手路线](index.html#routes)」或「更多 → [策展任务](index.html#tasks)」 |
 | 创作和续作 | 「更多 → [一条线的旅行](index.html#journey)」。有本机作品时，首页「更多」还会显示「继续创作」 |
 | 看说明、扫参数、读写配方或专注观看 | 先选一个实验，再点「更多」。棋盘文件仍在棋盘的「存档」中 |
-| 查规则或追溯读数 | [一维元胞](index.html#eca)的「更多 → 规则图鉴」。沙堆、萤火和随机游走的「更多 → 读数溯源」。带箭工具仍在自己的窗口内展开核算 |
+| 查规则或追溯读数 | [一维元胞](index.html#eca)的「更多 → 规则图鉴」。沙堆、萤火、随机游走、洛伦兹和双摆的「更多 → 读数溯源」。带箭工具仍在自己的窗口内展开核算 |
 
 用 Tab 到「更多」，按回车或空格展开，上下键换项，Home 和 End 到首尾，Esc 收起。也可点击菜单外部收起。查看路线再点「收起路线」会回到原来的筛选和滚动位置。搜索后按 Esc 返回当前目录，点「返回现场」恢复先前窗口。菜单只改变去向，原有实验配方、作品、接力和路线文件仍可读取。[入口清单、逐项打磨与八个候选主题](docs/roadmap.md#第三阶段) · [验收记录](docs/polish-plan.md#v0430--精简主导航)
 
@@ -79,7 +91,7 @@ node tools/standalone.js dist order-chaos-v0.43.0.html
 在 Node.js 22.8 或更新版本中，先按上节构建，再运行以下命令。要在同一台机器上对照 v0.41.0，请按[新旧版本复跑步骤](docs/polish-plan.md#复跑新旧版本)导出旧版。每个入口预热 3 轮，正式测量 21 轮。完整反应扩散地图的计算量较大，请留出数分钟。
 
 ```sh
-node tools/perf-baseline.js . dist order-chaos-v0.43.0.html > perf.csv
+node tools/perf-baseline.js . dist order-chaos-v0.44.0.html > perf.csv
 ```
 
 命令将原始样本写到标准输出，汇总写到标准错误。计时包含真实页面脚本、模拟 DOM、绘图指令和计算分片，不含磁盘读取、浏览器布局和像素上屏。浏览器中的首次内容绘制和按键响应另按[启动测量](#启动测量)复核。
@@ -672,25 +684,25 @@ node tools/dom_smoke.js
 
 `node tools/network.test.js` 穷举六个带编号节点的 32,768 张无向简单图，用逐边删除后的遍历和 Floyd–Warshall 算法独立复算。`node tools/prime-spiral.test.js` 用独立走格与试除法核对螺旋，检查同余、随机、对角线和六组题。`node tools/l-system.test.js` 核对文法、预估、轨迹、地图、挑战和配方。`node tools/catalog.test.js` 检查 57 个入口的名称、组合查询和排序。`node tools/dom_smoke.js` 会运行 `tools/finder-smoke.js`，用模拟 DOM 检查直达、恢复筛选、展馆消息与挑战现场。
 
-回归还会在临时目录构建三页和单文件，核对资源、手册、版本标识与覆盖保护。可用 `node tools/dom_smoke.js dist` 和 `node tools/dom_smoke.js order-chaos-v0.43.0.html` 对实际目录和单文件重复 DOM 流程。`node tools/scan.test.js` 复核整图 JSON 往返、停止与失败、单格差异、文件限额及坏文件拒绝。单次扫描矩阵覆盖 21 个模型共 315 个样本。`node tools/scan-stability.test.js` 复核 11 个模型的 825 次重复采样、两份完整样例、旧版兼容与缺测处理。
+回归还会在临时目录构建三页和单文件，核对资源、手册、版本标识与覆盖保护。可用 `node tools/dom_smoke.js dist` 和 `node tools/dom_smoke.js order-chaos-v0.44.0.html` 对实际目录和单文件重复 DOM 流程。`node tools/scan.test.js` 复核整图 JSON 往返、停止与失败、单格差异、文件限额及坏文件拒绝。单次扫描矩阵覆盖 21 个模型共 315 个样本。`node tools/scan-stability.test.js` 复核 11 个模型的 825 次重复采样、两份完整样例、旧版兼容与缺测处理。
 
 自检逐格验证 22 个周期、平移或发射图案，包括高斯帕枪在第 30、60、90、120 代的枪体复原，以及第 30 到 34 代发射图案的平移。专项测试还覆盖全部 36 个二维图案的 RLE 往返、12 个空间种子、两种内核与独立方向枚举算法的逐格对照、状态转换、缩放和存储。图鉴测试遍历 256 条规则，核对镜像、缩略图、同图筛选与首差位置。证人测试检查全部 2,048 个有方向的差一位规则对，并对 1,024 个无序规则对分别穷举 512 种九格种子，用独立的逐字符演化核对 8 步最小值。沙堆测试在三种底床与两种边界下逐步核算 0–360 步，另以从四邻收沙的独立算法逐格检查四组挑战。DOM 测试使用模拟环境，覆盖图鉴预览与应用、种子构造与分级提示、盲测与揭晓、减少动态和回到实验台复现。
 
 ### 启动测量
 
-构建后执行 `node tools/startup.js . dist order-chaos-v0.43.0.html`，也可传入同机保存的旧站点目录或旧单文件一起比较。每轮轮换顺序，预热 5 轮后取 31 次的中位数和 P95。统计从脚本编译开始到注册页面就绪回调为止的耗时，文件读取、DOM 初始化、布局和绘图均不计入。初始资源按 HTML 和直接引用的脚本、样式计数，卡片进入视区后的封面另计。详见[测量与验收记录](docs/polish-plan.md)。
+构建后执行 `node tools/startup.js . dist order-chaos-v0.44.0.html`，也可传入同机保存的旧站点目录或旧单文件一起比较。每轮轮换顺序，预热 5 轮后取 31 次的中位数和 P95。统计从脚本编译开始到注册页面就绪回调为止的耗时，文件读取、DOM 初始化、布局和绘图均不计入。初始资源按 HTML 和直接引用的脚本、样式计数，卡片进入视区后的封面另计。详见[测量与验收记录](docs/polish-plan.md)。
 
-使用 `node tools/startup.js --ui . dist order-chaos-v0.43.0.html` 可加测 DOM 桩中首次创建 34 张目录卡片、展开 57 项搜索和连续改写 3 次关键词的耗时。计时不含真实布局、屏幕绘制和异步封面。
+使用 `node tools/startup.js --ui . dist order-chaos-v0.44.0.html` 可加测 DOM 桩中首次创建 34 张目录卡片、展开 57 项搜索和连续改写 3 次关键词的耗时。计时不含真实布局、屏幕绘制和异步封面。
 
-在装有 Playwright Core 和浏览器的环境中，运行 `node tools/browser-baseline.js . dist order-chaos-v0.43.0.html`。每个入口在 1440×900、减少动态模式下使用 20 个新浏览器上下文，输出中位数与 P95。记录首次内容绘制、图册、首张展馆封面、连续改写搜索词后最后一次退格到结果更新的耗时和超过 50 毫秒的长任务数。图册、封面与搜索以两次动画帧回调近似绘制时机。引擎不支持的性能条目在汇总中显示为 `null`，在 CSV 中留空。要保留逐轮数据可执行以下命令，入口编号与参数顺序一致。
+在装有 Playwright Core 和浏览器的环境中，运行 `node tools/browser-baseline.js . dist order-chaos-v0.44.0.html`。每个入口在 1440×900、减少动态模式下使用 20 个新浏览器上下文，输出中位数与 P95。记录首次内容绘制、图册、首张展馆封面、连续改写搜索词后最后一次退格到结果更新的耗时和超过 50 毫秒的长任务数。图册、封面与搜索以两次动画帧回调近似绘制时机。引擎不支持的性能条目在汇总中显示为 `null`，在 CSV 中留空。要保留逐轮数据可执行以下命令，入口编号与参数顺序一致。
 
 ```sh
-node tools/browser-baseline.js --csv . dist order-chaos-v0.43.0.html > browser.csv
+node tools/browser-baseline.js --csv . dist order-chaos-v0.44.0.html > browser.csv
 ```
 
 ### 浏览器与预览
 
-要单独复核五种视口的纯键盘与触屏流程，可运行 `node tools/access-flows.js . dist order-chaos-v0.43.0.html`，按需加上 `BROWSER=firefox` 或 `BROWSER=webkit`。它直接打开本地文件，无需监听端口。下方完整浏览器回归也会在 HTTP 站点运行同一条路径。
+要单独复核五种视口的纯键盘与触屏流程，可运行 `node tools/access-flows.js . dist order-chaos-v0.44.0.html`，按需加上 `BROWSER=firefox` 或 `BROWSER=webkit`。它直接打开本地文件，无需监听端口。下方完整浏览器回归也会在 HTTP 站点运行同一条路径。
 
 浏览器验收使用单独的 Playwright Core。若已提供相同依赖和浏览器，可直接运行后续测试。CI 在推送和 PR 时运行以下流程，并检查打包后的站点。
 
@@ -709,4 +721,4 @@ BROWSER=webkit node tools/browser.js dist standalone.html
 
 从干净的提交打包。默认输出到空目录 `dist/`，也可指定新目录，例如 `node tools/build.js dist/preview-2`。预览的 `version.json` 和 HTML 的 `build-commit` 记录目标提交。只发布本次输出目录，发布后应重新核对提交号和静态资源。构建及回归测试本身不会发布站点。
 
-完成站点构建后，运行 `node tools/standalone.js dist order-chaos-v0.43.0.html` 可生成从探索首页打开的单文件。输出位置应为新文件。
+完成站点构建后，运行 `node tools/standalone.js dist order-chaos-v0.44.0.html` 可生成从探索首页打开的单文件。输出位置应为新文件。

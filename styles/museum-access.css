@@ -96,3 +96,12 @@ dialog .top #close { min-width: 40px; min-height: 40px }
   background:#123b36; padding:6px 10px; white-space:normal; touch-action:manipulation;
 }
 .hall-actions:has(:is(#ls-launch,#net-launch,#mb-launch):not([hidden])) { flex-wrap:wrap }
+
+/* 取线弹层内逐点核对，窄屏时让读数与按钮自然折行。 */
+.art .trace-status,.art .trace-reading { margin:4px 0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.art .trace-reading { color:var(--mint); font-size:14px }
+.art input.trace-sample { display:block; width:100%; height:44px; min-width:0; margin:0 }
+.trace-settings { margin:8px 0; font-size:14px; overflow-wrap:anywhere }
+.trace-settings summary { cursor:pointer; padding:12px 0; color:var(--ink) }
+.trace-settings button { display:inline-flex; min-height:44px; margin:4px 6px 4px 0; max-width:100%; white-space:normal }
+.trace-settings summary:focus-visible,.art .trace-sample:focus-visible { outline:2px solid var(--mint); outline-offset:2px }

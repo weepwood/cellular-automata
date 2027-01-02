@@ -305,7 +305,8 @@
   slider.oninput=()=>{set(slider.value);if(work)M.flush();};
   const state=()=>({hall,index,scene,view,work,playing});
   M.bindPanels({go,route,state});
-  M.bindJourney({go,visit,state,stored,setPlaying});
+  M.bindJourney({go,visit,state,stored,setPlaying,
+    handoff:embedded?settings=>window.parent.postMessage({type:'mv:pendulum',...settings},'*'):null});
   if(embedded){
     const parent=window.parent;
     document.body.classList.add('embedded');
@@ -329,7 +330,7 @@
         if(e.data==='mv:pause'){guidedEntry='';arrows.leaveRoute();}
         arrows.pause();M.flush?.();suspended=true;keys.clear();endGesture();
       }
-      if(e.data?.type==='mv:lab')M.labTrace=e.data.trace;
+      if(e.data?.type==='mv:lab')M.receiveTrace(e.data.trace);
       if(e.data==='mv:atlas'){arrows.close();$('atlas').click();}
       if(e.data?.type==='mv:open'){
         const key=e.data.key,i=halls.findIndex(h=>h.key===key);

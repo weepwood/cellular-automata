@@ -25,6 +25,26 @@
   function voice(source){
     return {kind:source.kind||'pendulum',points:M.resample(source.points,192)};
   }
+  // 旧摆迹只有 angle、end 和 points。实验台传入的附加字段只描述取线侧和已发生的推动。
+  function provenance({step,side,second,pushes,end,points}){
+    if(step===undefined)return {};
+    check(integer(step,1,CA.models.get('pendulum').limit)&&integer(side,0,1));
+    check(end===step*4/100&&points.length<=step*4+1&&Object.values(CA.chaos.secondAngle).includes(second));
+    check(Array.isArray(pushes)&&pushes.length<=96);
+    let min=0;
+    return {side,step,second,pushes:pushes.map(e=>{
+      check(e&&typeof e==='object');
+      const {at,x,y}=e;
+      check(integer(at,min,step-1)&&integer(x,0,400)&&integer(y,0,400));
+      min=at+1;
+      return {at,x,y};
+    })};
+  }
+  function traceSample({points,end},i){
+    check(integer(i,0,points.length-1));
+    const tick=Math.round(end*100)-(points.length-1-i);
+    return {time:tick/100,step:Math.floor(tick/4),quarter:tick%4,point:points[i]};
+  }
   function validate(source){
     if(source?.kind==='weave'){
       const {a,b,weight,offset,reverse}=source;
@@ -38,7 +58,7 @@
     else check(Number.isFinite(angle)&&Math.abs(angle)<=180&&Number.isFinite(end)&&end+1e-8>=(points.length-1)/100&&end<1e8);
     check(validPoints(points));
     check(M.resample(points,192));
-    return {points:points.map(p=>p.slice()),...(ink?{kind:source.kind}:{angle,end})};
+    return {points:points.map(p=>p.slice()),...(ink?{kind:source.kind}:{angle,end,...provenance(source)})};
   }
 
   function fit(path,w,h,pad){
@@ -119,6 +139,7 @@
     if(close){c.setLineDash([6,6]);M.line(c,[path.at(-1),path[0]],M.gold,1.6);c.setLineDash([]);}
     M.line(c,path,color+'21',8);M.line(c,path,color,2);
     if(close){M.point(c,...path[0],4);M.point(c,...path.at(-1),4,M.gold);}
+    return path;
   }
   function mosaic(c,data,w,h){
     const s=Math.min(w/(W+3),h/(H+3));
@@ -156,5 +177,5 @@
     g.addColorStop(0,['#183852','#30294a','#124339'][i]);g.addColorStop(1,'#0a1b29');
     c.fillStyle=g;c.fillRect(0,0,w,h);M.stars(c,w,h,190,i+12);
   }
-  Object.assign(M,{weave,voice,sources,pattern,symmetries,rules,Artwork,fit,rasterize,sketch,mosaic,triptych,skyForArt});
+  Object.assign(M,{weave,voice,sources,pattern,symmetries,rules,Artwork,fit,rasterize,sketch,mosaic,triptych,skyForArt,traceSample});
 })(window.MV,window.CA);

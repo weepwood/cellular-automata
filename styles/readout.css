@@ -69,3 +69,12 @@ body.focus-mode #lab-readout { display:none }
   .readout-toggle span { font-size:12px; max-width:45% }
   .readout-pager { gap:4px }
 }
+.readout-graph { display:block; width:100%; height:clamp(74px,9vw,115px); background:#091924; border-radius:6px }
+.readout-actions { display:flex; flex-wrap:wrap; gap:6px }
+:is(#lab,#arrow-window) .readout-panel .readout-actions button { padding-inline:8px; font-size:13px }
+.readout-row[data-mark] .readout-cell:first-child { color:#ffce95 }
+.readout-row[data-mark] .readout-cell:first-child::before { content:"◆ "; font-size:10px }
+.readout-exact { grid-column:1/-1; min-width:0; font-size:13px }
+.readout-exact summary { cursor:pointer; padding:12px 0; color:var(--readout-ink) }
+.readout-exact summary:focus-visible { outline:2px solid #fff; outline-offset:2px }
+.readout-values { margin:4px 0; white-space:pre-wrap; overflow-wrap:anywhere; color:#d1e6f2 }

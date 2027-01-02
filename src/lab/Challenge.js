@@ -61,17 +61,22 @@
     };
   }
 
+  // 未命中时回到观察窗末端。只把配方交给实验台，不写入接力文件。
+  function replayAt(card,cfg,answer){
+    const recipe=JSON.parse(new CA.Study(card.modelId,cfg).export());
+    return JSON.stringify({...recipe,step:answer||card.horizon});
+  }
   function pendulumSession(card,variant) {
     const cfg={...CA.models.get('pendulum').defaults,a:120,b:variant.b,start:'fold',events:[]};
     const [A,B]=evolvePair('pendulum',cfg,card.horizon);
-    const tip=q=>[Math.sin(q[0])+Math.sin(q[1]),Math.cos(q[0])+Math.cos(q[1])];
+    const {joints,energy,distance}=CA.chaos;
     const frames=A.map((f,t)=>{
-      const qa=f.q,qb=B[t].q,pa=tip(qa),pb=tip(qb);
-      return {qa,qb,tipA:pa,tipB:pb,distance:Math.hypot(pa[0]-pb[0],pa[1]-pb[1])};
+      const qa=f.q,qb=B[t].q,pa=joints(qa).slice(2),pb=joints(qb).slice(2);
+      return {qa,qb,tipA:pa,tipB:pb,distance:distance(pa,pb),drift:energy(qb)-B[t].base};
     });
     const found=frames.findIndex((f,t)=>t>0&&f.distance>0.5),answer=found>0?found:0;
     return {
-      ...baseSession(card,variant),
+      ...baseSession(card,variant),recipe:replayAt(card,cfg,answer),
       frames,
       frame(t) {
         const i=Math.max(0,Math.min(card.horizon,Math.trunc(t))),start=Math.max(0,i-80);
@@ -83,8 +88,9 @@
           answer,
           answerText:answer?`第 ${answer} 步（${sec(answer)}）`:'0（12 秒内未分离）',
           summary:answer?`首摆初角差 ${(variant.b-120).toFixed(2)}°，末端间距在第 ${answer} 步（${sec(answer)}）首次超过 0.5 m。`:`两侧初角完全相同，300 步（12 秒）内间距始终为 0。`,
-          explain:answer?`确定性双摆对初值敏感：从角度上只差 ${(variant.b-120).toFixed(2)}° 出发，误差被非线性运动逐圈放大，直到两条轨迹彻底分开。`:`A 与 B 的初角差为 0°。确定性模型没有外加随机量，相同起点永远走出相同轨道。`,
-          boundary:'分离步数取决于 0.5 m 阈值和积分步长（每步 0.04 s、16 次子步）。改变初态或阈值后，需重新测量。'
+          explain:answer?`第 ${answer-1} 步间距 ${frames[answer-1].distance.toFixed(6)} m，下一步 ${frames[answer].distance.toFixed(6)} m。此时 B 侧能量只漂移了 ${frames[answer].drift.toExponential(3)} J。初角的微差可以放大，机械能仍近似守恒。`:
+            '同一初角、同一方程使轨迹逐步重合。即使积分有能量漂移，两侧也会一起漂移。',
+          boundary:'每 0.04 秒采样一次，每步 16 次积分。一次超过 0.5 m 不能证明混沌。可在实验台「读数溯源」逐步对照能量和间距。'
         };
       }
     };
@@ -117,11 +123,11 @@
   function lorenzSession(card,variant) {
     const spec=CA.models.get('lorenz'),cfg={...spec.defaults,a:24,b:variant.b,start:variant.start,events:[]};
     const [,B]=evolvePair('lorenz',cfg,card.horizon);
-    const frames=B.map(f=>({q:f.q,twin:f.twin,distance:Math.hypot(...f.q.map((x,i)=>x-f.twin[i]))}));
+    const frames=B.map(f=>({q:f.q,twin:f.twin,distance:CA.chaos.distance(f.q,f.twin)}));
     const found=frames.findIndex((f,t)=>t>0&&f.distance>1),answer=found>0?found:0;
     const polyB=frames.map(f=>[f.q[0],f.q[2]]),polyTwin=frames.map(f=>[f.twin[0],f.twin[2]]);
     return {
-      ...baseSession(card,variant),
+      ...baseSession(card,variant),recipe:replayAt(card,cfg,answer),
       frames,
       frame(t) {
         const i=Math.max(0,Math.min(card.horizon,Math.trunc(t)));
@@ -132,9 +138,11 @@
         return {
           answer,
           answerText:answer?`第 ${answer} 步（${sec(answer)}）`:'0（40 时间单位内未超过 1）',
-          summary:answer?`ρ = ${variant.b}、起点 ${variant.start==='west'?'左翼':'近原点'}：两条仅差 0.0001 的轨道在第 ${answer} 步间距首次超过 1；到第 400 步间距为 ${frames[400].distance.toFixed(2)}。`:`ρ = ${variant.b} 时轨道收敛到平衡或简单结构，400 步内近邻间距始终不超过 1（第 400 步为 ${frames[400].distance.toFixed(3)}）。`,
-          explain:answer?`同一条洛伦兹方程里，ρ 决定系统的驱动力，起点位置也会改变暂态长短。两条轨道起初贴在一起，之后指数放大微差并落到蝴蝶形吸引子的不同翼上。`:`不是参数越大或看起来越乱就越敏感：在 ρ = ${variant.b} 这组条件下，两条轨道没有发散分离。`,
-          boundary:'洛伦兹积分对长程数值误差敏感；这里比较的是同一积分器、同一参数与固定步长下的两条近邻轨道。'
+          summary:answer?`ρ = ${variant.b}，从${variant.start==='west'?'左翼':'近原点'}出发，三维间距在第 ${answer} 步首次超过 1。`:
+            `ρ = ${variant.b}，400 步内近邻间距始终不超过 1，末步为 ${frames[400].distance.toExponential(3)}。`,
+          explain:answer?`第 ${answer-1} 步间距 ${frames[answer-1].distance.toFixed(6)}，下一步 ${frames[answer].distance.toFixed(6)}。判定用同侧两条轨道的 x、y、z，投影会漏掉 y 方向的差异。`:
+            '初值相差 0.0001 也可能靠拢。这里的非零平衡点稳定，有限观察窗只能说明这段时间没有越阈。',
+          boundary:'每 0.1 采样一次。到实验台「读数溯源」将积分步长减半，核对相同时刻的距离。一次越阈不能证明混沌。'
         };
       }
     };

@@ -120,7 +120,11 @@ module.exports=function check(entry){
     $('next-feature').click();assert.equal($('feature-title').textContent,'一条线的旅行');
     $('next-feature').click();
     $('launch').click();assert.equal(app.lab.study.id,'lorenz');
-    assert.ok(!$('study-tools').hidden&&$('lab-readout-open').hidden&&$('lab-atlas-open').hidden);
+    assert.ok(!$('study-tools').hidden&&!$('lab-readout-open').hidden&&$('lab-atlas-open').hidden);
+    assert.ok($('lab-readout').hidden&&$('lab-readout-body').hidden);
+    lab.open();lab.choose('lab-readout-open');focus('lab-readout-toggle');
+    assert.match($('lab-readout-label').textContent,/首次越阈/);
+    $('lab-readout-toggle').click();focus('lab-more');
     const initial=app.lab.study.export();
     let picker=true;
     $('lab-nav').matches=selector=>selector===':popover-open'&&picker;
@@ -158,6 +162,7 @@ module.exports=function check(entry){
   for(const id of CA.catalog.labOrder){
     const {app,$}=direct(id);
     assert.ok(app.lab.active&&!$('explore').open&&app.lab.study.id===id,id);
+    assert.equal(!$('lab-readout-open').hidden,['sand','fire','random-walk','lorenz','pendulum'].includes(id));
   }
   for(const {id} of CA.Challenge.cards){
     const {app,$}=direct('challenges/'+id);

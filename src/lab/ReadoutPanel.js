@@ -64,19 +64,21 @@
       }
     };
   }
-  const models={sand:['沙堆流水',sand],fire:['相位向量',fire],'random-walk':['回返计数',walk]};
+  const models={sand:['沙堆流水',sand],fire:['相位向量',fire],'random-walk':['回返计数',walk],
+    lorenz:['首次越阈',CA.chaosReports.lorenz],pendulum:['分段能量',CA.chaosReports.pendulum]};
   CA.mountLabReadout=lab=>{
     const panel=CA.mountReadout('lab',()=>{
       lab.app.pause();
       // 与打开实验面板一致，定位在已显示的逻辑步，取消尚未完成的重算请求。
       if(lab.target!=null){lab.target=null;lab.draw();}
     },{launcher:document.getElementById('lab-readout-open'),returnTo:document.getElementById('lab-more')});
+    lab.readout=panel;
     return s=>{
       const model=models[s.id];
       if(!model){panel.update(null);return;}
       // 以已计算的帧作为标识，换配方或在同一步重算也会更新。
       const cursor=s.frames[1][s.t];
-      panel.update(s.id,model[0]+' · 第 '+s.t+' 步',cursor,k=>model[1](s,k),
+      panel.update(s.id,model[0]+' · 第 '+s.t+' 步',cursor,(k,compare)=>model[1](s,k,compare),
         s.id==='random-walk'?null:lab.visible);
     };
   };
