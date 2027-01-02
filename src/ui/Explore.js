@@ -29,13 +29,14 @@
     })));
     return coverLoad;
   }
-  function thumbnail(canvas,item,live){
+  function thumbnail(canvas,item,schedule,done){
     const {h,id}=item;
     if(h){
-      loadCovers().then(()=>{if(live())M.cover(canvas,h);}).catch(()=>{
-        // 文件不完整时仍允许通过展馆入口直接参观。
-        if(live())canvas.hidden=true;
-      });
+      // 同批脚本就绪后仍按帧分配绘制，避免在一个微任务队列中画完所有展馆。
+      const failed=()=>{canvas.hidden=true;done();};
+      loadCovers().then(()=>schedule(()=>{
+        try{M.cover(canvas,h);done();}catch{failed();}
+      }),()=>schedule(failed));
       return;
     }
     if(id==='grid'){
@@ -45,15 +46,15 @@
         if(((x*31+y*5)%7<3)===((x+y)%5<2))continue;
         c.fillStyle=y<4?'#7beacc':'#77b9fa';c.fillRect(i*16+1,j*16+5,13,13);
       }
-      return;
+      done();return;
     }
     const s=new CA.Study(id),spec=s.spec;
     function build(){
-      if(!live())return;
-      if(!s.seek(spec.demo??120,5)){requestAnimationFrame(build);return;}
+      if(!s.seek(spec.demo??120,5)){schedule(build);return;}
       if(spec.field)CA.fieldSurface.draw(canvas,s,1,{zoom:1,x:0,y:0,layer:0});
       else if(spec.group)CA.flockScene.draw(canvas,s,0);
       else CA.plots.draw(canvas,s,id==='prime-spiral'?0:1);
+      done();
     }
     build();
   }
@@ -88,7 +89,7 @@
     const feature=CA.feature($('ribbon')),scroll=dialog.querySelector('.portal-scroll');
     function close(){
       app.routes.dismiss(false);
-      finder.close(false);feature.stop();dialog.close();observer.disconnect();
+      finder.close(false);feature.stop();dialog.close();observer.disconnect();pending.clear();
       library.replaceChildren();
     }
     function open(id,station){
@@ -130,21 +131,44 @@
       $('launch').onclick=()=>open(a);$('alternate').onclick=()=>open(b);
       $('page-num').textContent='0'+(slide+1)+'   /   03';feature.show(slide);
     }
+    // 每张可见卡至多保留一个待执行步骤。移出观察区后令排队和加载中的旧回调同时失效。
+    const pending=new Map();
+    let queued=false;
+    function requestPaint(){
+      if(queued||finder.active||!dialog.open)return;
+      queued=true;
+      requestAnimationFrame(()=>{
+        queued=false;
+        if(finder.active||!dialog.open)return;
+        const end=performance.now()+6;
+        for(const [canvas,job] of pending){
+          if(!canvas.isConnected){pending.delete(canvas);continue;}
+          if(!job.run)continue;
+          const run=job.run;job.run=null;
+          run();
+          if(performance.now()>=end)break;
+        }
+        if([...pending.values()].some(job=>job.run))requestPaint();
+      });
+    }
     const observer=new IntersectionObserver(entries=>{
       for(const entry of entries){
         const c=entry.target;
-        if(!entry.isIntersecting||!c.isConnected)continue;
-        requestAnimationFrame(()=>{
-          // 搜索可能在相交回调和绘制之间打开。留在观察列表，回到图册时再加载。
-          if(!c.isConnected||finder.active)return;
-          observer.unobserve(c);
-          thumbnail(c,c.item,()=>c.isConnected);
-        });
+        if(!entry.isIntersecting||!c.isConnected){pending.delete(c);continue;}
+        if(pending.has(c))continue;
+        const job={};
+        const schedule=run=>{
+          if(pending.get(c)!==job)return;
+          job.run=run;requestPaint();
+        };
+        const done=()=>{pending.delete(c);observer.unobserve(c);};
+        pending.set(c,job);
+        schedule(()=>thumbnail(c,c.item,schedule,done));
       }
     },{root:scroll,rootMargin:'120px'});
     function render(){
       finder.close(false);
-      observer.disconnect();library.replaceChildren();
+      observer.disconnect();pending.clear();library.replaceChildren();
       const visible=filter==='all'&&topic==='all';
       app.routes.dismiss(false);
       $('first-routes').hidden=!visible;
@@ -178,7 +202,10 @@
       visibility:hidden=>{
         if(hidden)feature.stop();
         else if(!library.children.length)render();
-        else if(filter==='all'&&topic==='all')feature.show(slide);
+        else{
+          if(pending.size)requestPaint();
+          if(filter==='all'&&topic==='all')feature.show(slide);
+        }
       }
     });
     app.routes=CA.mountRoutes(app,{

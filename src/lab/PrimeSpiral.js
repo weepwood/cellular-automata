@@ -48,7 +48,7 @@
   // 当前范围单独抽样，回到同一范围只使用给定种子，与操作历史无关。
   function sample(n,seed){
     const order=new Uint32Array(n),mask=new Uint8Array(n+1);
-    for(let i=0;i<n;i++)order[i]=i+1;
+    // 0 表示该槽还没交换过，原值就是下标 + 1。避免每次回看都填满整张表。
     function next(){
       seed=(seed+0x9e3779b9)>>>0;
       let a=seed;
@@ -60,7 +60,7 @@
       const end=Math.floor(4294967296/left)*left;
       let a=next();while(a>=end)a=next();
       const j=a%left;
-      mask[order[j]]=1;order[j]=order[left-1];
+      mask[order[j]||j+1]=1;order[j]=order[left-1]||left;
     }
     return mask;
   }
