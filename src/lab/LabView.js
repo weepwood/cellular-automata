@@ -156,6 +156,7 @@
       });
     }
     open(id=this.study?.id||'fish',initialStep) {
+      if(this.app.routes?.task?.entry==='grid')this.app.routes.stop('board');
       if(!this.recipes)this.bind();
       const app=this.app;
       app.pause();

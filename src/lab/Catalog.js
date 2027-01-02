@@ -46,6 +46,13 @@
     {id:'t:arrow',name:'带箭走一圈',text:'沿测地线搬箭，比较双曲三角形的角亏和转角。',tags:'双曲城市 平行移动 沿路带回一支箭 闭路 俯瞰图'},
     {id:'t:journey',name:'一条线的旅行',text:'收集展馆里的轨迹，交织成图案，再种进花园。',tags:'创作 作品 画室 取线 交织'}
   ];
+  // 搜索只载入标题和简介，打开工作台后再构造实验配方。
+  const taskEntries=[
+    {id:'q:editor',name:'策展工作台',text:'编排探索任务，导入或导出 JSON，继续上次的观察。',tags:'路线 组装 配方 续走 离线 可携带'},
+    {id:'q:pendulum',name:'双摆的一条线',text:'从双摆实验到混沌摆装置，再预测初角差怎样改变分离时间。',tags:'摆迹 创作 初角 实验 示范'},
+    {id:'q:order',name:'秩序的三种面孔',text:'在规则 90、元胞花园和规则分歧中寻找秩序。',tags:'生命游戏 元胞 示范'},
+    {id:'q:paper',name:'剪刀走过接缝',text:'从莫比乌斯回廊出发，预测中剪，再沿偏心剪线追踪边界。',tags:'纸带 拓扑 示范'}
+  ].map(t=>({...t,type:'task',group:'策展任务'}));
   // 目录与直达搜索复用同一批条目。挑战只索引提问，不读取答案或创建实验。
   function entries(models,museum,cards){
     const lab=['grid',...labOrder].map(id=>{
@@ -62,7 +69,7 @@
     const gallery=lab.concat(halls).sort((a,b)=>rank(a)-rank(b));
     const challenges=cards.map(c=>({id:'c:'+c.id,type:'challenge',group:'挑战卡',name:c.name,
       text:c.question,tags:['先猜后看 追问 再问一步',c.tag,models.get(c.modelId)?.name,exploreTags['c:'+c.id]].join(' ')}));
-    return {gallery,all:gallery.concat(challenges,tools.map(t=>({...t,type:'tool',group:'工具'})))};
+    return {gallery,all:gallery.concat(challenges,tools.map(t=>({...t,type:'tool',group:'工具'})),taskEntries)};
   }
   const searchKey=text=>text.normalize('NFKC').toLowerCase().replace(/[‐‑‒–—−]/g,'-')
     .replace(/[‘’]/g,"'").trim().replace(/\s+/g,' ');
@@ -93,5 +100,5 @@
     network:['图论与网络',item=>['network-bridge','traffic','m:post'].includes(item.id)],
     flock:['群体行为',item=>['birds','fish','fire','traffic','particles','m:sync','m:post'].includes(item.id)]
   };
-  CA.catalog={labOrder,short,categories,explorePriority,exploreTags,exploreTopics,entries,matches,search};
+  CA.catalog={taskEntries,labOrder,short,categories,explorePriority,exploreTags,exploreTopics,entries,matches,search};
 })(window.CA=window.CA||{});

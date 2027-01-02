@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101619">
-  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.40.0</title>
+  <title>秩序与混沌 · 自然实验室与数学宇宙 v0.41.0</title>
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/lab.css">
   <link rel="stylesheet" href="styles/studio.css">
@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="styles/access.css">
   <link rel="stylesheet" href="styles/walk.css">
   <link rel="stylesheet" href="styles/routes.css">
+  <link rel="stylesheet" href="styles/tasks.css">
   <link rel="stylesheet" href="styles/readout.css">
   <link rel="stylesheet" href="styles/l-system.css">
   <link rel="stylesheet" href="styles/prime-spiral.css">
@@ -518,7 +519,7 @@
   </main>
   <dialog id="lab-dialog" aria-labelledby="lab-heading">
     <div class="sheet-title"><h2 id="lab-heading"></h2><button id="lab-museum" aria-haspopup="dialog">数学宇宙 · 展馆导览 ↗</button><button id="lab-close" aria-label="关闭">关闭</button></div>
-    <button id="lab-search" aria-haspopup="dialog">搜索实验、展馆、挑战与工具 ↗</button>
+    <button id="lab-search" aria-haspopup="dialog">搜索实验、展馆、挑战、任务与工具 ↗</button>
     <div id="lab-paths" role="group" aria-label="按主题浏览"></div>
     <div id="lab-catalog"></div>
     <section id="lab-atlas" hidden>
@@ -672,6 +673,7 @@
     <div id="lab-storage">
       <button id="lab-map-files">参数地图 · 导出与复现</button>
       <p id="lab-summary"></p>
+      <button id="lab-task" aria-haspopup="dialog">带当前配方编排任务 ↗</button>
       <div class="row"><button id="lab-export" class="accent">导出 JSON</button><button id="lab-save">另存本地</button></div>
       <select id="lab-saved" aria-label="已保存配方"></select>
       <div class="row"><button id="lab-read">预览配方</button><button id="lab-delete">删除</button></div>
@@ -945,7 +947,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
         <input type="search" id="find-any" role="combobox" aria-expanded="false" aria-autocomplete="list"
           aria-controls="find-list" aria-describedby="find-help" aria-keyshortcuts="/" placeholder="搜索全部入口"
-          aria-label="搜索实验、展馆、挑战和工具" autocomplete="off" maxlength="100">
+          aria-label="搜索实验、展馆、挑战、任务和工具" autocomplete="off" maxlength="100">
         <kbd>/</kbd>
       </label>
       <button id="return-scene" hidden>返回现场</button>
@@ -971,6 +973,7 @@
         <section id="first-routes" aria-labelledby="routes-title">
           <div class="route-index">
             <h2 id="routes-title">第一次来怎么选？</h2>
+            <button id="open-tasks" aria-haspopup="dialog">策展任务 ↗</button>
             <nav aria-label="三站新手路线">
               <a id="route-growth" href="#routes/growth" aria-controls="route-detail">看生长<small id="route-growth-count"></small></a>
               <a id="route-change" href="#routes/change" aria-controls="route-detail">猜变化<small id="route-change-count"></small></a>
@@ -1007,9 +1010,65 @@
       </div>
     </div>
   </dialog>
+  <dialog id="task-window" aria-labelledby="task-heading">
+    <div class="task-head">
+      <div><small>策展工作台　/　离线任务</small><h2 id="task-heading" tabindex="-1">编排探索任务</h2></div>
+      <button id="task-close" aria-label="关闭策展工作台">返回</button>
+    </div>
+    <div class="task-scroll" id="task-scroll">
+      <p id="task-status" role="status"></p>
+      <section id="task-preview" aria-labelledby="task-preview-title" hidden>
+        <h3 id="task-preview-title" tabindex="-1"></h3>
+        <p id="task-changes"></p>
+        <div class="task-actions"><button id="task-accept" class="task-main">确认载入</button><button id="task-cancel">取消，保留现场</button></div>
+        <ol id="task-preview-list" class="task-stations"></ol>
+      </section>
+      <div id="task-editor">
+        <div class="task-actions" id="task-sources">
+          <button id="task-new">新建任务</button>
+          <button id="task-import">导入任务 JSON</button>
+          <input type="file" id="task-file" accept=".json,application/json" aria-label="选择任务文件" hidden>
+          <label>本机任务 <select id="task-saved"></select></label><button id="task-load">预览存档</button>
+        </div>
+        <div id="task-examples" class="task-actions" role="group" aria-label="示范任务"><span>试一份示范</span></div>
+        <div class="task-layout">
+          <section class="task-plan" aria-labelledby="task-title-label">
+            <label id="task-title-label" for="task-title">任务标题</label>
+            <input id="task-title" maxlength="80" placeholder="给这次探索取个名字">
+            <div class="task-actions">
+              <strong id="task-progress"></strong>
+              <button id="task-start" class="task-main"></button>
+              <button id="task-restart">从头重走</button>
+            </div>
+            <ol id="task-stations" class="task-stations" aria-label="有序站点"></ol>
+            <div class="task-actions"><button id="task-save">保存到本机</button><button id="task-export">导出任务 JSON</button></div>
+            <p>文件包含站点、目标、配方和进度。开始重走时才会打开站点并应用配方。挑战需要自己作答。</p>
+          </section>
+          <section class="task-form" aria-labelledby="task-form-title">
+            <h3 id="task-form-title">添加一站</h3>
+            <label>站点类型 <select id="task-kind"><option value="lab">实验台</option><option value="museum">展馆与创作</option><option value="challenge">挑战卡</option></select></label>
+            <label>选择站点 <select id="task-entry"></select></label>
+            <label id="task-variant-row" hidden>挑战变体 <select id="task-variant"></select></label>
+            <label>本站观察目标 <textarea id="task-goal" maxlength="240" rows="3" placeholder="想让参观者观察、比较或预测什么？"></textarea></label>
+            <div id="task-recipes">
+              <p id="task-recipe"></p>
+              <div class="task-actions">
+                <button id="task-attach">附加配方</button>
+                <input type="file" id="task-recipe-file" accept=".json,application/json" aria-label="选择实验配方" hidden>
+                <button id="task-capture">取当前实验</button>
+                <button id="task-detach">移除配方</button>
+              </div>
+            </div>
+            <div class="task-actions"><button id="task-add" class="task-main">添加到末尾</button><button id="task-abort" hidden>取消编辑</button></div>
+            <p>同一入口可以多次加入。改动已走过的站点后，从最早改动处继续。</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </dialog>
   <section id="route-guide" aria-label="新手路线引导" hidden>
     <div class="route-instruction">
-      <strong id="route-stage"></strong>
+      <strong id="route-stage" tabindex="-1"></strong>
       <span id="route-task" aria-live="polite"></span>
       <button type="button" id="route-locate" aria-describedby="route-task" hidden>定位操作</button>
     </div>
@@ -1138,6 +1197,8 @@
   <script src="src/ui/Feature.js"></script>
   <script src="src/ui/Finder.js"></script>
   <script src="src/ui/RouteView.js"></script>
+  <script src="src/lab/Curation.js"></script>
+  <script src="src/ui/TaskView.js"></script>
   <script src="src/ui/Explore.js"></script>
   <script src="src/ui/Museum.js"></script>
   <script src="src/lab/Challenge.js"></script>

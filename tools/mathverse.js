@@ -21,7 +21,8 @@ function pack(lab='index.html',planner=false,source=root,workbench='index.html')
     const {execFileSync}=require('node:child_process');
     const doc=manualLinks(execFileSync('pandoc',['--from','gfm','--to','html5','--section-divs','docs/Mathverse.md'],
       {cwd:root,encoding:'utf8'}),lab,workbench);
-    return html.replace(/<article>[\s\S]*?<\/article>/,()=>'<article>'+doc+'</article>')
+    return html.replace('href="index.html#tasks"','href="'+workbench+'#tasks"')
+      .replace(/<article>[\s\S]*?<\/article>/,()=>'<article>'+doc+'</article>')
       .replace('href="mathverse.html"',()=>'href="'+lab+'"');
   }
   return html.replaceAll('href="index.html#','href="'+lab+'#');

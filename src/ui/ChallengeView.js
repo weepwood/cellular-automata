@@ -97,7 +97,8 @@
     function selectCard(id,variantKey,incoming=null){
       const card=CA.Challenge.cards.find(c=>c.id===id);
       if(!card)return;
-      if(id!==cardId)app.routes?.stop('challenge-window');
+      const station=app.routes?.task;
+      if(id!==cardId||station?.entry.startsWith('c:')&&station.variant!==variantKey)app.routes?.stop('challenge-window');
       first=null;invitation=!!incoming?.followUp;
       senderGuess=incoming?incoming.senderGuess:null;
       senderNote=incoming?incoming.note:'';
@@ -356,11 +357,13 @@
       guess=g;locked=true;session.seek(0);
       if(isWitness()){
         setText('challenge-status','预测已锁定。请点选种子，或逐级查看提示。');
+        app.routes?.signal('construct');
         board.start(session.task,null,(trial,demo)=>{
           witnessResult={trial,text:'首次达成记录 · '+(demo?'演示种子':'你的最小证人')+' '+trial.seed+' · 第 '+trial.first.t+' 步分歧'};
           session.seek(trial.first.t);
           if(first)markComplete(true);
           sync();
+          app.routes?.signal('c:'+cardId);
           setText('challenge-status','已验证最小证人，预测与实测见判分区。');
         });
       }else if(first)markComplete(true);

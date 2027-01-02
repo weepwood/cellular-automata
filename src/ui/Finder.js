@@ -2,7 +2,7 @@
 (function(CA){
   'use strict';
   const $=id=>document.getElementById(id);
-  const scopes={all:'全部',lab:'实验台',museum:'展馆',challenge:'挑战',tool:'工具'};
+  const scopes={all:'全部',lab:'实验台',museum:'展馆',challenge:'挑战',tool:'工具',task:'任务'};
   CA.mountFinder=({items,scroll,section,open,visibility})=>{
     const input=$('find-any'),panel=$('find-panel'),list=$('find-list'),buttons=$('find-scopes');
     let active=false,scope='all',savedTop=0,selected=-1,rows=[];

@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),path=require('node:path');
 const {inspect}=require('./startup');
 
-function museum({entry,embedded,Element,send}){
+function museum({entry,embedded,Element,send,Path2D}){
   const {html,boot}=embedded?
     {html:embedded,boot:[...embedded.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>({code:m[1]}))}:
     inspect(path.join(entry,'mathverse.html'));
@@ -34,7 +34,7 @@ function museum({entry,embedded,Element,send}){
   }
   $('arrow-map').closest=()=>null;
   document.body.classList.contains=()=>false;
-  const context=vm.createContext({window:child,document,location,devicePixelRatio:1,
+  const context=vm.createContext({window:child,document,location,devicePixelRatio:1,Path2D,
     performance:{now:()=>time},URLSearchParams,matchMedia:()=>motion,
     requestAnimationFrame:fn=>{frame=fn;},ResizeObserver:class{observe(){}},clearTimeout:noop});
   for(const {code,src} of boot)vm.runInContext(code,context,{filename:src||'mathverse.html'});
