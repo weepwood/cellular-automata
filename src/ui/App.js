@@ -248,7 +248,7 @@
       };
       window.addEventListener('keydown', e => {
         if(window.OCKeys.blocked(e))return;
-        if (this.lab.modal||$('challenge-window').open||$('museum-window').open||$('explore').open||$('lab-nav').matches?.(':popover-open')) return;
+        if (this.lab.modal||$('challenge-window').open||$('museum-window').open||$('explore').open||$('task-window').open||$('lab-nav').matches?.(':popover-open')) return;
         if (e.key==='Escape') {
           if (this.activeTab) this.closeSheet();
           else if (!$('exit-focus').hidden) focus(false);
@@ -464,7 +464,7 @@
     }
 
     loop(ts) {
-      if($('explore').open||$('museum-window').open||$('challenge-window').open){
+      if($('explore').open||$('task-window').open||$('museum-window').open||$('challenge-window').open){
         this.lastTime=ts;requestAnimationFrame(this.loop);return;
       }
       let repaint = this.lab.active ? this.lab.tick(ts) : this.spatial.tick(ts);

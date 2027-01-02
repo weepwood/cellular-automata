@@ -73,7 +73,7 @@ body > .studio #lab-nav[popover]:popover-open,
   #lab-dialog[data-page=catalog] #lab-close { margin-left: auto }
 }
 
-/* 允许目录标签自然换行。窄屏五个范围可同时看见。 */
+/* 允许目录标签自然换行。窄屏各范围可同时看见。 */
 #explore .portal-bar nav, #explore #categories {
   flex-wrap: wrap; overflow: visible; mask-image: none; -webkit-mask-image: none;
 }

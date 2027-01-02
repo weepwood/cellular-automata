@@ -92,6 +92,7 @@
       library.replaceChildren();
     }
     function open(id,station){
+      if(id.startsWith('q:')){app.tasks.open(id.slice(2));return;}
       close();
       // 只浏览搜索或重新选中当前题时，保留未提交的输入、变体与回看位置。
       if($('challenge-window').open){
@@ -100,17 +101,21 @@
       }
       app.routes.stop();
       if(station&&!$('exit-focus').hidden)$('exit-focus').click();
-      if(id.startsWith('c:'))openChallenges(id.slice(2)||undefined);
+      if(id.startsWith('c:'))openChallenges(id.slice(2)||undefined,station?.variant);
       else if(id==='t:atlas'||id==='t:witness'){
         if(!app.lab.active||app.lab.study?.id!=='eca')app.lab.open('eca');
         app.lab.focusCanvas();
         app.lab.dialog(id.slice(2),station?{rule:station.rule}:undefined);
       }
-      else if(id.startsWith('m:')||id.startsWith('t:'))enter(id.slice(2),undefined,!!station);
+      else if(id.startsWith('m:')||id.startsWith('t:'))enter(id.slice(2),undefined,!!station&&!station.task,station?.trace);
       else if(id==='grid'){if(app.lab.active)app.lab.leave();app.focusWorkspace();}
       else {
         // 新实验从短时间片开始。已有实验只切换到提示中的一侧，保留配方和游标。
-        if(!app.lab.active||app.lab.study?.id!==id)app.lab.open(id,station?8:undefined);
+        if(station?.experiment){
+          const {study,step}=station.experiment;
+          if(!app.lab.active)app.lab.open(id,0);
+          app.lab.install(study,step);
+        }else if(!app.lab.active||app.lab.study?.id!==id)app.lab.open(id,station&&!station.task?8:undefined);
         if(station?.side&&app.lab.visible!=='both'&&app.lab.visible!==station.side)app.lab.layout(station.side);
         if(station?.action==='ledger')app.lab.fields.ledger.expand(false);
         app.lab.focusCanvas();
@@ -182,6 +187,7 @@
       search:query=>{$('find-any').value=query;finder.focus();},
       scroll
     });
+    app.tasks=CA.mountTasks(app);
     function show(returnMuseum=false,focus=false,initial=false,route=null){
       // 临时搜索保留当前站，真正选择其他入口时再离开。
       const previous=focus?null:app.routes.stop();
@@ -233,7 +239,7 @@
       else resume();
     };
     document.addEventListener('keydown',e=>{
-      if(app.routes.key(e))return;
+      if($('task-window').open||app.routes.key(e))return;
       if(e.key!=='/'||e.repeat||window.OCKeys.blocked(e)||window.OCKeys.editing(e.target)||
           $('museum-window').open||bar.matches?.(':popover-open')||app.lab.modal||app.activeTab)return;
       e.preventDefault();if(dialog.open)finder.focus();else show(false,true);

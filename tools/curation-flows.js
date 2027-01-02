@@ -1,0 +1,64 @@
+'use strict';
+const fs=require('node:fs/promises'),assert=require('node:assert/strict');
+
+// 源码、构建目录和 file: 单文件共用同一条真实下载、预览和取线路径。
+module.exports=async function curationFlows(page,entry){
+  await page.goto('about:blank');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(entry+'#search');
+  await page.fill('#find-any','策展任务');
+  await page.press('#find-any','Enter');
+  await page.locator('#task-window[open]').waitFor();
+  await page.click('#task-examples button:first-of-type');
+  await page.press('#task-accept','Enter');
+  if(await page.isVisible('#task-restart'))await page.click('#task-restart');
+  else await page.click('#task-start');
+  await page.waitForFunction(()=>app.lab.study?.id==='pendulum'&&app.lab.study.t===240);
+  await page.press('#route-locate','Enter');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'lab-clock');
+  await page.press('#lab-clock','ArrowLeft');
+  await page.waitForFunction(()=>app.lab.study.t===239);
+  await page.click('#route-exit');
+  const [file]=await Promise.all([page.waitForEvent('download'),page.click('#task-export')]);
+  const buffer=await fs.readFile(await file.path()),task=JSON.parse(buffer);
+  assert.equal(task.progress.checkpoint.step,239);
+  assert.equal(task.stations[0].recipe.step,240);
+  const upload=data=>page.setInputFiles('#task-file',{name:'task.json',mimeType:'application/json',buffer:data});
+  await page.fill('#task-goal','临时目标');
+  await upload(buffer);
+  await page.locator('#task-preview:not([hidden])').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#task-goal'),'临时目标');
+  await upload(Buffer.from(buffer.toString().replace('m:pendulum','m:other')));
+  await page.locator('#task-status[data-error=true]').waitFor();
+  assert.match(await page.textContent('#task-status'),/第 2 站.*未知站点/);
+  assert.equal(await page.evaluate(()=>app.lab.study.t),239);
+  await upload(buffer);
+  await page.click('#task-accept');
+  for(const [width,height] of [[320,568],[390,844],[667,375],[820,1180],[1440,900]]){
+    await page.setViewportSize({width,height});
+    const layout=await page.locator('#task-scroll').evaluate(el=>[el.scrollWidth,el.clientWidth]);
+    assert.ok(layout[0]<=layout[1]+1,'任务列表横向溢出 '+width);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.tap('#task-start');
+  await page.waitForFunction(()=>app.lab.study?.t===239);
+  await page.tap('#route-next');
+  const gallery=page.frameLocator('#museum-frame');
+  await gallery.locator('h1').filter({hasText:'混沌摆装置'}).waitFor();
+  await gallery.locator('#journey').tap();
+  await gallery.locator('#from-lab').tap();
+  assert.match(await gallery.locator('#content').textContent(),/实验台 B.*401 点/);
+  await page.tap('#route-next');
+  assert.equal(await page.inputValue('#challenge-variant'),'closer');
+  assert.ok(await page.isDisabled('#route-next'));
+  await page.tap('#route-locate');
+  await page.fill('#challenge-guess-number','100');
+  await page.tap('#challenge-lock');
+  await page.tap('#route-next');
+  assert.equal(await page.textContent('#task-progress'),'已完成 3 / 3');
+  await page.goto('about:blank');
+  await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+};

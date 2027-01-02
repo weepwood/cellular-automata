@@ -1162,7 +1162,7 @@ async function coverChecks(){
   box.document.addEventListener=listen;
   assert.ok(dialog.open&&!$('find-panel').hidden&&$('return-scene').hidden);
   assert.equal(box.document.activeElement,$('find-any'));
-  assert.equal($('find-list').children.length,53);
+  assert.equal($('find-list').children.length,57);
   assert.equal($('exhibits').children.length,0,'直达搜索时不创建图册');
   assert.equal(scripts.length,0);
   dialog.oncancel({preventDefault:noop});
@@ -1298,6 +1298,7 @@ relayChecks().then(archiveChecks).then(sandChecks).then(brainChecks).then(soundC
   .then(()=>require('./walk-smoke')({app,$,box,ctx,motion,predict,runFrames}))
   .then(()=>require('./followup-smoke')({app,$,box,ctx,motion,predict,runFrames,inCard}))
   .then(()=>require('./routes-smoke')(entry))
+  .then(()=>require('./curation-smoke')(entry))
   .then(()=>require('./l-system-smoke')(entry))
   .then(()=>require('./prime-spiral-smoke')(entry))
   .then(()=>require('./network-smoke')(entry))

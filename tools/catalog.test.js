@@ -128,6 +128,9 @@ test('index.html 脚本与样式表均可被构建/单文件工具收集，且�
   before('src/ui/Finder.js','src/ui/Explore.js');
   before('src/lab/Routes.js','src/ui/RouteView.js');
   before('src/ui/RouteView.js','src/ui/Explore.js');
+  before('src/ui/FileIO.js','src/ui/TaskView.js');
+  before('src/lab/Curation.js','src/ui/TaskView.js');
+  before('src/ui/TaskView.js','src/ui/Explore.js');
   before('src/fields/FireBeats.js','src/lab/Readouts.js');
   before('src/lab/Readouts.js','src/lab/ReadoutPanel.js');
   before('src/ui/ReadoutView.js','src/lab/ReadoutPanel.js');
@@ -163,7 +166,7 @@ function directory(){
   return {...catalog.entries(CA.models,MV,CA.Challenge.cards),CA,MV};
 }
 
-test('直达搜索包含每个实验、展馆、挑战与四个工具，不改变图册顺序或预先求解',()=>{
+test('直达搜索包含每个实验、展馆、挑战、四个工具与四个任务入口，不改变图册顺序或预先求解',()=>{
   const {gallery,all,CA,MV}=directory();
   for(const route of CA.firstRoutes.list){
     for(const step of route.steps)assert.ok(all.some(item=>item.id===step.entry),step.entry);
@@ -177,10 +180,10 @@ test('直达搜索包含每个实验、展馆、挑战与四个工具，不改�
   assert.deepEqual(catalog.categories.find(c=>c.label===topic).ids.slice().sort(),chanceIds);
   assert.deepEqual(gallery.slice(0,catalog.explorePriority.length).map(e=>e.id),catalog.explorePriority);
   assert.deepEqual(all.slice(0,gallery.length),gallery);
-  assert.equal(all.length,53);
+  assert.equal(all.length,57);
   assert.equal(new Set(all.map(e=>e.id)).size,all.length);
   assert.equal(new Set(all.map(e=>e.id.replace(':','-'))).size,all.length);
-  for(const [type,n] of Object.entries({lab:22,museum:12,challenge:15,tool:4}))
+  for(const [type,n] of Object.entries({lab:22,museum:12,challenge:15,tool:4,task:4}))
     assert.equal(all.filter(e=>e.type===type).length,n);
   for(const item of all)assert.equal(catalog.search(all,item.name)[0].id,item.id,item.name);
   const cards=all.filter(i=>i.type==='challenge');
@@ -200,6 +203,7 @@ test('直达搜索跨字段匹配、全半角与标点归一化、准确题名�
   const {all}=directory(),before=all.slice();
   const ids=q=>catalog.search(all,q).map(item=>item.id);
   for(const [query,expected] of [
+    ['策展任务',['q:editor','q:pendulum','q:order','q:paper']],['示范 双摆',['q:pendulum']],
     ['  ＧＲＡＹ－ＳＣＯＴＴ  ',['rd']],['gray–Scott 豹纹',['rd']],
     ['BRIAN’S  Brain',['brain','c:brain-wave']],['规则图鉴',['t:atlas','eca','c:eca-difference']],
     ['剪开莫比乌斯带',['mobius']],['偏心 挑战',['c:mobius-cut']],['Mobius strip',['mobius']],

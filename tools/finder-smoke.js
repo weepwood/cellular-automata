@@ -31,8 +31,8 @@ module.exports=function finderChecks({app,$,box,scroll,sections,shortcut,opened,
   assert.ok(slash());
   assert.equal(box.document.activeElement,input);
   assert.equal(input['aria-expanded'],'true');
-  assert.equal(hits().length,53);
-  assert.deepEqual($('find-scopes').children.map(b=>b.textContent),['全部 53','实验台 22','展馆 12','挑战 15','工具 4']);
+  assert.equal(hits().length,57);
+  assert.deepEqual($('find-scopes').children.map(b=>b.textContent),['全部 57','实验台 22','展馆 12','挑战 15','工具 4','任务 4']);
   assert.equal(active(),'m:forest');
   query('双曲　平行移动');
   assert.deepEqual(hits(),['m:city','c:arrow-turn','t:arrow']);

@@ -66,21 +66,24 @@
     }
 
     // 普通导航只收起引导。路线自己的前进、退出才负责关闭它打开的窗口。
-    function stop(host){
+    function stop(host,leaving=false){
       if(!active||host&&host!==active.host)return;
-      const {id,step}=active;
+      const {id,step,custom}=active;
+      if(custom&&!leaving)custom.save();
       const target=controls[step.action];
       if(target)$(target).removeAttribute('aria-describedby');
       el('locate').hidden=true;
       el('locate').removeAttribute('aria-controls');
       active=null;
+      guide.setAttribute('aria-label','新手路线引导');
+      el('exit').textContent='退出路线';
       guide.hidden=true;
       el('next').disabled=true;
       return id;
     }
     function leave(){
       const {host}=active;
-      const id=stop();
+      const id=stop(undefined,true);
       if(host==='challenge-window')app.challenges.close();
       else if(host==='lab-dialog')app.lab.close();
       else if(host==='museum-window')$(host).close();
@@ -117,10 +120,48 @@
         (outside?el('locate'):$(target)).focus({preventScroll:true});
       }
     }
+    // 自编观察目标由参观者确认。挑战站要先完成原卡的预测或构造。
+    function visit(step,custom){
+      const {entry}=step;
+      const host=entry.startsWith('c:')?'challenge-window':entry.startsWith('m:')||entry==='t:journey'?'museum-window':
+        entry==='grid'?'board':'lab';
+      launch(step);
+      active={host,step,custom,done:host!=='challenge-window'};
+      const parent=host==='board'?document.body:$(host);
+      parent.prepend(guide);
+      guide.hidden=false;guide.dataset.route='custom';
+      guide.setAttribute('aria-label','策展任务引导');
+      el('stage').textContent=custom.stage;
+      el('task').textContent=step.goal;
+      el('mark').textContent=active.done?custom.note:'先锁定本题并揭晓';
+      el('next').disabled=!active.done;
+      el('next').textContent=custom.last?'完成任务':'完成并下一站';
+      el('exit').textContent='保存退出';
+      const locate=host==='challenge-window'?'challenge-guess-number':host==='lab'?'lab-clock':null;
+      el('locate').hidden=!locate;
+      if(locate)el('locate').setAttribute('aria-controls',locate);
+      parent.scrollTop=0;
+      if(host!=='challenge-window')el('stage').focus({preventScroll:true});
+    }
     function signal(action){
       if(!active||active.done||$('explore').open)return;
       const {id,index,step,host}=active;
+      if(active.custom&&step.entry==='c:eca-witness'&&action==='construct'){
+        el('mark').textContent='请构造最小证人';
+        el('locate').hidden=true;
+        el('locate').removeAttribute('aria-controls');
+        return;
+      }
       if(action!==(step.action||step.entry))return;
+      if(active.custom){
+        if(host!=='challenge-window'||app.challenges.session.variant.key!==step.variant)return;
+        active.done=true;
+        el('next').disabled=false;
+        el('locate').hidden=true;
+        el('locate').removeAttribute('aria-controls');
+        el('mark').textContent='✓ 已揭晓';
+        return;
+      }
       const {count,temporary}=store.finish(id,index);
       if(count<=index){home(leave());return;}
       active.done=true;
@@ -136,7 +177,7 @@
     function key(e){
       if(!active?.done||$('explore').open||e.repeat||e.shiftKey||window.OCKeys.blocked(e)||
         e.key.toLowerCase()!=='n'||window.OCKeys.editing(e.target)&&e.target.type!=='range')return false;
-      if(active.host==='lab'&&(app.lab.modal||$('challenge-window').open||$('museum-window').open||
+      if((active.host==='lab'||active.host==='board')&&(app.activeTab||app.lab.modal||$('challenge-window').open||$('museum-window').open||
         $('lab-nav').matches?.(':popover-open')))return false;
       e.preventDefault();
       el('next').click();
@@ -158,13 +199,20 @@
     };
     el('next').onclick=()=>{
       if(!active?.done)return;
+      const {custom}=active;
       const id=leave();
+      if(custom)return custom.next();
       if(store.read(id).complete)home(id);else start(id);
     };
-    el('exit').onclick=()=>{if(active)home(leave());};
+    el('exit').onclick=()=>{
+      if(!active)return;
+      const {custom}=active;
+      const id=leave();
+      if(custom)custom.exit();else home(id);
+    };
     el('free').onclick=()=>dismiss();
     el('search').onclick=()=>search(store.read(selected).route.search);
     el('reset').onclick=()=>show(selected,true);
-    return {show,counts,dismiss,signal,stop,key,get selected(){return selected;},get side(){return active?.step.side;}};
+    return {show,counts,dismiss,signal,stop,key,visit,get task(){return active?.custom?active.step:null;},get selected(){return selected;},get side(){return active?.step.side;}};
   };
 })(window.CA);

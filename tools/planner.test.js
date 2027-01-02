@@ -68,6 +68,7 @@ for(const built of [false,true])test((built?'构建目录':'源码')+' · 工作
   const read=file=>fs.readFileSync(path.join(root,file),'utf8');
   const {$,box,load,download}=page(read);
   $('nav a:last-child').href='mathverse.html';
+  $('#make-task').href=read('mathverse-plan.html').match(/id="make-task" href="([^"]+)"/)[1];
   $('#feedback').textContent='改动保留在当前页面';
   for(const [,file] of read('mathverse-plan.html').matchAll(/<script src="([^"]+)"/g)){
     if(file.endsWith('/Planner.js'))box.window.MV.cover=()=>{};
@@ -81,13 +82,16 @@ for(const built of [false,true])test((built?'构建目录':'源码')+' · 工作
   $('select').onchange({target:{value:3}});
   $('#sequence').children[1].children.find(b=>b['aria-label']==='上移共振剧场').click();
   assert.equal(route(),'sync,waves,post');
+  assert.equal($('#make-task').href,'index.html#tasks/route/sync,waves,post');
   for(const n of [10,11,12])$('#room'+n).querySelector('button').click();
   assert.equal($('#visit').href,undefined);
+  assert.equal($('#make-task').href,undefined);
   assert.equal($('#export').disabled,true);
   assert.match($('#sequence').children[0].textContent,/路线为空/);
   $('#room1').querySelector('button').click();
   assert.equal($('#export').disabled,false);
   assert.equal($('#visit').href,'mathverse.html?route=forest#forest');
+  assert.equal($('#make-task').href,'index.html#tasks/route/forest');
   $('#notes').value='观察分枝';
   $('#export').click();
   const markdown=await download();

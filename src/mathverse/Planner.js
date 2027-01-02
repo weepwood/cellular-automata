@@ -3,6 +3,7 @@
 const halls=window.MV.halls.map((h,i)=>({...h,num:i+1}));
 const exhibit=document.querySelector('nav a:last-child').getAttribute('href');
 const $=s=>document.querySelector(s), presets=[[8,9,2,7,10,12],[6,5,7,3,4],[1,2,8,11],[10,11,12],halls.map(h=>h.num),[1,3,4,7]];
+const task=$('#make-task'),workbench=task.getAttribute('href');
 let chosen=presets[0].slice();
 function el(tag,text,parent){
  const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;
@@ -65,6 +66,8 @@ function render(){
  const url=chosen.map(n=>halls[n-1].key);
  $('#visit').setAttribute('aria-disabled',!chosen.length);$('#export').disabled=!chosen.length;
  if(chosen.length)$('#visit').href=exhibit+'?route='+url.join(',')+'#'+url[0];else $('#visit').removeAttribute('href');
+ task.setAttribute('aria-disabled',!chosen.length);
+ if(chosen.length)task.href=workbench+'/route/'+url.join(',');else task.removeAttribute('href');
 }
 $('select').onchange=e=>{chosen=presets[e.target.value].slice();render()};
 $('#export').onclick=()=>{

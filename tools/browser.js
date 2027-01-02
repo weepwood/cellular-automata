@@ -30,7 +30,7 @@ async function checkDirectSearch(page,entry) {
   await page.goto(entry+'#search');
   await page.waitForSelector('#find-panel:not([hidden])');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'find-any');
-  assert.equal(await page.locator('[data-hit]').count(),53);
+  assert.equal(await page.locator('[data-hit]').count(),57);
   assert.equal(await page.locator('[data-entry]').count(),0);
   assert.equal(await page.evaluate(()=>Object.keys(MV.makers).length),0);
   await page.fill('#find-any','规则图鉴');
@@ -48,6 +48,7 @@ async function test(page, url) {
     await require('./prime-spiral-flows')(page,single.href);
     await require('./network-flows')(page,single.href);
     await require('./mobius-flows')(page,single.href);
+    await require('./curation-flows')(page,single.href);
     await checkDirectSearch(page,single.href);
     single.hash='mathverse/cube';
     await page.goto(single.href);
@@ -140,6 +141,7 @@ async function test(page, url) {
   await require('./prime-spiral-flows')(page,url+'/index.html');
   await require('./network-flows')(page,url+'/index.html');
   await require('./mobius-flows')(page,url+'/index.html');
+  await require('./curation-flows')(page,url+'/index.html');
   await require('./museum-flows')(page,url);
 }
 
